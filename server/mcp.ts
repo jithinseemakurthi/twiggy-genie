@@ -214,8 +214,24 @@ export function createMcp(db: DB, user: User) {
     "Add dish_id with quantity (default 1). Carry all requested limits in constraints when adding. Use set for absolute quantity, swap with replacement_id, remove for one dish or clear for the whole cart. Edits invalidate previews.",
     z.strictObject({
       action: z
-        .enum(["add", "set", "remove", "swap", "clear", "restrict"])
+        .enum([
+          "add",
+          "set",
+          "remove",
+          "swap",
+          "clear",
+          "restrict",
+          "replace_cart",
+        ])
         .default("add"),
+      version: z
+        .number()
+        .int()
+        .nonnegative()
+        .optional()
+        .describe(
+          "Only for replace_cart after explicit replacement consent. Use the reviewed cart version.",
+        ),
       dish_id: dishId.optional(),
       quantity: amount.optional(),
       replacement_id: dishId.optional(),

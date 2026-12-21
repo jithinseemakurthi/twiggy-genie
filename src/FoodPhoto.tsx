@@ -35,7 +35,7 @@ const classic = [
   /paneer tikka salad/i,
   /fish fry/i,
   /rasmalai/i,
-  /butter chicken/i,
+  /butter chicken|chettinad chicken/i,
 ];
 export function DishArt({ name }: { name: string }) {
   const tile = tiles.findIndex((t) => name.toLowerCase().startsWith(t));

@@ -82,6 +82,16 @@ test("chat stays reachable and menu scrolling is isolated across screen sizes", 
     )
     .toBeLessThan(3);
   await expect(page.getByText("Yes, confirm")).toBeInViewport();
+  const price = page.locator(".offerStats b").last();
+  await expect(price).toBeInViewport();
+  expect(
+    await price.evaluate(
+      (el) =>
+        el.scrollWidth <= el.clientWidth &&
+        el.clientHeight <=
+          Math.ceil(parseFloat(getComputedStyle(el).lineHeight)),
+    ),
+  ).toBe(true);
   await page.screenshot({ path: "test-results/small-chat.png" });
   await transcript.evaluate((el) => (el.scrollTop = 0));
   await expect(page.locator(".mine").first()).toBeInViewport();

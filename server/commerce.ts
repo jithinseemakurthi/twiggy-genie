@@ -7,6 +7,13 @@ export { RuleError };
 const id = z.string().regex(/^D\d{4}$/);
 const qty = z.number().int().min(1).max(99);
 const edit = z.discriminatedUnion("action", [
+  z.strictObject({
+    action: z.literal("replace_cart"),
+    dish: id,
+    quantity: qty,
+    version: z.number().int().nonnegative(),
+    constraints: limits,
+  }),
   z.strictObject({ action: z.literal("restrict"), constraints: limits }),
   z.strictObject({
     action: z.literal("add"),
@@ -145,7 +152,19 @@ export function commerceService(db: DB) {
           e.action === "clear" ||
           e.action === "restrict";
         if (e.action === "clear") counts.clear();
-        else if (e.action === "restrict")
+        else if (e.action === "replace_cart") {
+          if (c.version !== e.version || !counts.size)
+            throw new RuleError(
+              "STALE",
+              "Your cart has changed. Ask for a fresh suggestion.",
+            );
+          counts.clear();
+          counts.set(e.dish, e.quantity);
+          // A whole-cart replacement may explicitly adopt the new saved diet.
+          if (p.diet === "nonveg" && e.constraints.diet === "nonveg")
+            delete c.constraints_json.diet;
+          c.constraints_json = tighten(c.constraints_json, e.constraints);
+        } else if (e.action === "restrict")
           c.constraints_json = tighten(c.constraints_json, e.constraints);
         else {
           if (e.action !== "add" && !counts.has(e.dish))

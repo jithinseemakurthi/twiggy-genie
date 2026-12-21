@@ -66,12 +66,31 @@ test("saved lemon rice cart, diet correction, reload and confirmed fresh chat", 
     expect((await cart()).items).toEqual(before.items);
   }
   await page.reload();
-  await expect(
-    page.getByText("Clear cart, switch to non-veg & suggest"),
-  ).toBeVisible();
+  const change = page.getByText("Switch to non-veg & suggest");
+  await expect(change).toBeEnabled();
+  await page.screenshot({ path: "test-results/switch.png" });
+  await change.click();
+  const replace = page.getByText("Replace cart & review");
+  await expect(replace).toBeVisible({ timeout: 25000 });
+  const offer = page.locator(".bot").last();
+  await expect(offer).toContainText(/non-veg/i);
+  expect(Number((await offer.innerText()).match(/₹(\d+)/)?.[1])).toBeLessThan(
+    300,
+  );
+  expect((await cart()).items).toEqual(before.items);
+  expect((await cart()).version).toBe(before.version);
+  await expect(page.getByText("Yes, confirm")).toHaveCount(0);
+  await page.reload();
+  await expect(replace).toBeVisible();
+  await expect(offer).toContainText(/non-veg/i);
+  await page.screenshot({ path: "test-results/replacement.png" });
   page.once("dialog", (d) => d.dismiss());
   await page.getByLabel("New chat").click();
   await expect(page.locator(".basket")).toContainText("Lemon Rice");
+  await replace.click();
+  await expect(page.getByText("Yes, confirm")).toBeVisible({ timeout: 15000 });
+  expect((await cart()).items[0].veg_type).toBe("nonveg");
+  expect((await cart()).total).toBeLessThan(300);
   page.once("dialog", (d) => d.accept());
   await page.getByLabel("New chat").click();
   await expect(page.locator(".emptyBag")).toBeVisible();
@@ -83,6 +102,36 @@ test("saved lemon rice cart, diet correction, reload and confirmed fresh chat", 
   expect(
     (await (await page.request.get(base + "/api/orders")).json()).length,
   ).toBe(0);
+});
+test("snack correction keeps the idli until replacement is approved", async ({
+  page,
+}) => {
+  await page.goto(base);
+  await page.locator(".startDiet select").selectOption("nonveg");
+  await page.getByText("Try Genie free").click();
+  const send = async (message: string) => {
+    await page.getByLabel("Message Genie").fill(message);
+    await page.getByLabel("Send message").click();
+    await expect(page.getByLabel("New chat")).toBeEnabled({ timeout: 25000 });
+  };
+  await send("Get idli sambar combo from Sweet Corner 85");
+  const cart = async () => (await page.request.get(base + "/api/cart")).json();
+  const before = await cart();
+  expect(before.items[0].name).toMatch(/Idli Sambar.*Combo/i);
+  expect(before.total).toBe(272);
+  await send("Like snack not the tiffin");
+  await expect(page.locator(".bot").last()).toContainText(
+    /pav|puri|dabeli|roll|chaat/i,
+  );
+  expect((await cart()).items).toEqual(before.items);
+  await expect(page.getByText("Yes, confirm")).toHaveCount(0);
+  await page.screenshot({ path: "test-results/snack.png" });
+  await page.getByText("Replace cart & review").click();
+  await expect(page.getByText("Yes, confirm")).toBeVisible({ timeout: 15000 });
+  expect((await cart()).items[0].name).toMatch(/pav|puri|dabeli|roll|chaat/i);
+  expect(
+    await (await page.request.get(base + "/api/orders")).json(),
+  ).toHaveLength(0);
 });
 test("vegetarian demo requires explicit switch, then non-veg suggestion under 300 without adding", async ({
   page,
@@ -101,7 +150,8 @@ test("vegetarian demo requires explicit switch, then non-veg suggestion under 30
   };
   await ask("Like I want non veg so suggest me some thing which under 300");
   await ask("Non veg");
-  await page.getByText("Switch to non-veg & suggest").click();
+  await page.getByLabel("Message Genie").fill("yes");
+  await page.getByLabel("Send message").click();
   await expect(page.getByText("Add it", { exact: true })).toBeVisible({
     timeout: 25000,
   });

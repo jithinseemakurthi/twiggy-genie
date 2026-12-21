@@ -1,0 +1,272 @@
+.desk .conversation,
+.desk .basket {
+  box-shadow: 0 9px 30px #461d1209;
+  border-color: #eddfd6;
+}
+.desk .conversation {
+  background: linear-gradient(180deg, #fff9f1 0, white 110px);
+}
+.conversation .genieHeading {
+  border-bottom: 1px solid #efe6df;
+}
+.conversation .genieHeading p {
+  color: #755b50;
+}
+.conversation .transcript {
+  overflow-anchor: none;
+  padding-inline: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: #d8bdb0 transparent;
+}
+.conversation .mine,
+.conversation .bot {
+  line-height: 1.48;
+  padding: 12px 16px;
+}
+.conversation .mine {
+  border-bottom-right-radius: 5px;
+  background: #401b26;
+}
+.conversation .bot {
+  border-bottom-left-radius: 5px;
+  background: #fcf3e9;
+}
+.conversation .bot.mealOffer {
+  width: min(475px, 98%);
+  background: white;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #eadace;
+  box-shadow: 0 5px 14px #7035130c;
+}
+.mealOffer .offerInfo {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px;
+}
+.offerInfo .dishArt {
+  flex: 0 0 120px;
+}
+.conversation .offerInfo .dishArt .foodPhoto {
+  height: 116px;
+  margin: 0;
+}
+.offerInfo small {
+  font-size: 12px;
+  color: #973810;
+  letter-spacing: 0.05em;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.offerInfo h3 {
+  margin: 2px 0 4px;
+  font-size: 21px;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+}
+.offerInfo p,
+.switchPanel p {
+  margin: 0;
+  font-size: 13px;
+  color: #73574c;
+}
+.offerStats,
+.dietSummary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.offerInfo .offerStats b {
+  white-space: nowrap;
+  font-size: 20px;
+  color: #126148;
+  margin-right: 10px;
+}
+.offerStats {
+  flex-wrap: wrap;
+}
+.offerStats span {
+  white-space: nowrap;
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.offerNote {
+  background: #fff7eb;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 550;
+}
+.conversation .actions.switchPanel {
+  margin-top: 6px;
+  padding: 14px 16px;
+  gap: 8px;
+  border: 1px solid #f7d3af;
+  border-radius: 18px;
+  background: linear-gradient(115deg, #fff4de, #ffebe3);
+}
+.switchPanel .dietSummary,
+.switchPanel p {
+  width: 100%;
+}
+.dietSummary {
+  justify-content: space-between;
+}
+.dietSummary span {
+  color: #401b26;
+  font: 700 20px var(--serif);
+  letter-spacing: -0.035em;
+}
+.conversation .switchPanel .dietSummary span {
+  opacity: 1;
+  color: #401b26;
+}
+.pastOffer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  font-size: 14px;
+}
+.pastOffer p {
+  margin: 0;
+  font-size: 13px;
+  color: #73574c;
+}
+.conversation .pastOffer .dishArt .foodPhoto {
+  width: 54px;
+  height: 54px;
+  margin: 0;
+}
+.conversation .actions > button.ink {
+  order: -1;
+}
+.dietSummary strong {
+  background: #fff;
+  border-radius: 8px;
+  color: #9e3a0f;
+  padding: 4px 9px;
+}
+.conversation .actions.switchPanel .ink {
+  background: #41202b;
+  border-color: #41202b;
+}
+.conversation .actions.switchPanel .ink:hover {
+  background: #682a3d;
+}
+.conversation .actions button {
+  border-radius: 12px;
+}
+.conversation .compose:focus-within {
+  border-color: #f17444;
+  box-shadow: 0 0 0 3px #ff692214;
+}
+.conversation .trace {
+  color: #78675e;
+  margin: 7px 0;
+}
+.basket .cartDish {
+  gap: 10px;
+  justify-content: flex-start;
+}
+.basket .cartDish strong {
+  margin-left: auto;
+}
+.basket .cartDish .dishArt .foodPhoto {
+  width: 55px;
+  height: 55px;
+  margin: 0;
+}
+.basket .preferences {
+  background: #fff8ef;
+}
+@media (max-width: 600px) {
+  .conversation .actions.switchPanel {
+    padding: 10px;
+    gap: 6px;
+  }
+  .conversation .actions.switchPanel button {
+    font-size: 12px;
+    padding: 8px;
+    flex: 1 1 100px;
+    justify-content: center;
+    min-height: 44px;
+  }
+  .dietSummary span {
+    font-size: 17px;
+  }
+  .dietSummary strong {
+    font-size: 12px;
+    padding: 3px 6px;
+  }
+  .conversation .mine,
+  .conversation .bot {
+    font-size: 14px;
+    padding: 10px 12px;
+  }
+  .mealOffer .offerInfo {
+    gap: 9px;
+    padding: 10px;
+  }
+  .offerInfo h3 {
+    font-size: 17px;
+  }
+  .offerInfo .dishArt {
+    flex-basis: 76px;
+  }
+  .conversation .offerInfo .dishArt .foodPhoto {
+    height: 84px;
+  }
+  .offerInfo .offerStats b {
+    margin-right: 0;
+    font-size: 17px;
+  }
+  .offerStats span {
+    font-size: 12px;
+  }
+  .conversation .bot.mealOffer {
+    max-width: 100%;
+  }
+  .offerInfo small {
+    font-size: 10px;
+  }
+  .offerNote {
+    font-size: 13px;
+    padding: 8px 10px;
+  }
+  .conversation .actions button {
+    font-size: 13px;
+    padding: 8px 10px;
+  }
+}
+@media (max-height: 500px) {
+  .conversation .actions.switchPanel {
+    padding: 5px 10px;
+    gap: 5px;
+  }
+  .switchPanel p {
+    display: none;
+  }
+  .switchPanel .dietSummary {
+    width: auto;
+    flex: 1;
+  }
+  .dietSummary span {
+    font-size: 16px;
+  }
+  .conversation .offerInfo .dishArt {
+    flex-basis: 70px;
+    margin: 0;
+  }
+  .conversation .offerInfo .dishArt .foodPhoto {
+    height: 68px;
+  }
+  .mealOffer .offerInfo {
+    padding: 6px 12px;
+  }
+  .offerInfo h3 {
+    font-size: 17px;
+  }
+}

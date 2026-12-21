@@ -16,6 +16,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import "./genie.css";
+import "./chat.css";
 import { FoodPhoto, DishArt } from "./FoodPhoto";
 type Api = (path: string, body?: any) => Promise<any>;
 export function Genie({
@@ -79,7 +80,7 @@ export function Genie({
     document.addEventListener("visibilitychange", resume);
     return () => document.removeEventListener("visibilitychange", resume);
   }, [busy, user.id]);
-  useEffect(() => {
+  React.useLayoutEffect(() => {
     if (log.current && followLatest.current)
       log.current.scrollTop = log.current.scrollHeight;
   }, [dialog, stream, trace, busy, status, cart?.version]);
@@ -129,25 +130,6 @@ export function Genie({
       warn("Microphone unavailable. You can still type.");
     }
   }
-  async function switchDiet() {
-    if (busy || !dialog.retryDiet) return;
-    wait(true);
-    try {
-      if (cart?.items.length) await api("cart", { action: "clear" });
-      const next = { ...profile, diet: "nonveg" };
-      if (profile.estimated) {
-        delete next.lat;
-        delete next.lng;
-      }
-      await api("profile", next);
-      await refresh();
-      await send(dialog.retryDiet);
-    } catch (e: any) {
-      warn(e.message);
-    } finally {
-      wait(false);
-    }
-  }
   async function send(input: string) {
     const message = input.trim();
     if (!ready || !message || busy) return;
@@ -159,6 +141,7 @@ export function Genie({
     setTrace([]);
     setStream("");
     const history = [...dialog.history, { message, reply: "" }];
+    let switched = false;
     setDialog({ ...dialog, history, pending: false, choice: false });
     try {
       const r = await fetch("/api/chat", {
@@ -205,6 +188,7 @@ export function Genie({
           if (data.type === "fail") throw Error(data.message);
           if (data.type === "done") {
             done = true;
+            switched = !!data.switched;
             setStream("");
             if (data.kind === "reset") {
               setDialog({ history: [], revision: data.revision });
@@ -220,10 +204,16 @@ export function Genie({
               version: data.version,
               second: data.second,
               choice: data.choice,
+              replace: data.replace,
               retryDiet: data.retryDiet,
               history: [
                 ...history.slice(0, -1),
-                { message, reply: data.message, dishName: data.dishName },
+                {
+                  message,
+                  reply: data.message,
+                  dishName: data.dishName,
+                  offer: data.offer,
+                },
               ].slice(-12),
             });
             if (voice && window.speechSynthesis) {
@@ -237,6 +227,7 @@ export function Genie({
       }
       if (!done)
         throw Error("Connection interrupted. Check your cart before retrying.");
+      if (switched) await refresh();
       shop.setCart(await api("cart"));
     } catch (e: any) {
       setStream("");
@@ -249,6 +240,12 @@ export function Genie({
   const count = cart?.items.length || 0;
   const budget = cart?.budget ?? profile.budget;
   const single = count === 1 ? cart.items[0] : null;
+  const latest = dialog.history.at(-1);
+  const retrySnack =
+    !busy &&
+    /^No eligible match/.test(latest?.reply ?? "") &&
+    /\bsnacks?\b/i.test(latest?.message) &&
+    /tiffin|idli|dosa/i.test(latest?.message);
   const pending =
     dialog.pending &&
     count > 0 &&
@@ -270,8 +267,12 @@ export function Genie({
             <strong>Genie</strong>
             <p>
               {profile.city} ·{" "}
-              {profile.diet === "nonveg" ? "non-veg" : profile.diet} · ₹
-              {profile.budget} profile
+              {profile.diet === "nonveg"
+                ? "Non-veg"
+                : profile.diet === "veg"
+                  ? "Veg"
+                  : profile.diet}{" "}
+              · ₹{profile.budget} budget
             </p>
           </div>
           <button
@@ -328,7 +329,7 @@ export function Genie({
                   "Suggest a meal",
                   "Spicy veg under ₹300",
                   "Bhai, kuch halka chahiye",
-                  "Order my usual",
+                  "Suggest non-veg under ₹300",
                 ].map((s, i) => {
                   return (
                     <button
@@ -336,7 +337,10 @@ export function Genie({
                       disabled={!ready || busy}
                       onClick={() => send(s)}
                     >
-                      <FoodPhoto index={[1, 0, 5, 7][i]} />
+                      <FoodPhoto
+                        index={[1, 0, 5, 2][i]}
+                        variant={i === 3 ? 1 : 0}
+                      />
                       {s}
                       <ChevronRight size={14} />
                     </button>
@@ -349,9 +353,24 @@ export function Genie({
             <div key={i}>
               <div className="mine">{t.message}</div>
               {t.reply && (
-                <div className="bot">
-                  {t.dishName && <DishArt name={t.dishName} />}
-                  {t.reply}
+                <div className={t.offer ? "bot mealOffer" : "bot"}>
+                  {t.offer ? (
+                    <MealOffer
+                      d={t.offer}
+                      current={i === dialog.history.length - 1}
+                    />
+                  ) : dialog.recovered && i === dialog.history.length - 1 ? (
+                    "That earlier suggestion didn't match your non-veg request. Switch your saved diet to non-veg? Your cart will stay unchanged."
+                  ) : dialog.retryDiet && i === dialog.history.length - 1 ? (
+                    "Your saved diet is " +
+                    (profile.diet === "veg" ? "vegetarian" : profile.diet) +
+                    ". I can look for non-veg options once you approve the switch."
+                  ) : (
+                    <>
+                      {t.dishName && <DishArt name={t.dishName} />}
+                      {t.reply}
+                    </>
+                  )}
                 </div>
               )}
             </div>
@@ -383,15 +402,40 @@ export function Genie({
           )}
           {error && <p role="alert">{error}</p>}
         </div>
-        <div className="actions">
+        <div
+          className={
+            "actions" + (dialog.retryDiet && !busy ? " switchPanel" : "")
+          }
+        >
+          {retrySnack && (
+            <button className="ink" onClick={() => send(latest.message)}>
+              Find a snack instead
+            </button>
+          )}
           {dialog.retryDiet && !busy && (
             <>
-              <button className="ink" onClick={switchDiet}>
+              <div className="dietSummary">
+                <span>Switch to non-veg?</span>
+                <strong>
+                  Up to ₹
+                  {dialog.retryDiet.match(/₹(\d+)/)?.[1] ?? profile.budget}
+                </strong>
+              </div>
+              <p>
+                Updates your saved diet.{" "}
                 {count
-                  ? "Clear cart, switch to non-veg & suggest"
-                  : "Switch to non-veg & suggest"}
+                  ? "Your ₹" + cart.total + " cart stays untouched."
+                  : "Nothing will be added."}
+              </p>
+              <button
+                className="ink"
+                onClick={() => send("Switch to non-veg and suggest")}
+              >
+                Switch to non-veg & suggest
               </button>
-              <button onClick={() => send("No")}>Keep current diet</button>
+              <button onClick={() => send("Keep current diet")}>
+                Keep current diet
+              </button>
             </>
           )}
           {!busy && pending && (
@@ -408,23 +452,40 @@ export function Genie({
               </button>
             </>
           )}
+          {dialog.choice && dialog.replace && !busy && (
+            <button
+              className="ink"
+              onClick={() => send("Replace my cart with this")}
+            >
+              Replace cart & review
+            </button>
+          )}
           {dialog.choice && !busy && (
             <button onClick={() => send("Something else please")}>
               Another option
             </button>
           )}
-          {dialog.choice && (
-            <button disabled={busy} onClick={() => send("Add it")}>
+          {dialog.choice && !dialog.replace && (
+            <button
+              className="ink"
+              disabled={busy}
+              onClick={() => send("Add it")}
+            >
               Add it
             </button>
           )}
-          {count > 0 && !pending && !cart.blocked && !dialog.retryDiet && (
-            <button disabled={busy} onClick={() => send("Review order")}>
-              Review ₹{cart.total}
-            </button>
-          )}
+          {count > 0 &&
+            !pending &&
+            !cart.blocked &&
+            !dialog.retryDiet &&
+            !dialog.replace && (
+              <button disabled={busy} onClick={() => send("Review order")}>
+                Review ₹{cart.total}
+              </button>
+            )}
         </div>
         {single &&
+          !dialog.replace &&
           !busy &&
           !dialog.second &&
           !cart.blocked &&
@@ -475,7 +536,13 @@ export function Genie({
             value={text}
             maxLength={600}
             aria-label="Message Genie"
-            placeholder={listening ? "Listening…" : "Ask Genie for food…"}
+            placeholder={
+              listening
+                ? "Listening…"
+                : dialog.retryDiet
+                  ? "Type yes or no…"
+                  : "Ask Genie for food…"
+            }
             onChange={(e) => type(e.target.value)}
           />
           <button
@@ -517,7 +584,8 @@ export function Genie({
               {cart.items[0].restaurant} · {cart.eta} min
             </p>
             {cart.items.map((d: any) => (
-              <div className="line" key={d.id}>
+              <div className="line cartDish" key={d.id}>
+                <DishArt name={d.name} />
                 <div>
                   {d.quantity} × {d.name}
                 </div>
@@ -552,7 +620,12 @@ export function Genie({
         <div className="preferences">
           <small>ORDER PREFERENCES</small>
           <p>
-            {profile.diet} ·{" "}
+            {profile.diet === "nonveg"
+              ? "Non-veg"
+              : profile.diet === "veg"
+                ? "Vegetarian"
+                : profile.diet}{" "}
+            ·{" "}
             {profile.allergens.length
               ? "Avoid " + profile.allergens.join(", ")
               : "No allergies saved"}
@@ -568,6 +641,66 @@ export function Genie({
         </p>
       </aside>
     </section>
+  );
+}
+function MealOffer({ d, current }: { d: any; current: boolean }) {
+  if (!current)
+    return (
+      <div className="pastOffer">
+        <DishArt name={d.name} />
+        <div>
+          <b>
+            {d.quantity} × {d.name}
+          </b>
+          <p>
+            {d.restaurant} · ₹{d.price * d.quantity} · {d.eta} min
+          </p>
+        </div>
+      </div>
+    );
+  return (
+    <>
+      <div className="offerInfo">
+        <DishArt name={d.name} />
+        <div>
+          <small>
+            {d.preview
+              ? "Order review · "
+              : d.snack
+                ? "Street snack · "
+                : d.switched
+                  ? "Switched to "
+                  : ""}
+            {d.diet === "nonveg"
+              ? "Non-veg"
+              : d.diet === "veg"
+                ? "Vegetarian"
+                : "Egg"}
+          </small>
+          <h3>
+            {d.quantity > 1 ? d.quantity + " × " : ""}
+            {d.name}
+          </h3>
+          <p>{d.restaurant}</p>
+          <div className="offerStats">
+            <b>₹{d.price * d.quantity}</b>
+            <span>
+              <Timer size={15} /> {d.eta} min
+            </span>
+          </div>
+          {d.estimated && <p>City centre estimate</p>}
+          {d.allergens?.length > 0 && (
+            <p>Contains {d.allergens.join(", ").replaceAll("_", " ")}</p>
+          )}
+        </div>
+      </div>
+      <div className="offerNote">
+        {d.preview ||
+          (d.replace
+            ? "Your cart is unchanged. Replace it with this meal?"
+            : "Add this to your cart for review?")}
+      </div>
+    </>
   );
 }
 export function Group({ api, rows }: { api: Api; rows: any[] }) {

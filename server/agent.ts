@@ -27,6 +27,7 @@ type State = {
     variant?: string;
     meal?: string;
     savoryMeal?: boolean;
+    streetSnack?: boolean;
   };
   retryDiet?: string;
   quantity?: number;
@@ -34,6 +35,91 @@ type State = {
   lang?: boolean;
 };
 type Emit = (type: string, data: any) => void;
+// Old sessions may still contain a vegetarian checkout prompt in response
+// to a meat request. Never accept an approval against that stale preview.
+function recoverDiet(s: State, profile: any) {
+  const last = s.history?.at(-1);
+  if (
+    !last ||
+    profile.diet === "nonveg" ||
+    s.retryDiet ||
+    !(s.pending || s.choice)
+  )
+    return false;
+  const parsed = interpret(last.message);
+  if (parsed.rules.diet !== "nonveg") return false;
+  const cap = Math.min(
+    profile.budget,
+    s.limits?.budget ?? Infinity,
+    parsed.rules.budget ?? Infinity,
+  );
+  s.retryDiet = "suggest non veg " + (parsed.food ?? "") + " up to ₹" + cap;
+  delete s.pending;
+  s.choice = null;
+  return true;
+}
+async function handleMessage(
+  db: DB,
+  user: any,
+  s: State,
+  message: string,
+  emit: Emit,
+) {
+  const recovered = recoverDiet(s, user.profile);
+  const answer = interpret(message).text;
+  const explicit =
+    /^(?:yes,? )?switch(?: me)? to non veg(?: and suggest)?[.! ]*$/.test(
+      answer,
+    );
+  const agreed =
+    /^(?:yes|yes please|yes,? switch(?: it)?|sure|switch|haan|haan ji|haan switch kar do)[.! ]*$/.test(
+      answer,
+    );
+  if (s.retryDiet && (explicit || (!recovered && agreed))) {
+    const retry = s.retryDiet;
+    const profile = await db.transaction(async (q) => {
+      const [row] = await q(
+        "select profile from twiggy.users where id=$1 for update",
+        [user.id],
+      );
+      if (row.profile.diet !== user.profile.diet)
+        throw new RuleError("STALE", "Preferences changed. Please ask again.");
+      const next = { ...row.profile, diet: "nonveg" };
+      await q("update twiggy.users set profile=$1 where id=$2", [
+        JSON.stringify(next),
+        user.id,
+      ]);
+      await q(
+        "delete from twiggy.confirmations where cart in (select id from twiggy.carts where owner=$1)",
+        [user.id],
+      );
+      return next;
+    });
+    delete s.pending;
+    if (s.limits) delete s.limits.diet;
+    const result = await turn(db, { ...user, profile }, s, retry, emit);
+    return {
+      ...result,
+      switched: true,
+      message: "Switched to non-veg. " + result.message,
+    };
+  }
+  if (recovered && agreed) return turn(db, user, s, s.retryDiet!, emit);
+  if (
+    s.retryDiet &&
+    /^(no|no thanks|keep current diet|nahi)[.! ]*$/.test(answer)
+  ) {
+    delete s.retryDiet;
+    delete s.pending;
+    return {
+      kind: "declined",
+      message: "Your diet and cart are unchanged. What else would you like?",
+      calls: 0,
+      model: false,
+    };
+  }
+  return turn(db, user, s, message, emit);
+}
 function timeContext() {
   const h = Math.floor((Date.now() / 3600000 + 5.5) % 24);
   return h < 11
@@ -83,6 +169,13 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       text,
     );
   const prior = another ? s.choice : null;
+  const streetSnack =
+    !!(prior && s.search?.streetSnack) ||
+    (/\bsnacks?\b/.test(text) &&
+      /\b(?:(?:not|no|skip|avoid) (?:the |a )?(?:tiffin|idli|dosa|breakfast)|(?:tiffin|idli|dosa) nahi|instead|i meant)\b/.test(
+        text,
+      ));
+  if (streetSnack && /^(idli|dosa|tiffin)/i.test(food || "")) food = undefined;
   if (prior) {
     food = s.search?.food;
     restaurant = s.search?.restaurant;
@@ -146,6 +239,20 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
         ? "Order confirm karein?"
         : "Place this simulated order?";
     return reply("preview", review(r) + " " + question, {
+      previewMeal:
+        r.items.length === 1
+          ? {
+              name: r.items[0].name,
+              restaurant: r.items[0].restaurant,
+              price: r.items[0].price,
+              quantity: r.items[0].quantity,
+              eta: r.eta,
+              diet: r.items[0].veg_type,
+              allergens: r.items[0].allergens,
+              preview: question,
+              estimated: r.estimated,
+            }
+          : undefined,
       second: r.secondApproval,
       version: r.version,
     });
@@ -323,6 +430,14 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       );
     }
     const cart = await tool("view_cart");
+    const separateMeal =
+      cart.items.length > 0 &&
+      (streetSnack ||
+        (wantsMeat &&
+          user.profile.diet === "nonveg" &&
+          (!!retry ||
+            !!prior ||
+            /\b(suggest|recommend|show me|find|dikhao|non veg)\b/.test(text))));
     if (
       cart.blocked &&
       /^(?:proceed(?: anyway)?|definitely yes|go ahead|okay go ahead|yes anyway)[.! ]*$/.test(
@@ -339,8 +454,9 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
     if (wantsMeat && user.profile.diet !== "nonveg") {
       s.choice = null;
       const requested = tighten(s.limits || {}, rules);
-      s.limits = requested;
       const cap = Math.min(user.profile.budget, requested.budget ?? Infinity);
+      s.limits = { ...requested };
+      if (s.limits.diet === "nonveg") delete s.limits.diet;
       s.retryDiet =
         retry && !food && !rules.budget
           ? retry
@@ -355,9 +471,9 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
               eggetarian: "eggetarian",
             } as Record<string, string>
           )[user.profile.diet] +
-          ". I haven’t changed your cart. Switch your profile to non-veg and see suggestions up to ₹" +
+          ". Switch your saved diet to non-veg and see a dish up to ₹" +
           cap +
-          "?",
+          "? Your cart will stay as it is.",
         { retryDiet: s.retryDiet },
       );
     }
@@ -384,6 +500,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
         "I cannot verify your restriction. Clear the cart to reset this request.",
       );
     if (
+      !separateMeal &&
       cart.items.length &&
       (rules.allergens?.length || rules.diet || rules.budget || rules.maxEta)
     ) {
@@ -506,15 +623,30 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
         { choice: true, dishName: d.name },
       );
     }
+    const replaceMeal =
+      /^replace (?:my |the )?cart with (?:this|that|it)[.! ]*$/.test(text);
     const acceptChoice =
       /^(?:(?:add (?:it|this|that(?: one)?|those|the last suggestion)(?: to (?:my |the )?cart)?|order it|put (?:it|that) in (?:the |my )?cart|i'll (?:take|have) (?:it|that|those)(?: one)?|go with that suggestion)|(?:yeh?|yehi|wahi|wohi|woh|isi ko|isko|dono)(?: wala| dono)? (?:add (?:karo|kar do|karna)|(?:cart me(?:in)? )?daal do|mangwa do))(?: please)?[.!? ]*$/.test(
         text,
       );
-    if (acceptChoice) {
+    if (replaceMeal || acceptChoice) {
       if (!s.choice) return ask("Which dish should I add?");
+      if (replaceMeal && s.choice.replaceVersion == null)
+        return ask("Which dish should replace your cart?");
+      if (s.choice.replaceVersion != null && !replaceMeal)
+        return reply(
+          "clarify",
+          "This is a separate meal. Replace your existing cart with " +
+            s.choice.name +
+            "?",
+          { choice: true, replace: true },
+        );
       if (/^dono /.test(text) && s.quantity !== 2)
         return ask("Which two items do you mean?");
       await tool("add_to_cart", {
+        ...(replaceMeal
+          ? { action: "replace_cart", version: s.choice.replaceVersion }
+          : {}),
         dish_id: s.choice.id,
         quantity: s.quantity ?? 1,
         constraints: s.limits,
@@ -524,9 +656,11 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
     }
     const cheaper = /\b(cheaper|less expensive|sasta|sasti)\b/.test(text);
     const swap =
+      !separateMeal &&
       /\b(swap|replace|instead|less spicy|milder|kam teekha|kam spicy|cheaper|less expensive|sasta|sasti)\b/.test(
         text,
-      ) && cart.items.length > 0;
+      ) &&
+      cart.items.length > 0;
     const adjustment = text.match(
       /^(increase|decrease|reduce|remove|subtract)\s+(?:.*?\bby\s+)?(\d+|one|two|three|four|five|six|ten)\b/,
     );
@@ -619,6 +753,8 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
     }
     const usual = /\b(usual|again|last order|favourite|favorite)\b/.test(text);
     const suggest =
+      separateMeal ||
+      streetSnack ||
       another ||
       inquiry ||
       /\b(find|how about|dikhao|milega|kya mil|kya hai)\b/.test(text) ||
@@ -701,12 +837,14 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
         !!(prior && s.search?.savoryMeal));
     const snack = /\bsnack\b/.test(text);
     const options = restaurants
+      .filter((r: any) => !streetSnack || r.cuisine === "Street Food")
       .filter((r: any) => !savoryMeal || r.cuisine !== "Desserts")
       .filter((r: any) =>
         restaurant ? r.name.toLowerCase() === restaurant : true,
       )
       .filter(
         (r: any) =>
+          separateMeal ||
           !cart.items.length ||
           (swap && cart.items.length === 1) ||
           cart.items[0].restaurant_id === r.id,
@@ -714,20 +852,22 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
     const refuse = () =>
       reply(
         "refuse",
-        (hi
-          ? "Is request ka match nahi mila. "
-          : "No eligible match for " + (term || "that request") + ". ") +
-          (restaurant &&
-          cart.items.length &&
-          cart.items[0].restaurant.toLowerCase() !== restaurant
-            ? "Your cart is from " +
-              cart.items[0].restaurant +
-              ". Clear it first to change restaurants."
-            : restaurant
-              ? "Check the restaurant name or choose another."
-              : cart.items.length
-                ? "Check the cart restaurant, budget and restrictions."
-                : "I kept your diet, allergy, budget and delivery limits. Try a different dish or cuisine."),
+        streetSnack
+          ? "I couldn’t find a street snack within your limits. Would you like to try a different cuisine?"
+          : (hi
+              ? "Is request ka match nahi mila. "
+              : "No eligible match for " + (term || "that request") + ". ") +
+              (restaurant &&
+              cart.items.length &&
+              cart.items[0].restaurant.toLowerCase() !== restaurant
+                ? "Your cart is from " +
+                  cart.items[0].restaurant +
+                  ". Clear it first to change restaurants."
+                : restaurant
+                  ? "Check the restaurant name or choose another."
+                  : cart.items.length
+                    ? "Check the cart restaurant, budget and restrictions."
+                    : "I kept your diet, allergy, budget and delivery limits. Try a different dish or cuisine."),
       );
     if (!options.length) return refuse();
     const meal =
@@ -835,7 +975,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
                 label.toLowerCase().includes(query),
               )) &&
             d.price * n +
-              cart.total -
+              (separateMeal ? 0 : cart.total) -
               (swap ? previous.price * previous.quantity : 0) <=
               Math.min(cart.budget, combined.budget ?? Infinity),
         ),
@@ -880,11 +1020,15 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
         food: query,
         restaurant,
         meat: wantsMeat,
+        streetSnack,
         variant,
         meal,
         savoryMeal,
       };
-      s.choice = best;
+      s.choice = {
+        ...best,
+        ...(separateMeal ? { replaceVersion: cart.version } : {}),
+      };
       s.quantity = n;
       return reply(
         "suggest",
@@ -907,8 +1051,12 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
           " · " +
           best.eta +
           " min. " +
-          (hi ? "Cart mein add karein?" : "Say “add it” to review."),
-        { choice: true, dishName: best.name },
+          (separateMeal
+            ? "Your cart is unchanged. Replace it with this dish?"
+            : hi
+              ? "Cart mein add karein?"
+              : "Say “add it” to review."),
+        { choice: true, dishName: best.name, replace: !!separateMeal },
       );
     }
     if (swap) {
@@ -948,8 +1096,11 @@ export function genie(api: Express, db: DB) {
       "select state,revision from twiggy.dialogues where session_id=$1",
       [res.locals.digest],
     );
+    const recovered = row && recoverDiet(row.state, res.locals.user.profile);
     res.json({
       history: row?.state.history ?? [],
+      recovered: !!recovered,
+      replace: row?.state.choice?.replaceVersion != null,
       revision: row?.revision ?? 0,
       order: row?.state.order,
       pending: !!row?.state.pending,
@@ -997,12 +1148,37 @@ export function genie(api: Express, db: DB) {
       };
       const state: State = row.state;
       try {
-        const result = await turn(db, res.locals.user, state, message, emit);
+        const result = await handleMessage(
+          db,
+          res.locals.user,
+          state,
+          message,
+          emit,
+        );
+        const dish = state.choice;
+        const offer =
+          dish && result.kind === "suggest"
+            ? {
+                name: dish.name,
+                restaurant: dish.restaurant,
+                price: dish.price,
+                quantity: state.quantity ?? 1,
+                eta: dish.eta,
+                diet: dish.veg_type,
+                allergens: dish.allergens,
+                switched: "switched" in result && result.switched,
+                replace: dish.replaceVersion != null,
+                snack: state.search?.streetSnack,
+              }
+            : "previewMeal" in result
+              ? result.previewMeal
+              : undefined;
         state.history = [
           ...(state.history ?? []),
           {
             message,
             reply: result.message,
+            offer,
             dishName:
               state.choice && result.kind === "suggest"
                 ? state.choice.name
@@ -1022,7 +1198,7 @@ export function genie(api: Express, db: DB) {
           if (process.env.NODE_ENV !== "test")
             await new Promise((done) => setTimeout(done, 12));
         }
-        emit("done", { ...result, revision: row.revision });
+        emit("done", { ...result, offer, revision: row.revision });
       } catch (e) {
         console.error("Chat failed", e instanceof Error ? e.name : "unknown");
         await db.query(

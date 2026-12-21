@@ -120,7 +120,7 @@ The [advanced baseline](advanced-baseline.json) passed 7/15 before changes and t
 
     node --import tsx server/advanced.ts https://twiggy-genie-weld.vercel.app
 
-Separately, start a vegetarian demo and ask “Suggest non veg under 300”. The saved diet blocks this until you explicitly change it. The switch updates the profile and reruns a suggestion. If there are existing items, the button also explicitly offers to clear the cart. Non-veg suggestions require the exact nonveg dish type. Only “Add it” puts the suggestion into the cart. Test this in a fresh demo with genie.spec.ts.
+Start a vegetarian demo, add lemon rice and ask “Suggest non veg under 300”. Approve the saved diet change in chat by button or by typing “yes”. Genie searches for a non-veg dish below ₹300 while keeping the cart intact. “Replace cart & review” checks the cart version before replacing its contents. Placing an order requires separate confirmation. See genie.spec.ts.
 
 Photos are AI-generated cuisine illustrations. They are not evidence of ingredients, portion sizes or restaurant identity. Catalog metadata and server checks govern ordering.
 

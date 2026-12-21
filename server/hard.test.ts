@@ -180,6 +180,33 @@ test("Isolation, race and agent regressions", async (t) => {
     return { call, say, add, place };
   }
   await t.test(
+    "spoken consent changes diet only and a stale swap cannot overwrite a cart",
+    async () => {
+      const a = await actor({ allergens: [], budget: 500 });
+      await a.say("Get veg lemon rice from Chaat Hub 1");
+      const before = await a.call("cart");
+      assert(before.total > 0);
+      await a.say("Non veg under 300");
+      await a.say("Keep current diet");
+      assert.equal((await a.call("me")).profile.diet, "veg");
+      await a.say("Non veg under 300");
+      const option = await a.say("haan");
+      assert.equal(option.kind, "suggest", option.message);
+      assert.equal(option.offer.diet, "nonveg");
+      assert(option.offer.price < 300);
+      assert.equal((await a.call("me")).profile.diet, "nonveg");
+      assert.deepEqual((await a.call("cart")).items, before.items);
+      assert.equal((await a.say("add it")).kind, "clarify");
+      await a.call("cart", { action: "clear" });
+      assert.match(
+        (await a.say("Replace my cart with this")).message,
+        /changed/i,
+      );
+      assert.equal((await a.call("cart")).total, 0);
+      assert.equal((await a.call("orders")).length, 0);
+    },
+  );
+  await t.test(
     "a named replacement keeps the current restaurant and count",
     async () => {
       const a = await actor({ allergens: [] });
