@@ -11,7 +11,11 @@ import { decide } from "./llm.js";
 import { commerceService } from "./commerce.js";
 import { rateLimit } from "express-rate-limit";
 type State = {
-  pending?: { confirmation_id: string; secondApproval: boolean };
+  pending?: {
+    confirmation_id: string;
+    secondApproval: boolean;
+    version?: number;
+  };
   limits?: Limits;
   order?: string;
   choice?: any;
@@ -91,6 +95,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
   }
   function preview(r: any) {
     s.pending = {
+      version: r.version,
       confirmation_id: r.confirmation_id,
       secondApproval: r.secondApproval,
     };
@@ -103,6 +108,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
         : "Place this simulated order?";
     return reply("preview", review(r) + " " + question, {
       second: r.secondApproval,
+      version: r.version,
     });
   }
   const show = async () => preview(await tool("preview_order"));
@@ -118,7 +124,11 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
             ? "Pehle cart review karein?"
             : "There’s no active preview. Would you like to review your cart?",
         );
-      const r = await tool("place_order", { ...pending, confirmed: true });
+      const r = await tool("place_order", {
+        confirmation_id: pending.confirmation_id,
+        secondApproval: pending.secondApproval,
+        confirmed: true,
+      });
       if (r.status === "AWAITING_SECOND_APPROVAL") return preview(r);
       s.order = r.order_id;
       s.limits = {};
@@ -260,6 +270,11 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       );
     }
     const cart = await tool("view_cart");
+    if (
+      (rules.budget != null && rules.budget < 1) ||
+      (rules.maxEta != null && rules.maxEta < 1)
+    )
+      return ask("What positive budget and delivery time should I use?");
     if (s.limits?.allergens?.includes("unverified"))
       return reply(
         "refuse",
@@ -292,6 +307,44 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
     }
     if (/\b(don.t|do not|never|mat karo|mat karna)\b/.test(text))
       return reply("declined", "I did not place an order or add anything.");
+    // Consent with a condition is a new request. Never infer approval or a new dish.
+    if (/^(yes|haan|confirm|sure|okay|ok)\b/.test(text)) {
+      if (
+        pending &&
+        cart.items.length &&
+        (rules.budget || rules.maxEta) &&
+        !food &&
+        !quantity &&
+        !restaurant &&
+        !/\b(cancel|stop|wait|hold|change|swap|instead)\b/.test(text)
+      )
+        return await show();
+      return ask("I haven't placed an order. What would you like to change?");
+    }
+    const alternatives = text
+      .split(/\s+(?:or|ya)\s+/)
+      .map((part) => interpret(part).food)
+      .filter(Boolean);
+    if (new Set(alternatives).size > 1) {
+      s.limits = tighten(s.limits || {}, rules);
+      s.choice = null;
+      return ask(
+        "Which would you prefer, " +
+          [...new Set(alternatives)].join(" or ") +
+          "?",
+      );
+    }
+    if (
+      /^(?:only |actually |my )?(?:budget|under |below |at most |within |no more than )/.test(
+        text,
+      ) &&
+      cart.items.length &&
+      !food &&
+      !restaurant &&
+      !quantity &&
+      (rules.budget || rules.maxEta)
+    )
+      return await show();
     if (
       /^(view cart|show (my )?cart|cart|checkout|review( order)?|preview( order)?)$/.test(
         text,
@@ -305,11 +358,20 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       (rules.budget !== undefined && rules.budget < 1)
     )
       return ask("What quantity and positive budget should I use?");
+    const cheaper = /\b(cheaper|less expensive|sasta|sasti)\b/.test(text);
     const swap =
-      /\b(swap|replace|instead|less spicy|milder|kam teekha|kam spicy)\b/.test(
+      /\b(swap|replace|instead|less spicy|milder|kam teekha|kam spicy|cheaper|less expensive|sasta|sasti)\b/.test(
         text,
       ) && cart.items.length > 0;
-    const editCount = quantity !== undefined && !food && !restaurant && !swap;
+    const delta = /\b(one more|another one|ek aur|increase by one)\b/.test(text)
+      ? 1
+      : /\b(one less|one fewer|take one off|remove one|decrease by one|ek kam)\b/.test(
+            text,
+          )
+        ? -1
+        : 0;
+    const editCount =
+      !!delta || (quantity !== undefined && !food && !restaurant && !swap);
     const target = swap ? text.split(/\b(?:with|for|to)\b/)[0] : text;
     const named = interpret(target).food;
     const exact = cart.items.filter((d: any) =>
@@ -322,6 +384,23 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
         : cart.items;
     const previous = matching.length === 1 ? matching[0] : undefined;
     if (editCount || /^(remove|delete)\b/.test(text)) {
+      if (
+        !cart.items.length &&
+        s.choice &&
+        editCount &&
+        !delta &&
+        quantity != null
+      ) {
+        const constraints = tighten(s.limits || {}, rules);
+        await tool("add_to_cart", {
+          dish_id: s.choice.id,
+          quantity,
+          constraints,
+        });
+        s.limits = constraints;
+        s.choice = null;
+        return await show();
+      }
       if (!previous)
         return ask(
           cart.items.length
@@ -332,11 +411,14 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
         return ask(
           "Please clear the cart first so I can apply the new restrictions to every dish. What should I find?",
         );
-      const remove = /^(remove|delete)/.test(text);
+      const next = delta ? previous.quantity + delta : quantity;
+      if (next != null && next > 99)
+        return ask("How many portions would you like, up to 99?");
+      const remove = next === 0 || (!delta && /^(remove|delete)/.test(text));
       const changed = await tool("add_to_cart", {
         action: remove ? "remove" : "set",
         dish_id: previous.id,
-        ...(remove ? {} : { quantity }),
+        ...(remove ? {} : { quantity: next }),
       });
       if (!changed.items.length) {
         s.limits = {};
@@ -372,7 +454,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       rules.maxSpice === undefined &&
       !rules.budget &&
       !rules.maxEta &&
-      !/\b(meal|dinner|breakfast|lunch|snack|light|halka|sweet|hungry|bhook|khana|crunchy|comfort|refreshing|protein|tangy)\b/.test(
+      !/\b(meal|dinner|breakfast|lunch|snack|light|halka|sweet|hungry|bhook|khana|crunchy|comfort|refreshing|protein|tangy|cheapest|fastest|quickest)\b/.test(
         text,
       )
     ) {
@@ -413,7 +495,12 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
         "refuse",
         "That dish isn’t on the menu. Try “suggest a meal” for available choices.",
       );
-    const flags = { ...combined, q: term, quantity: n };
+    const flags = {
+      ...combined,
+      q: term,
+      quantity: n,
+      ...(swap && cheaper ? { maxPrice: previous.price - 1 } : {}),
+    };
     const { restaurants } = await tool("search_restaurants", flags);
     const options = restaurants
       .filter((r: any) =>
@@ -472,6 +559,12 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       }))
       .sort((a: any, b: any) => b.score - a.score);
     const candidates: any[] = [];
+    const cheapest = /\b(cheapest|lowest price|least expensive)\b/.test(text);
+    const fastest = /\b(fastest|quickest|soonest)\b/.test(text);
+    if (cheapest || fastest)
+      ranked.sort((a: any, b: any) =>
+        cheapest ? a.minPrice - b.minPrice : a.minEta - b.minEta,
+      );
     const shortlist = ranked.slice(0, 4);
     const goal = [
       meal,
@@ -526,7 +619,12 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
               Math.min(cart.budget, combined.budget ?? Infinity),
         ),
       );
-      if (candidates.length >= 8 || (term && candidates.length)) break;
+      if (
+        !cheapest &&
+        !fastest &&
+        (candidates.length >= 8 || (term && candidates.length))
+      )
+        break;
     }
     if (!candidates.length) return refuse();
     const semantic = await score(
@@ -547,7 +645,11 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
           d.eta * 0.001 +
           (d.id === last?.id?.toString() ? 0.13 : 0),
       }))
-      .sort((a, b) => b.score - a.score)[0];
+      .sort(
+        (a, b) =>
+          (cheapest ? a.price - b.price : fastest ? a.eta - b.eta : 0) ||
+          b.score - a.score,
+      )[0];
     if (suggest || usual) {
       s.choice = best;
       s.quantity = n;
@@ -615,6 +717,8 @@ export function genie(api: Express, db: DB) {
       revision: row?.revision ?? 0,
       order: row?.state.order,
       pending: !!row?.state.pending,
+      version: row?.state.pending?.version,
+      second: row?.state.pending?.secondApproval,
       choice: !!row?.state.choice,
     });
   });

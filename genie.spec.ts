@@ -2,6 +2,45 @@ import { test, expect } from "@playwright/test";
 test.use({ launchOptions: { executablePath: process.env.CHROME_PATH } });
 const base = process.env.TEST_URL || "http://127.0.0.1:4317";
 test.setTimeout(60000);
+test("browse controls, reset and mobile quick edits", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 850 });
+  await page.goto(base);
+  await expect(page.locator(".card")).toHaveCount(20);
+  await page.screenshot({ path: "test-results/home.png" });
+  await page.getByRole("button", { name: "Open now" }).click();
+  await expect(page.locator(".card")).toHaveCount(18);
+  await page.getByLabel("Sort restaurants").selectOption("Top rated");
+  const ratings = await page.locator(".card b").allTextContents();
+  const values = ratings.map((v) => parseFloat(v));
+  expect(values).toEqual([...values].sort((a, b) => b - a));
+  await page.getByRole("searchbox").fill("zzzzzzz");
+  await page.getByText("Show all restaurants").click();
+  await expect(page.locator(".card")).toHaveCount(20);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.screenshot({ path: "test-results/phonehome.png" });
+  await page.getByText("Try Genie free").click();
+  await expect(page.getByLabel("Send message")).toBeVisible();
+  await page
+    .getByLabel("Message Genie")
+    .fill("order the cheapest veg meal under 500");
+  await page.getByLabel("Send message").click();
+  await expect(page.getByLabel("Increase quantity")).toBeVisible({
+    timeout: 20000,
+  });
+  await page.getByLabel("Increase quantity").click();
+  await expect(page.locator(".quickEdits strong")).toHaveText("2", {
+    timeout: 8000,
+  });
+  await expect(page.getByText("Yes, confirm")).toBeVisible();
+  await page.screenshot({ path: "test-results/edited.png" });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    360,
+  );
+  await page.getByLabel("Decrease quantity").click();
+  await expect(page.locator(".quickEdits strong")).toHaveText("1");
+  await page.getByText("No, thanks").click();
+  await expect(page.getByText("Yes, confirm")).toHaveCount(0);
+});
 test("mobile demo streams tools, asks before ordering, tracks and cancels", async ({
   page,
 }) => {

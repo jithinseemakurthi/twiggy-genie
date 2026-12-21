@@ -1,0 +1,414 @@
+body {
+  margin: 0;
+  background: #fbfaf6;
+}
+body,
+button,
+select,
+input,
+dialog {
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+button,
+select,
+.card {
+  transition:
+    background-color 0.16s,
+    border-color 0.16s,
+    box-shadow 0.16s,
+    transform 0.16s;
+}
+button:focus-visible,
+select:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 3px solid #176c62;
+  outline-offset: 2px;
+}
+.search:focus-within,
+.compose:focus-within {
+  box-shadow: 0 0 0 3px #1d726647;
+}
+.search input:focus,
+.compose input:focus {
+  outline: 0;
+}
+.hero {
+  background:
+    radial-gradient(circle at 79% 52%, #ffb943 0 15%, transparent 15.2%),
+    linear-gradient(110deg, #ff8151, #ff602d 75%);
+  padding: 38px 5%;
+  isolation: isolate;
+}
+.hero > svg {
+  max-height: 310px;
+  filter: drop-shadow(0 12px 7px #8c310f22);
+}
+.hero h1 {
+  letter-spacing: -0.045em;
+  font-weight: 800;
+  line-height: 1.03;
+  margin: 12px 0 14px;
+}
+.intro {
+  color: #442414;
+  max-width: 400px;
+  font-size: 16px;
+  font-weight: 500;
+}
+.trial .ink {
+  padding: 14px 22px;
+  font-size: 16px;
+  box-shadow: 0 4px 0 #46190724;
+}
+.trial small {
+  font-size: 13px;
+  letter-spacing: 0;
+  font-weight: 600;
+}
+.hero .search {
+  box-shadow: 0 6px 18px #6c27091c;
+}
+.browseHead,
+.sortControls,
+.quickEdits,
+.eta,
+.budgetBox > div,
+.simulation {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.browseHead {
+  margin: 32px 0 16px;
+  justify-content: space-between;
+  scroll-margin-top: 20px;
+}
+.browseHead h2 {
+  margin: 0;
+}
+.browseHead span {
+  background: #efece4;
+  border-radius: 30px;
+  color: #62554d;
+  padding: 3px 10px;
+  font-size: 15px;
+  vertical-align: middle;
+}
+.sortControls select,
+.sortControls button {
+  border: 1px solid #dfd9d0;
+  border-radius: 12px;
+  padding: 9px 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.sortControls select {
+  background: white;
+}
+.sortControls [aria-pressed="true"] {
+  background: #18624c;
+}
+.availability {
+  font-size: 12px;
+  padding: 2px 8px;
+  background: #eaf7e9;
+  color: #24613f;
+  border-radius: 14px;
+  margin-left: 5px;
+}
+.closed .availability {
+  color: #6c4940;
+  background: #f0ebe5;
+}
+.card {
+  min-height: 126px;
+  box-shadow: 0 3px 10px #49200305;
+}
+.card p {
+  margin: 3px 0 8px;
+  font-weight: 400;
+}
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 9px 24px #512d1112;
+}
+.closed .tile {
+  filter: grayscale(1);
+}
+.emptySearch,
+.emptyBag {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 7px;
+}
+.emptySearch {
+  padding-bottom: 40px;
+}
+.emptyBag {
+  padding: 8px 12px;
+}
+.emptyBag svg,
+.suggestions button svg:first-child {
+  color: #c44917;
+}
+.emptyBag a {
+  font-size: 14px;
+  color: #9e330c;
+  font-weight: 650;
+}
+.basket {
+  gap: 13px;
+}
+.preferences {
+  background: #f5f4ee;
+}
+.budgetBox {
+  padding: 14px 16px;
+  background: #ecf6f0;
+  color: #215a43;
+  border-radius: 16px;
+  font-size: 14px;
+}
+.budgetBox strong {
+  margin-left: auto;
+  font-size: 15px;
+}
+.budgetBox progress {
+  width: 100%;
+  accent-color: #257358;
+  height: 10px;
+}
+.budgetBox p,
+.simulation {
+  font-size: 13px;
+}
+.simulation {
+  justify-content: center;
+}
+.conversation {
+  height: clamp(585px, 77dvh, 790px);
+}
+.welcome {
+  padding: clamp(20px, 4vw, 40px);
+  background:
+    radial-gradient(circle at 98% 0%, #ffda99, transparent 40%), #fff3dd;
+}
+.welcome h1 {
+  font-size: clamp(32px, 3.55vw, 50px);
+  line-height: 1.06;
+  font-weight: 800;
+  max-width: 420px;
+}
+.welcome p {
+  color: #665042;
+  font-size: 15px;
+}
+.suggestions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.suggestions button {
+  border-radius: 14px;
+  justify-content: flex-start;
+  min-height: 52px;
+  text-align: left;
+  font-size: 14px;
+}
+.suggestions button svg {
+  flex-shrink: 0;
+}
+.suggestions button svg:last-child {
+  margin-left: auto;
+  color: #86776e;
+}
+.trace {
+  display: block;
+  margin: 8px 0;
+}
+.trace summary {
+  font-size: 13px;
+  cursor: pointer;
+  color: #426351;
+  font-weight: 600;
+}
+.trace code {
+  display: inline-block;
+  margin: 4px 5px 0 0;
+}
+.quickEdits {
+  gap: 6px;
+  margin-top: 9px;
+}
+.quickEdits button {
+  padding: 7px 11px;
+  font-size: 13px;
+  border-radius: 12px;
+  min-height: 36px;
+}
+.quickEdits strong {
+  font-size: 15px;
+  min-width: 18px;
+  text-align: center;
+}
+.actions .ink {
+  background: #176649;
+}
+.actions button {
+  min-height: 42px;
+  font-size: 14px;
+}
+.compose {
+  background: #fdfbf8;
+}
+.compose input:not([type="checkbox"]),
+.compose button:not(.send):not([aria-pressed="true"]) {
+  background: transparent;
+}
+.send {
+  background: #df4615;
+}
+.track {
+  background: #eaf6ec;
+  border-radius: 12px;
+  padding: 10px;
+}
+.working {
+  color: #95502c;
+}
+.genieHeading p {
+  font-size: 13px;
+}
+@media (max-width: 990px) {
+  .suggestions {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .suggestions button {
+    min-height: 41px;
+  }
+  .welcome {
+    padding: 18px;
+  }
+}
+@media (max-width: 700px) {
+  .hero {
+    background: linear-gradient(125deg, #ff8857, #ff652d);
+    padding: 22px 18px;
+  }
+  .hero > svg {
+    top: 39px;
+    right: -5px;
+    width: 30%;
+  }
+  .hero h1 {
+    max-width: 76%;
+    font-size: clamp(29px, 7.3vw, 44px);
+    margin: 13px 0 20px;
+  }
+  .hero small {
+    font-size: 10px;
+    letter-spacing: 0.9px;
+  }
+  .hero .trial small {
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  .hero .intro {
+    font-size: 14px;
+    max-width: 95%;
+  }
+  .trial {
+    margin: 12px 0;
+  }
+  .trial .ink {
+    padding: 11px 15px;
+    font-size: 14px;
+  }
+  .conversation {
+    height: clamp(555px, 79dvh, 695px);
+  }
+  .welcome {
+    padding: 17px 13px;
+  }
+  .welcome h1 {
+    font-size: 31px;
+  }
+  .welcome p {
+    font-size: 14px;
+  }
+  .suggestions {
+    margin-top: 12px;
+  }
+  .suggestions button {
+    font-size: 13px;
+    padding: 8px 11px;
+  }
+  .sortControls {
+    gap: 5px;
+  }
+  .sortControls button,
+  .sortControls select {
+    font-size: 13px;
+    padding: 9px 10px;
+  }
+  .basket {
+    gap: 10px;
+  }
+  .quickEdits button {
+    padding: 7px 9px;
+  }
+  .browseHead {
+    margin-top: 24px;
+    gap: 12px;
+  }
+  .brand {
+    font-size: 16px;
+    letter-spacing: -0.7px;
+  }
+  .location select {
+    max-width: 105px;
+  }
+  .compose input {
+    font-size: 16px;
+  }
+  .card {
+    min-height: 110px;
+    padding: 15px;
+  }
+  .genieHeading {
+    gap: 7px;
+  }
+  .genieHeading button {
+    padding: 9px;
+  }
+}
+@media (max-width: 365px) {
+  .brand svg {
+    display: none;
+  }
+  .brand {
+    font-size: 15px;
+  }
+  .hero > svg {
+    top: 39px;
+    width: 31%;
+  }
+  .quickEdits {
+    gap: 3px;
+  }
+  .quickEdits button {
+    font-size: 12px;
+    padding: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button,
+  select,
+  .card {
+    transition: none !important;
+  }
+}

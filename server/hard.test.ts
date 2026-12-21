@@ -146,6 +146,29 @@ test("Isolation, race and agent regressions", async (t) => {
     return { call, say, add, place };
   }
   await t.test(
+    "clarify choices, keep suggestion context and require a fresh yes",
+    async () => {
+      const a = await actor();
+      assert.equal((await a.say("Dosa or idli?")).kind, "clarify");
+      assert.equal((await a.call("cart")).total, 0);
+      assert.equal((await a.say("suggest dosa under 900")).kind, "suggest");
+      assert.equal((await a.say("make it two")).kind, "preview");
+      assert.equal((await a.call("cart")).items[0].quantity, 2);
+      assert.equal((await a.say("yes but only if under 900")).kind, "preview");
+      assert.equal((await a.call("orders")).length, 0);
+      await a.say("take one off");
+      assert.equal((await a.call("cart")).items[0].quantity, 1);
+      await a.say("add one more");
+      assert.equal((await a.call("cart")).items[0].quantity, 2);
+      await a.say("clear cart");
+      assert.equal(
+        (await a.say("order paneer from Moonlight Cafe")).kind,
+        "refuse",
+      );
+      assert.equal((await a.call("cart")).total, 0);
+    },
+  );
+  await t.test(
     "relative spice swaps keep quantity, identify paneer and respect zero",
     async () => {
       const a = await actor();

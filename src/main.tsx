@@ -20,6 +20,7 @@ import "./style.css";
 import { AssistantAccess } from "./AssistantAccess";
 import { Genie, Group } from "./Genie";
 import { useCommerce } from "./Commerce";
+import "./polish.css";
 const cities = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
 const cuisines = [
   "South Indian",
@@ -67,6 +68,8 @@ function App() {
     ),
     [rows, setRows] = useState<any[]>([]),
     [search, setSearch] = useState(""),
+    [onlyOpen, setOnlyOpen] = useState(false),
+    [sort, setSort] = useState("Featured"),
     [filter, setFilter] = useState("All"),
     [panel, show] = useState(""),
     [error, warn] = useState(""),
@@ -105,11 +108,20 @@ function App() {
   }, [city]);
   const results = rows.filter(
     (r) =>
+      (!onlyOpen || r.is_open) &&
       (filter === "All" || r.cuisine === filter) &&
       (r.name + " " + r.cuisine)
         .toLowerCase()
         .includes(search.trim().toLowerCase()),
   );
+  if (sort === "Top rated") results.sort((a, b) => b.rating - a.rating);
+  if (sort === "Name") results.sort((a, b) => a.name.localeCompare(b.name));
+  function resetSearch() {
+    setFilter("All");
+    setSearch("");
+    setOnlyOpen(false);
+    setSort("Featured");
+  }
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     wait(true);
@@ -219,10 +231,14 @@ function App() {
                   : "TWIGGY GENIE · AI FOOD ASSISTANT"}
               </small>
               <h1>
-                What’s cooking in
+                Hungry,
                 <br />
                 {city}?
               </h1>
+              <p className="intro">
+                Tell Genie your cravings, allergies and budget. Review every
+                order before you confirm.
+              </p>
               {!preview && (
                 <div className="trial">
                   <button
@@ -237,7 +253,7 @@ function App() {
                         : "Try Genie free"}{" "}
                     <ArrowUpRight size={17} />
                   </button>
-                  <small>1 hour · Veg · ₹500</small>
+                  <small>1-hour demo · Veg · ₹500 budget</small>
                 </div>
               )}
               <label className="search">
@@ -295,10 +311,35 @@ function App() {
           </section>
         )}
         {shop.bar}
-        <h2>
-          Explore restaurants <span>{results.length}</span>
-        </h2>
-        <nav>
+        <div className="browseHead" id="explore">
+          <h2>
+            Explore restaurants <span aria-live="polite">{results.length}</span>
+          </h2>
+          <div className="sortControls">
+            <button
+              aria-pressed={onlyOpen}
+              onClick={() => setOnlyOpen(!onlyOpen)}
+            >
+              Open now
+            </button>
+            <select
+              value={sort}
+              aria-label="Sort restaurants"
+              onChange={(e) => setSort(e.target.value)}
+            >
+              {["Featured", "Top rated", "Name"].map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
+            {(search ||
+              filter !== "All" ||
+              onlyOpen ||
+              sort !== "Featured") && (
+              <button onClick={resetSearch}>Reset</button>
+            )}
+          </div>
+        </div>
+        <nav aria-label="Cuisine">
           {[
             "All",
             ...cuisines.filter((c) => rows.some((r) => r.cuisine === c)),
@@ -319,7 +360,7 @@ function App() {
               Icon = icons[i] || Soup;
             return (
               <button
-                className="card"
+                className={r.is_open ? "card" : "card closed"}
                 key={r.id}
                 onClick={async () => {
                   select(r);
@@ -343,11 +384,12 @@ function App() {
                 </div>
                 <div>
                   <strong>{r.name}</strong>
-                  <p>
-                    {r.cuisine} · {r.is_open ? "Open" : "Closed"}
-                  </p>
+                  <p>{r.cuisine}</p>
                   <b>
                     <Star size={14} fill="currentColor" /> {r.rating}
+                    <span className="availability">
+                      {r.is_open ? "Open" : "Closed"}
+                    </span>
                   </b>
                 </div>
                 <ArrowUpRight size={18} />
@@ -356,7 +398,11 @@ function App() {
           })}
         </article>
         {!results.length && rows.length > 0 && (
-          <p>No matches. Try another cuisine or clear your search.</p>
+          <div className="emptySearch">
+            <strong>No matches in {city}</strong>
+            <p>Try another cuisine or clear your filters.</p>
+            <button onClick={resetSearch}>Show all restaurants</button>
+          </div>
         )}
       </main>
       {panel && (

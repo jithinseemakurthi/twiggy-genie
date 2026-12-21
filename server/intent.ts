@@ -83,7 +83,13 @@ export function interpret(raw: string) {
     .replace(/\bbiryanis\b/g, "biryani")
     .replace(/\bdosas\b/g, "dosa")
     .replace(/\bidlis\b/g, "idli");
-  const restaurant = cleaned.match(/\bfrom (.+? \d+)\b/)?.[1];
+  const restaurant =
+    cleaned.match(/\bfrom (.+? \d+)\b/)?.[1] ??
+    cleaned
+      .match(
+        /\bfrom (?!my\b|the menu\b)([a-z][a-z '&]{1,58}?)(?=\s+(?:under|within|below|in|please|with|for|without)\b|[,.!?]|$)/,
+      )?.[1]
+      ?.trim();
   // Restaurant names can contain dish names, e.g. Dosa Junction 7 serves desserts.
   const food = (
     restaurant ? cleaned.replace("from " + restaurant, "") : cleaned

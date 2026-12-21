@@ -9,6 +9,15 @@ import {
   UsersRound,
   Check,
   ChevronRight,
+  Flame,
+  Leaf,
+  History,
+  Utensils,
+  Plus,
+  Minus,
+  Wallet,
+  Timer,
+  ShieldCheck,
 } from "lucide-react";
 import "./genie.css";
 type Api = (path: string, body?: any) => Promise<any>;
@@ -147,6 +156,8 @@ export function Genie({
               revision: data.revision,
               order: data.order || dialog.order,
               pending: data.kind === "preview",
+              version: data.version,
+              second: data.second,
               choice: data.choice,
               history: [
                 ...history.slice(0, -1),
@@ -174,6 +185,14 @@ export function Genie({
     }
   }
   const count = cart?.items.length || 0;
+  const budget = cart?.budget ?? profile.budget;
+  const single = count === 1 ? cart.items[0] : null;
+  const pending =
+    dialog.pending &&
+    count > 0 &&
+    !cart.blocked &&
+    !cart.confirmationId &&
+    (dialog.version == null || dialog.version === cart.version);
   return (
     <section className="desk">
       <div className="conversation">
@@ -203,14 +222,10 @@ export function Genie({
           {!dialog.history.length && (
             <div className="welcome">
               <small>YOUR FOOD ASSISTANT</small>
-              <h1>
-                What would hit
-                <br />
-                the spot?
-              </h1>
+              <h1>What are you craving?</h1>
               <p>
-                Tell me the craving, the budget and when you need it. English or
-                Hinglish works.
+                Share a dish, a price or a delivery time. English and Hinglish
+                both work.
               </p>
               <div className="suggestions">
                 {[
@@ -218,16 +233,20 @@ export function Genie({
                   "Spicy veg under ₹300",
                   "Bhai, kuch halka chahiye",
                   "Order my usual",
-                ].map((s) => (
-                  <button
-                    key={s}
-                    disabled={!ready || busy}
-                    onClick={() => send(s)}
-                  >
-                    {s}
-                    <ChevronRight size={14} />
-                  </button>
-                ))}
+                ].map((s, i) => {
+                  const Icon = [Utensils, Flame, Leaf, History][i];
+                  return (
+                    <button
+                      key={s}
+                      disabled={!ready || busy}
+                      onClick={() => send(s)}
+                    >
+                      <Icon size={18} />
+                      {s}
+                      <ChevronRight size={14} />
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -238,9 +257,14 @@ export function Genie({
             </div>
           ))}
           {stream && <div className="bot">{stream}</div>}
-          {busy && !stream && <p>Checking your request…</p>}
+          {busy && !stream && (
+            <p role="status" className="working">
+              Checking your request…
+            </p>
+          )}
           {trace.length > 0 && (
-            <div className="trace">
+            <details className="trace" open={busy}>
+              <summary>Tool activity · {trace.length} steps</summary>
               {trace.map((t, i) => (
                 <code
                   key={i}
@@ -249,7 +273,7 @@ export function Genie({
                   {t.replaceAll("_", " ")}
                 </code>
               ))}
-            </div>
+            </details>
           )}
           {status && (
             <div className="track">
@@ -260,14 +284,14 @@ export function Genie({
           {error && <p role="alert">{error}</p>}
         </div>
         <div className="actions">
-          {dialog.pending && (
+          {!busy && pending && (
             <>
               <button
                 disabled={busy}
                 className="ink"
                 onClick={() => send("Yes")}
               >
-                Yes, confirm
+                {dialog.second ? "Confirm again" : "Yes, confirm"}
               </button>
               <button disabled={busy} onClick={() => send("No")}>
                 No, thanks
@@ -279,12 +303,37 @@ export function Genie({
               Add it
             </button>
           )}
-          {count > 0 && !dialog.pending && (
+          {count > 0 && !pending && !cart.blocked && (
             <button disabled={busy} onClick={() => send("Review order")}>
               Review ₹{cart.total}
             </button>
           )}
         </div>
+        {single && !busy && !dialog.second && !cart.blocked && (
+          <div className="quickEdits" aria-label="Quick cart changes">
+            <button
+              onClick={() => send("take one off")}
+              aria-label="Decrease quantity"
+            >
+              <Minus size={16} />
+            </button>
+            <strong>{single.quantity}</strong>
+            <button
+              onClick={() => send("add one more")}
+              aria-label="Increase quantity"
+            >
+              <Plus size={16} />
+            </button>
+            <button onClick={() => send("swap it for something cheaper")}>
+              Cheaper
+            </button>
+            {single.spice_level > 0 && (
+              <button onClick={() => send("swap it for something less spicy")}>
+                Milder
+              </button>
+            )}
+          </div>
+        )}
         <form
           className="compose"
           onSubmit={(e) => {
@@ -326,10 +375,24 @@ export function Genie({
           </button>
         </div>
         {!count ? (
-          <p>Pick a dish in chat or browse the menu below.</p>
+          <div className="emptyBag">
+            <ShoppingBag size={36} />
+            <strong>Your cart is empty</strong>
+            <p>Ask Genie for a dish or browse nearby menus.</p>
+            <a
+              href="#explore"
+              onClick={(e) => {
+                e.preventDefault();
+                document.getElementById("explore")?.scrollIntoView();
+              }}
+            >
+              Browse restaurants ↓
+            </a>
+          </div>
         ) : (
           <>
-            <p>
+            <p className="eta">
+              <Timer size={16} />
               {cart.items[0].restaurant} · {cart.eta} min
             </p>
             {cart.items.map((d: any) => (
@@ -347,6 +410,24 @@ export function Genie({
             {cart.blocked && <p role="alert">{cart.blocked}</p>}
           </>
         )}
+        <div className="budgetBox">
+          <div>
+            <Wallet size={16} /> Budget{" "}
+            <strong>
+              ₹{cart?.total ?? 0} / ₹{budget}
+            </strong>
+          </div>
+          <progress
+            aria-label="Budget used"
+            value={cart?.total ?? 0}
+            max={budget}
+          />
+          <p>
+            {(cart?.total ?? 0) > budget
+              ? "Over budget by ₹" + (cart.total - budget)
+              : "₹" + (budget - (cart?.total ?? 0)) + " remaining"}
+          </p>
+        </div>
         <div className="preferences">
           <small>ORDER PREFERENCES</small>
           <p>
@@ -361,7 +442,9 @@ export function Genie({
           <UsersRound size={17} />
           Group order
         </button>
-        <p>Simulation only. No payment or real delivery.</p>
+        <p className="simulation">
+          <ShieldCheck size={18} /> Simulated orders · No charges
+        </p>
       </aside>
     </section>
   );
