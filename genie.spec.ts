@@ -125,6 +125,10 @@ test("snack correction keeps the idli until replacement is approved", async ({
   );
   expect((await cart()).items).toEqual(before.items);
   await expect(page.getByText("Yes, confirm")).toHaveCount(0);
+  await expect(page.locator(".mealOffer").last()).toBeInViewport({
+    ratio: 0.99,
+  });
+  await expect(page.getByLabel("Message Genie")).toBeInViewport();
   await page.screenshot({ path: "test-results/snack.png" });
   await page.getByText("Replace cart & review").click();
   await expect(page.getByText("Yes, confirm")).toBeVisible({ timeout: 15000 });
@@ -159,6 +163,9 @@ test("vegetarian demo requires explicit switch, then non-veg suggestion under 30
   expect(answer).toMatch(/chicken|mutton|rogan josh|prawn|crab|fish/i);
   expect(Number(answer.match(/₹(\d+)/)?.[1])).toBeLessThan(300);
   await expect(page.locator(".emptyBag")).toBeVisible();
+  await expect(page.locator(".mealOffer").last()).toBeInViewport({
+    ratio: 0.99,
+  });
   await page.screenshot({ path: "test-results/diet.png" });
   await page.getByText("Add it", { exact: true }).click();
   await expect(page.getByText("Yes, confirm")).toBeVisible();

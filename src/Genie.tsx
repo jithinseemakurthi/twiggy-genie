@@ -81,6 +81,14 @@ export function Genie({
     return () => document.removeEventListener("visibilitychange", resume);
   }, [busy, user.id]);
   React.useLayoutEffect(() => {
+    if (!busy) return;
+    // Bring the conversation back into view once per send. Leave people
+    // free to scroll through previous turns while the reply streams.
+    const panel = log.current?.closest(".conversation");
+    if (panel && panel.getBoundingClientRect().top < 0)
+      panel.scrollIntoView({ block: "nearest", behavior: "instant" });
+  }, [busy]);
+  React.useLayoutEffect(() => {
     if (log.current && followLatest.current)
       log.current.scrollTop = log.current.scrollHeight;
   }, [dialog, stream, trace, busy, status, cart?.version]);

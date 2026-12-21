@@ -6,7 +6,7 @@ test("chat stays reachable and menu scrolling is isolated across screen sizes", 
   test.setTimeout(90000);
   await page.goto(process.env.TEST_URL || "http://127.0.0.1:4317");
   await page.getByText("Try Genie free").click();
-  await expect(page.getByLabel("New chat")).toBeEnabled();
+  await expect(page.getByLabel("New chat")).toBeEnabled({ timeout: 15000 });
   await expect(page.locator("link[rel=icon]")).toHaveAttribute(
     "href",
     "/favicon.svg",

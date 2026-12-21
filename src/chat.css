@@ -4,6 +4,7 @@
   border-color: #eddfd6;
 }
 .desk .conversation {
+  overflow-anchor: none;
   background: linear-gradient(180deg, #fff9f1 0, white 110px);
 }
 .conversation .genieHeading {
