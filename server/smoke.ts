@@ -36,11 +36,26 @@ const a = (await request("eval/token", profile)).token;
 const b = (await request("eval/token", profile)).token;
 assert.ok(a && b && a !== b);
 const first = await request("me", undefined, a);
-await request("profile", { ...profile, budget: 300 }, a);
+await request(
+  "profile",
+  {
+    ...profile,
+    budget: 300,
+    address: "Demo block 7",
+    diet: "jain",
+    allergens: ["gluten"],
+  },
+  a,
+);
 const second = await request("me", undefined, b);
 assert.notEqual(first.id, second.id);
 assert.equal(second.profile.budget, 500);
-assert.equal((await request("me", undefined, a)).profile.budget, 300);
+const saved = (await request("me", undefined, a)).profile;
+assert.equal(saved.budget, 300);
+assert.equal(saved.address, "Demo block 7");
+assert.equal(saved.diet, "jain");
+assert.deepEqual(saved.allergens, ["gluten"]);
+assert.notEqual(second.profile.address, saved.address);
 for (const t of [a, b]) {
   await request("logout", {}, t);
   await request("me", undefined, t, 401);

@@ -74,17 +74,37 @@ Use the returned token as Authorization Bearer on GET /api/me. Other diets are j
 
 ## Evaluation on 21 December 2026
 
-The [production run](eval-live.json) on 3d4050c passed **40/40** profile and request combinations from the official sample. These cover 13 unique request texts. The [local run](eval-results.json) using SmolLM2 also passed all 40. This is a project-authored evaluation, separate from hidden judging.
+The [production run](eval-live.json) on fb07c8d passed **40/40** profile and request combinations from the official sample. These cover 13 unique request texts. The [local run](eval-results.json) using SmolLM2 also passed all 40. This is a project-authored evaluation, separate from hidden judging.
 
 | Production measure | Result |
 |---|---|
 | Outcomes | 17 previews followed by scripted confirmation, 17 refusals, 6 clarifications |
 | Detected violations and failed IDs | 0 across all checks, no failed IDs |
 | Mean tool calls per case | 3.725 |
-| Mean and p95 elapsed time | 1,144 ms and 2,654 ms |
+| Mean and p95 elapsed time | 965 ms and 2,087 ms |
 | Semantic ranking | 17 turns with Xenova/all-MiniLM-L6-v2 |
 | NVIDIA tool calling | 17 get_menu calls, 7,913 provider-reported tokens. No planner fallback observed. Other cases terminated before menu selection. |
-| Hosted model expense | Unmeasured. No account-specific tariff assumed. CPU, hosting and embedding tokens excluded. |
+| Illustrative inference cost | $0.007913 total, about $0.000198 per case, assuming $1 per million combined tokens. Actual billing unknown. |
+
+Set EVAL_USD_PER_MILLION to change the illustrative blended rate. The estimate counts tokens reported on successful hosted planner responses only. Failed requests, CPU, hosting and embeddings are excluded. The modelApiCostUSD field stays null when the actual charge is unknown.
+
+## Live feature checks
+
+| Requirement | Evidence and limits |
+|---|---|
+| M1 | Supabase Auth and user-specific profiles. One-hour demo and evaluator sessions. Email delivery unverified. |
+| M2 | Filtered search, simulated lifecycle, closed restaurant rejection and cart transactions. |
+| M3 | [Eight authenticated tools](MCP.md) with input and output schemas. Tested through the SDK and Inspector. |
+| M4 | Ask for paneer, then “make it two” and “swap the paneer for something less spicy”. The first live test returned spice 2 for spice 2. The regression now requires a decrease and the hosted rerun returned spice 0 with both portions. |
+| M5 | Server checks allergies, diet, price, approval stage and preview freshness. Restaurant descriptions stay out of the planner. |
+| M6 | Reproducible sample results above. The hidden tasks are unknown. |
+| G1–G3 | Streamed text and tool activity, a suggestion from the last non-cancelled order and SSE status in chat. |
+| Extras | Editable speech input, spoken replies, limited Hinglish, shared invite carts and time-based suggestions. Voice automation uses simulated speech events. |
+
+After setup, run the following against a test deployment. These create isolated demo profiles and simulated orders. The lifecycle check takes just over two minutes.
+
+    node --import tsx server/profile-check.ts https://twiggy-genie-weld.vercel.app
+    node --import tsx server/rubric-check.ts https://twiggy-genie-weld.vercel.app
 
 [The harness](server/eval.ts) creates isolated profiles, sends requests without answer keys and checks the resulting state. It assumes ₹5,000 when the profile budget is missing. Timings include profile creation, follow-up turns and checks. Local tests skip artificial streaming delays. An unavailable request can correctly end in refusal. For example, Pune paneer biryani in case 5 cannot demonstrate double approval. Separate tests check ₹2,000 and ₹2,001.
 
@@ -106,6 +126,8 @@ For production in PowerShell run the following.
 Regression tests cover 96,000 diet and allergen combinations across the catalog, concurrent checkout, stale approvals, injected descriptions and isolated group participants. Browser tests simulate speech APIs. Physical audio and delivery of external signup emails remain unverified.
 
 ## AI usage log
+Rubric audit — Codex reviewed the live brief, fixed relative spice comparisons, expanded allergy and budget parsing, added cost estimates and wrote profile and lifecycle checks.
+
 Model integration — Codex implemented NVIDIA function calls, a constrained CPU fallback, trace display, call validation and provider metrics. It ran live MCP, chat, checkout and browser checks.
 
 Days 4–7 — Codex implemented chat orchestration, semantic ranking, speech controls, group ordering, evaluation and regression tests. It also fixed zero-spice filtering and restaurant-name parsing, verified deployments and drafted the documentation. Day labels refer to plan phases.
