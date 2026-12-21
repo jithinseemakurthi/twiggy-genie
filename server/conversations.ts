@@ -309,6 +309,13 @@ async function run([name, steps, profile = {}, expected = 0]: Case) {
         try {
           assert(kinds.split("|").includes(r.kind), "kind " + r.kind);
           if (pattern) assert(pattern.test(r.message), "response");
+          if (name.startsWith("07.") && r.kind === "suggest") {
+            assert.match(r.message, /dinner/i);
+            assert.doesNotMatch(
+              r.message,
+              /chikki|brownie|custard|rasmalai|gulab jamun/i,
+            );
+          }
           if (qty != null)
             assert.equal(
               c.items.reduce((n: number, d: any) => n + d.quantity, 0),

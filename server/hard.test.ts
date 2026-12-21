@@ -74,6 +74,11 @@ test("planner handles valid, forged and unavailable NVIDIA responses", async (t)
   assert.notEqual(fallback.provider, ok.provider);
   stub.mock.mockImplementation(async () => new Response(null, { status: 429 }));
   assert.equal((await decide("cart", choices)).choice.name, "view_cart");
+  const status = await decide("delivery status", [
+    { name: "track_order", args: {}, label: "delivery" },
+  ]);
+  assert.equal(status.choice.name, "track_order");
+  assert.equal(status.provider, "rules");
 });
 process.env.NODE_ENV = "test";
 test("Isolation, race and agent regressions", async (t) => {
@@ -145,6 +150,21 @@ test("Isolation, race and agent regressions", async (t) => {
       );
     return { call, say, add, place };
   }
+  await t.test(
+    "dinner recommendations exclude dessert-only restaurants",
+    async () => {
+      const a = await actor({ allergens: [] });
+      for (const question of ["Recommend an easy dinner", "Something else"]) {
+        const answer = await a.say(question);
+        assert.equal(answer.kind, "suggest");
+        assert.match(answer.message, /dinner/i);
+        assert.doesNotMatch(
+          answer.message,
+          /chikki|brownie|custard|rasmalai|gulab jamun/i,
+        );
+      }
+    },
+  );
   await t.test(
     "explicit meal, dish and size survive a price question",
     async () => {

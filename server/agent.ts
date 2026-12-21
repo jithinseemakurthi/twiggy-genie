@@ -26,6 +26,7 @@ type State = {
     meat: boolean;
     variant?: string;
     meal?: string;
+    savoryMeal?: boolean;
   };
   retryDiet?: string;
   quantity?: number;
@@ -273,13 +274,21 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
           )
           ?.slice(0, 18)
           .join(" ") || "cart";
+      const tracking =
+        !!s.order &&
+        /\b(delivery|arriving|on the way|order status)\b/.test(text);
+      const basketQuestion = /\b(cart|bill)\b/.test(text);
       const call = await select(words, [
-        {
-          name: "view_cart",
-          args: {},
-          label: "basket items and current cart total",
-        },
-        ...(s.order
+        ...(!tracking || basketQuestion
+          ? [
+              {
+                name: "view_cart" as const,
+                args: {},
+                label: "basket items and current cart total",
+              },
+            ]
+          : []),
+        ...(s.order && !basketQuestion
           ? [
               {
                 name: "track_order" as const,
@@ -662,7 +671,15 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       ...(swap && cheaper ? { maxPrice: previous.price - 1 } : {}),
     };
     const { restaurants } = await tool("search_restaurants", flags);
+    const savoryMeal =
+      !query &&
+      !usual &&
+      !/\b(sweet|desserts?|mithai)\b/.test(text) &&
+      (/\b(breakfast|brunch|lunch|dinner|meal|khana)\b/.test(text) ||
+        !!(prior && s.search?.savoryMeal));
+    const snack = /\bsnack\b/.test(text);
     const options = restaurants
+      .filter((r: any) => !savoryMeal || r.cuisine !== "Desserts")
       .filter((r: any) =>
         restaurant ? r.name.toLowerCase() === restaurant : true,
       )
@@ -716,6 +733,10 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
         ...r,
         score:
           scores[i] +
+          (snack &&
+          ["Street Food", "Healthy", "South Indian"].includes(r.cuisine)
+            ? 0.5
+            : 0) +
           (light && ["Healthy", "South Indian"].includes(r.cuisine)
             ? 0.35
             : 0) +
@@ -809,6 +830,10 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
         ...d,
         score:
           semantic[i] +
+          (snack &&
+          /idli|vada|chaat|puri|dabeli|chikki|bhel|sprouts|salad/i.test(d.name)
+            ? 0.65
+            : 0) +
           (light && /salad|sprouts|idli|upma|khichdi/i.test(d.name)
             ? 0.45
             : 0) +
@@ -822,7 +847,14 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
           b.score - a.score,
       )[0];
     if (suggest || usual) {
-      s.search = { food: query, restaurant, meat: wantsMeat, variant, meal };
+      s.search = {
+        food: query,
+        restaurant,
+        meat: wantsMeat,
+        variant,
+        meal,
+        savoryMeal,
+      };
       s.choice = best;
       s.quantity = n;
       return reply(
@@ -831,7 +863,9 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
           ? "Your usual, checked again"
           : hi
             ? "Meri suggestion"
-            : "For " + meal + " in " + user.profile.city) +
+            : (meal === "snack" ? "A snack" : "For " + meal) +
+              " in " +
+              user.profile.city) +
           ": " +
           n +
           " × " +

@@ -111,7 +111,7 @@ async function nvidia(goal: string, choices: Choice[]) {
     {
       method: "POST",
       redirect: "error",
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(choices[0].name === "get_menu" ? 8000 : 4000),
       headers: {
         Authorization: "Bearer " + process.env.NVIDIA_API_KEY,
         "Content-Type": "application/json",
@@ -214,6 +214,12 @@ export async function decide(goal: string, choices: Choice[]) {
       );
     }
   }
+  // Avoid a cold model download for an unambiguous read.
+  if (
+    choices.length === 1 &&
+    ["track_order", "view_cart"].includes(choices[0].name)
+  )
+    return { choice: choices[0], provider: "rules", tokens: 0 };
   try {
     return await local(goal, choices);
   } catch (e) {
