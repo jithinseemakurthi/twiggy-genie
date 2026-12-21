@@ -19,6 +19,9 @@ type State = {
   limits?: Limits;
   order?: string;
   choice?: any;
+  options?: string[];
+  search?: { food?: string; restaurant?: string; meat: boolean };
+  retryDiet?: string;
   quantity?: number;
   history?: any[];
   lang?: boolean;
@@ -49,8 +52,37 @@ function review(r: any) {
   );
 }
 async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
-  const { text, rules, food, restaurant, quantity, hinglish, unknown } =
-    interpret(raw);
+  const parsed = interpret(raw);
+  const { text, rules, quantity, hinglish, unknown } = parsed;
+  let { food, restaurant } = parsed;
+  const ordinal = text.match(
+    /^(?:the )?(first|second|third|last|1st|2nd|3rd)(?: one| option)?(?: please)?[.! ]*$/,
+  )?.[1];
+  if (ordinal && s.options)
+    food =
+      s.options[
+        ordinal === "last"
+          ? s.options.length - 1
+          : /first|1st/.test(ordinal)
+            ? 0
+            : /second|2nd/.test(ordinal)
+              ? 1
+              : 2
+      ];
+  delete s.options;
+  const another =
+    (text !== "another one" || !!s.choice) &&
+    /^(?:something else|another(?: one| option)?|show me another|other options?|kuch aur)(?: please)?[.!? ]*$/.test(
+      text,
+    );
+  const prior = another ? s.choice : null;
+  if (prior) {
+    food = s.search?.food;
+    restaurant = s.search?.restaurant;
+  }
+  const wantsMeat = rules.diet === "nonveg" || !!(prior && s.search?.meat);
+  const retry = s.retryDiet;
+  delete s.retryDiet;
   const server = createMcp(db, user);
   const client = new Client({ name: "genie-web", version: "1.0.0" });
   const [a, b] = InMemoryTransport.createLinkedPair();
@@ -270,6 +302,45 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       );
     }
     const cart = await tool("view_cart");
+    if (another && !prior)
+      return ask("Which dish or cuisine should I find another option for?");
+    if (wantsMeat && user.profile.diet !== "nonveg") {
+      s.choice = null;
+      const requested = tighten(s.limits || {}, rules);
+      s.limits = requested;
+      const cap = Math.min(user.profile.budget, requested.budget ?? Infinity);
+      s.retryDiet =
+        retry && !food && !rules.budget
+          ? retry
+          : "suggest non veg " + (food ?? "") + " up to ₹" + cap;
+      return reply(
+        "clarify",
+        "Your saved diet is " +
+          (
+            {
+              veg: "vegetarian",
+              jain: "Jain",
+              eggetarian: "eggetarian",
+            } as Record<string, string>
+          )[user.profile.diet] +
+          ". I haven’t changed your cart. Switch your profile to non-veg and see suggestions up to ₹" +
+          cap +
+          "?",
+        { retryDiet: s.retryDiet },
+      );
+    }
+    if (
+      wantsMeat &&
+      cart.items.length === 0 &&
+      s.limits?.diet &&
+      s.limits.diet !== "nonveg"
+    ) {
+      if (retry) delete s.limits.diet;
+      else
+        return ask(
+          "Your earlier request excludes meat. Clear the cart to start over with non-veg options?",
+        );
+    }
     if (
       (rules.budget != null && rules.budget < 1) ||
       (rules.maxEta != null && rules.maxEta < 1)
@@ -326,6 +397,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       .map((part) => interpret(part).food)
       .filter(Boolean);
     if (new Set(alternatives).size > 1) {
+      s.options = [...new Set(alternatives)] as string[];
       s.limits = tighten(s.limits || {}, rules);
       s.choice = null;
       return ask(
@@ -363,15 +435,24 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       /\b(swap|replace|instead|less spicy|milder|kam teekha|kam spicy|cheaper|less expensive|sasta|sasti)\b/.test(
         text,
       ) && cart.items.length > 0;
-    const delta = /\b(one more|another one|ek aur|increase by one)\b/.test(text)
-      ? 1
-      : /\b(one less|one fewer|take one off|remove one|decrease by one|ek kam)\b/.test(
-            text,
-          )
-        ? -1
-        : 0;
+    const adjustment = text.match(
+      /^(increase|decrease|reduce|remove|subtract)\s+(?:.*?\bby\s+)?(\d+|one|two|three|four|five|six|ten)\b/,
+    );
+    const scale = /^(double|triple|halve)(?:\s|$)/.test(text);
+    const delta = adjustment
+      ? (interpret(adjustment[2]).quantity ?? 0) *
+        (adjustment[1] === "increase" ? 1 : -1)
+      : /\b(one more|another one|ek aur|increase by one)\b/.test(text)
+        ? 1
+        : /\b(one less|one fewer|take one off|remove one|decrease by one|ek kam)\b/.test(
+              text,
+            )
+          ? -1
+          : 0;
     const editCount =
-      !!delta || (quantity !== undefined && !food && !restaurant && !swap);
+      scale ||
+      !!delta ||
+      (quantity !== undefined && !food && !restaurant && !swap);
     const target = swap ? text.split(/\b(?:with|for|to)\b/)[0] : text;
     const named = interpret(target).food;
     const exact = cart.items.filter((d: any) =>
@@ -411,7 +492,18 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
         return ask(
           "Please clear the cart first so I can apply the new restrictions to every dish. What should I find?",
         );
-      const next = delta ? previous.quantity + delta : quantity;
+      const next = scale
+        ? previous.quantity *
+          (text.startsWith("halve") ? 0.5 : text.startsWith("triple") ? 3 : 2)
+        : delta
+          ? previous.quantity + delta
+          : quantity;
+      if (next != null && (!Number.isInteger(next) || next < 0))
+        return ask(
+          "There are " +
+            previous.quantity +
+            " portions. How many whole portions should remain?",
+        );
       if (next != null && next > 99)
         return ask("How many portions would you like, up to 99?");
       const remove = next === 0 || (!delta && /^(remove|delete)/.test(text));
@@ -428,6 +520,11 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
     }
     const usual = /\b(usual|again|last order|favourite|favorite)\b/.test(text);
     const suggest =
+      another ||
+      (wantsMeat && !/\b(order|add|get me|bring)\b/.test(text)) ||
+      /^(what|which|where|can you recommend|can i get|do you have|is there)\b/.test(
+        text,
+      ) ||
       /\b(suggest|recommend|recommendation|ideas|options|show me|suggestions)\b/.test(
         text,
       );
@@ -496,6 +593,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
         "That dish isn’t on the menu. Try “suggest a meal” for available choices.",
       );
     const flags = {
+      ...(wantsMeat ? { exactType: "nonveg" } : {}),
       ...combined,
       q: term,
       quantity: n,
@@ -607,6 +705,10 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       candidates.push(
         ...dishes.filter(
           (d: any) =>
+            (!prior ||
+              (d.id !== prior.id &&
+                (d.name !== prior.name ||
+                  d.restaurant_id !== prior.restaurant_id))) &&
             (!swap || d.id !== previous.id) &&
             (!usual || d.id === last.id) &&
             (!query ||
@@ -651,6 +753,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
           b.score - a.score,
       )[0];
     if (suggest || usual) {
+      s.search = { food: query, restaurant, meat: wantsMeat };
       s.choice = best;
       s.quantity = n;
       return reply(
@@ -664,6 +767,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
           n +
           " × " +
           best.name +
+          (best.veg_type === "nonveg" ? " (non-veg)" : "") +
           " from " +
           best.restaurant +
           " · ₹" +
@@ -672,7 +776,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
           best.eta +
           " min. " +
           (hi ? "Cart mein add karein?" : "Say “add it” to review."),
-        { choice: true },
+        { choice: true, dishName: best.name },
       );
     }
     if (swap) {
@@ -720,6 +824,7 @@ export function genie(api: Express, db: DB) {
       version: row?.state.pending?.version,
       second: row?.state.pending?.secondApproval,
       choice: !!row?.state.choice,
+      retryDiet: row?.state.retryDiet,
     });
   });
   api.post(
@@ -763,7 +868,14 @@ export function genie(api: Express, db: DB) {
         const result = await turn(db, res.locals.user, state, message, emit);
         state.history = [
           ...(state.history ?? []),
-          { message, reply: result.message },
+          {
+            message,
+            reply: result.message,
+            dishName:
+              state.choice && result.kind === "suggest"
+                ? state.choice.name
+                : undefined,
+          },
         ].slice(-12);
         await db.query(
           "update twiggy.dialogues set state=$1,busy_until=null where session_id=$2 and revision=$3",

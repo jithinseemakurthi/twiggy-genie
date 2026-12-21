@@ -26,6 +26,7 @@ const edit = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("clear") }),
 ]);
 const search = limits.extend({
+  exactType: z.enum(["veg", "egg", "nonveg"]).optional(),
   q: z.string().trim().max(100).default(""),
   restaurant: z
     .string()
@@ -65,6 +66,7 @@ export function commerceService(db: DB) {
       .filter(
         (d) =>
           (!f.restaurant || d.restaurant_id === f.restaurant) &&
+          (!f.exactType || d.veg_type === f.exactType) &&
           (!f.cuisine || d.cuisine.toLowerCase() === f.cuisine.toLowerCase()) &&
           (d.name + " " + d.restaurant + " " + d.cuisine)
             .toLowerCase()

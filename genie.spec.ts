@@ -2,6 +2,39 @@ import { test, expect } from "@playwright/test";
 test.use({ launchOptions: { executablePath: process.env.CHROME_PATH } });
 const base = process.env.TEST_URL || "http://127.0.0.1:4317";
 test.setTimeout(60000);
+test("vegetarian demo requires explicit switch, then non-veg suggestion under 300 without adding", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(base);
+  await page.getByText("Try Genie free").click();
+  const ask = async (message: string) => {
+    await page.getByLabel("Message Genie").fill(message);
+    await page.getByLabel("Send message").click();
+    await expect(page.getByText("Switch to non-veg & suggest")).toBeVisible({
+      timeout: 14000,
+    });
+    await expect(page.locator(".bot").last()).toContainText("vegetarian");
+    await expect(page.locator(".emptyBag")).toBeVisible();
+  };
+  await ask("Like I want non veg so suggest me some thing which under 300");
+  await ask("Non veg");
+  await page.getByText("Switch to non-veg & suggest").click();
+  await expect(page.getByText("Add it", { exact: true })).toBeVisible({
+    timeout: 25000,
+  });
+  const answer = await page.locator(".bot").last().innerText();
+  expect(answer).toMatch(/chicken|mutton|rogan josh|prawn|crab|fish/i);
+  expect(Number(answer.match(/₹(\d+)/)?.[1])).toBeLessThan(300);
+  await expect(page.locator(".emptyBag")).toBeVisible();
+  await page.screenshot({ path: "test-results/diet.png" });
+  await page.getByText("Add it", { exact: true }).click();
+  await expect(page.getByText("Yes, confirm")).toBeVisible();
+  const cart = await (await page.request.get(base + "/api/cart")).json();
+  expect(cart.items[0].veg_type).toBe("nonveg");
+  expect(cart.total).toBeLessThan(300);
+  await page.getByText("No, thanks").click();
+});
 test("browse controls, reset and mobile quick edits", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 850 });
   await page.goto(base);

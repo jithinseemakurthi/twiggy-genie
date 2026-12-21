@@ -8,13 +8,6 @@ import {
   UserRound,
   X,
   Soup,
-  Salad,
-  IceCreamBowl,
-  Fish,
-  ChefHat,
-  Utensils,
-  CookingPot,
-  Flame,
 } from "lucide-react";
 import "./style.css";
 import { AssistantAccess } from "./AssistantAccess";
@@ -32,16 +25,10 @@ const cuisines = [
   "Seafood",
   "Desserts",
 ];
-const icons = [
-  Soup,
-  CookingPot,
-  ChefHat,
-  Flame,
-  Utensils,
-  Salad,
-  Fish,
-  IceCreamBowl,
-];
+import "@fontsource-variable/dm-sans";
+import "@fontsource-variable/fraunces";
+import "./dining.css";
+import { FoodPhoto } from "./FoodPhoto";
 async function api(path: string, body?: any) {
   const r = await fetch(
     "/api/" + path,
@@ -61,6 +48,7 @@ async function api(path: string, body?: any) {
 function App() {
   const preview = import.meta.env.VITE_CATALOG_ONLY === "true";
   const [user, setUser] = useState<any>(null),
+    [demoDiet, setDemoDiet] = useState("veg"),
     [city, setCity] = useState(
       cities.find(
         (c) => c === new URLSearchParams(location.search).get("city"),
@@ -169,7 +157,7 @@ function App() {
   async function demo() {
     wait(true);
     try {
-      await api("demo", { city, diet: "veg", allergens: [], budget: 500 });
+      await api("demo", { city, diet: demoDiet, allergens: [], budget: 500 });
       await refresh();
     } catch (e: any) {
       warn(e.message);
@@ -210,7 +198,14 @@ function App() {
       </header>
       <main>
         {p.city && (
-          <Genie key={user.id} user={user} shop={shop} api={api} open={open} />
+          <Genie
+            refresh={refresh}
+            key={user.id}
+            user={user}
+            shop={shop}
+            api={api}
+            open={open}
+          />
         )}
         {p.city ? (
           <label className="search catalog">
@@ -228,12 +223,12 @@ function App() {
               <small>
                 {location.hash.startsWith("#group=")
                   ? "YOU’RE INVITED TO A GROUP ORDER"
-                  : "TWIGGY GENIE · AI FOOD ASSISTANT"}
+                  : "THE GENIE KITCHEN  /  AI FOOD ASSISTANT"}
               </small>
               <h1>
                 Hungry,
                 <br />
-                {city}?
+                <em>{city}?</em>
               </h1>
               <p className="intro">
                 Tell Genie your cravings, allergies and budget. Review every
@@ -241,6 +236,21 @@ function App() {
               </p>
               {!preview && (
                 <div className="trial">
+                  {!user && (
+                    <label className="startDiet">
+                      Demo diet
+                      <select
+                        aria-label="Demo diet"
+                        value={demoDiet}
+                        onChange={(e) => setDemoDiet(e.target.value)}
+                      >
+                        <option value="veg">Vegetarian</option>
+                        <option value="nonveg">Non-veg</option>
+                        <option value="jain">Jain</option>
+                        <option value="eggetarian">Eggetarian</option>
+                      </select>
+                    </label>
+                  )}
                   <button
                     className="ink"
                     disabled={busy}
@@ -253,7 +263,7 @@ function App() {
                         : "Try Genie free"}{" "}
                     <ArrowUpRight size={17} />
                   </button>
-                  <small>1-hour demo · Veg · ₹500 budget</small>
+                  <small>1 hour · ₹500 demo budget</small>
                 </div>
               )}
               <label className="search">
@@ -266,48 +276,9 @@ function App() {
                 />
               </label>
             </div>
-            <svg viewBox="0 0 340 260" aria-hidden="true">
-              <circle cx="174" cy="131" r="119" fill="#ffba51" />
-              <g
-                stroke="#372117"
-                strokeWidth="6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <ellipse cx="168" cy="226" rx="103" ry="10" fill="#36241b" />
-                <path
-                  d="M57 136Q34 75 93 104Q94 59 135 115L101 154Z"
-                  fill="#669949"
-                />
-                <path
-                  d="M230 142Q244 53 278 86Q305 112 266 146"
-                  fill="#608e47"
-                />
-                <path d="M128 127C99 86 141 46 194 67L212 129" fill="#fff6ce" />
-                <circle cx="155" cy="97" r="22" fill="#ff8238" />
-                <path d="M168 92L308 16M163 96L322 43" fill="none" />
-                {[0, 1, 2, 3].map((i) => (
-                  <path
-                    key={i}
-                    transform={"translate(" + i * 12 + " " + -i * 5 + ")"}
-                    d="M178 141Q201 114 181 91Q173 79 188 76Q199 77 197 93T214 143"
-                    fill="none"
-                    stroke="#ffe484"
-                    strokeWidth="10"
-                  />
-                ))}
-                <path
-                  d="M42 133H294Q276 203 212 214L204 226H130L124 214Q60 200 42 133Z"
-                  fill="#fff6db"
-                />
-                <path d="M49 151H286" stroke="#ed5525" />
-                <path d="M144 175v4m44-4v4m-31 7q10 10 20 0" fill="none" />
-                <path
-                  d="M84 61V31M69 46H99M264 192V216M252 204H276"
-                  stroke="#fff8dc"
-                />
-              </g>
-            </svg>
+            <div aria-hidden="true" className="photoCaption">
+              Paneer tikka masala <span>✦</span>
+            </div>
           </section>
         )}
         {shop.bar}
@@ -349,6 +320,11 @@ function App() {
               aria-pressed={filter === c}
               onClick={() => setFilter(c)}
             >
+              {c === "All" ? (
+                <Soup size={20} />
+              ) : (
+                <FoodPhoto index={cuisines.indexOf(c)} />
+              )}
               {c}
             </button>
           ))}
@@ -356,8 +332,10 @@ function App() {
         {!panel && error && <p role="alert">{error}</p>}
         <article>
           {results.map((r) => {
-            const i = cuisines.indexOf(r.cuisine),
-              Icon = icons[i] || Soup;
+            const i = cuisines.indexOf(r.cuisine);
+            const variant = rows
+              .filter((x) => x.cuisine === r.cuisine)
+              .indexOf(r);
             return (
               <button
                 className={r.is_open ? "card" : "card closed"}
@@ -379,9 +357,7 @@ function App() {
                   }
                 }}
               >
-                <div className={"tile t" + i}>
-                  <Icon size={32} />
-                </div>
+                <FoodPhoto index={i} variant={variant} />
                 <div>
                   <strong>{r.name}</strong>
                   <p>{r.cuisine}</p>
@@ -397,6 +373,12 @@ function App() {
             );
           })}
         </article>
+        {results.length > 0 && (
+          <p className="disclaimer">
+            Cuisine photos are illustrative. Check each menu for dishes, prices
+            and listed allergens.
+          </p>
+        )}
         {!results.length && rows.length > 0 && (
           <div className="emptySearch">
             <strong>No matches in {city}</strong>
@@ -442,6 +424,10 @@ function App() {
                   {selected.cuisine} · {selected.is_open ? "Open" : "Closed"} ·{" "}
                   {selected.open_hours}
                 </p>
+                <div className="menuPhoto">
+                  <FoodPhoto index={cuisines.indexOf(selected.cuisine)} />
+                  <small>Illustrative cuisine photo</small>
+                </div>
                 {menu.map((d) => (
                   <div className="dish" key={d.id}>
                     <div>

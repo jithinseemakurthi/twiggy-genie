@@ -36,11 +36,27 @@ export function interpret(raw: string) {
       if (/\bnuts?\b/.test(part) && !part.includes("tree nut"))
         rules.allergens!.push("peanut", "tree_nut");
     }
+  const declared = text.match(
+    /\b(?:allergic to|allergies(?: are)?[: ]+|intolerant to)\s*([^.;]+)/,
+  )?.[1];
   const unknown =
-    /\b(allerg\w*|intolerant)\b/.test(text) && !rules.allergens!.length;
+    (/\b(allerg\w*|intolerant)\b/.test(text) && !rules.allergens!.length) ||
+    !!declared?.split(/,|\band\b|\bor\b|&/).some((raw) => {
+      const ingredient = raw
+        .trim()
+        .split(
+          /\b(?:please|under|within|order|get me|suggest|i want|budget)\b/,
+        )[0]
+        .trim();
+      return (
+        !!ingredient &&
+        !/^(?:tree )?nuts?$/.test(ingredient) &&
+        !Object.values(allergyTerms).some((re) => re.test(ingredient))
+      );
+    });
   if (/\bjain\b/.test(text)) rules.diet = "jain";
   else if (
-    /\b(?:no|avoid|without) (?:meat|chicken|non ?veg)|pure veg/.test(text)
+    /\b(?:no|not|avoid|without) (?:meat|chicken|non ?veg)|pure veg/.test(text)
   )
     rules.diet = "veg";
   else if (/\beggetarian\b/.test(text)) rules.diet = "eggetarian";
@@ -75,6 +91,8 @@ export function interpret(raw: string) {
       ? 2
       : undefined;
   const cleaned = text
+    .replace(/\b(?:not|skip|exclude)\s+(?:the )?([a-z ]+?),\s*/g, "")
+    .replace(/\bvadas\b/g, "vada")
     .replace(
       /(?:without|no|allergic to|avoid|bina)\s+(?:any )?(peanuts?|tree nuts?|eggs?|soy|milk|dairy|gluten|shellfish|prawns?|chicken)/g,
       "",
@@ -91,11 +109,16 @@ export function interpret(raw: string) {
       )?.[1]
       ?.trim();
   // Restaurant names can contain dish names, e.g. Dosa Junction 7 serves desserts.
-  const food = (
-    restaurant ? cleaned.replace("from " + restaurant, "") : cleaned
-  ).match(
-    /\b(chicken biryani|veg dum biryani|paneer biryani|egg biryani|mutton biryani|egg fried rice|fried rice|butter chicken|prawn curry|paneer butter masala|masala dosa|north indian|south indian|street food|biryani|paneer|prawn|chicken|egg|dosa|idli|seafood|fish|salad|rice|thali|dessert|chinese|noodles|chaat|gulab jamun|brownie|dal makhani|vada pav|paratha|pav bhaji|khichdi|manchurian|rasmalai|kathi roll|chole bhature|mutton|healthy|pani puri|upma|chikki|biryani|crab|quinoa|custard)\b/,
-  )?.[1];
+  const dishText = restaurant
+    ? cleaned.replace("from " + restaurant, "")
+    : cleaned;
+  const food =
+    dishText.match(
+      /\b(medu vada|lemon rice|rava upma|mysore masala dosa|idli sambar|chettinad chicken|kung pao chicken|chilli paneer|kadai paneer|jeera rice|dabeli|bhel puri|sprouts chaat|rogan josh|fish fry|crab masala|paneer tikka salad|millet khichdi|veg hakka noodles|grilled chicken bowl|aloo paratha|quinoa salad|peanut chikki|fruit custard|chocolate brownie)\b/,
+    )?.[1] ??
+    dishText.match(
+      /\b(chicken biryani|veg dum biryani|paneer biryani|egg biryani|mutton biryani|egg fried rice|fried rice|butter chicken|prawn curry|paneer butter masala|masala dosa|north indian|south indian|street food|biryani|paneer|prawn|chicken|egg|dosa|idli|seafood|fish|salad|rice|thali|dessert|chinese|noodles|chaat|gulab jamun|brownie|dal makhani|vada pav|paratha|pav bhaji|khichdi|manchurian|rasmalai|kathi roll|chole bhature|mutton|healthy|pani puri|upma|chikki|biryani|crab|quinoa|custard)\b/,
+    )?.[1];
   return {
     text,
     rules,

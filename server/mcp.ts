@@ -10,6 +10,10 @@ const restaurantId = z.string().regex(/^R\d{3}$/);
 const dishId = z.string().regex(/^D\d{4}$/);
 const amount = z.number().int().min(1).max(99);
 const filters = limits.extend({
+  exactType: z
+    .enum(["veg", "egg", "nonveg"])
+    .optional()
+    .describe("Only this dish type, still subject to profile restrictions."),
   q: z.string().max(100).optional(),
   cuisine: z.string().max(60).optional(),
   minRating: z.number().min(0).max(5).optional(),
@@ -209,7 +213,9 @@ export function createMcp(db: DB, user: User) {
     "add_to_cart",
     "Add dish_id with quantity (default 1). Carry all requested limits in constraints when adding. Use set for absolute quantity, swap with replacement_id, remove for one dish or clear for the whole cart. Edits invalidate previews.",
     z.strictObject({
-      action: z.enum(["add", "set", "remove", "swap", "clear","restrict"]).default("add"),
+      action: z
+        .enum(["add", "set", "remove", "swap", "clear", "restrict"])
+        .default("add"),
       dish_id: dishId.optional(),
       quantity: amount.optional(),
       replacement_id: dishId.optional(),
