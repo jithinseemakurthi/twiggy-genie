@@ -79,6 +79,18 @@ test("planner handles valid, forged and unavailable NVIDIA responses", async (t)
   ]);
   assert.equal(status.choice.name, "track_order");
   assert.equal(status.provider, "rules");
+  const deployed = process.env.VERCEL;
+  try {
+    process.env.VERCEL = "1";
+    const menu = await decide("lunch", [
+      { name: "get_menu", args: { restaurant_id: "R001" }, label: "R001" },
+    ]);
+    assert.equal(menu.provider, "rules");
+    assert.deepEqual(menu.choice.args, { restaurant_id: "R001" });
+  } finally {
+    if (deployed === undefined) delete process.env.VERCEL;
+    else process.env.VERCEL = deployed;
+  }
 });
 process.env.NODE_ENV = "test";
 test("Isolation, race and agent regressions", async (t) => {

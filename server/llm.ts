@@ -111,7 +111,7 @@ async function nvidia(goal: string, choices: Choice[]) {
     {
       method: "POST",
       redirect: "error",
-      signal: AbortSignal.timeout(choices[0].name === "get_menu" ? 8000 : 4000),
+      signal: AbortSignal.timeout(choices[0].name === "get_menu" ? 5500 : 4000),
       headers: {
         Authorization: "Bearer " + process.env.NVIDIA_API_KEY,
         "Content-Type": "application/json",
@@ -214,6 +214,10 @@ export async function decide(goal: string, choices: Choice[]) {
       );
     }
   }
+  // Never fetch hundreds of MB inside a serverless chat request.
+  // Menu choices arrive pre-ranked and all eligible calls are read-only.
+  if (process.env.VERCEL)
+    return { choice: choices[0], provider: "rules", tokens: 0 };
   // Avoid a cold model download for an unambiguous read.
   if (
     choices.length === 1 &&
