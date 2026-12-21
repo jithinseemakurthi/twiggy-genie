@@ -38,7 +38,7 @@ async function api(path: string, body?: any) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body),
         }
-      : {},
+      : { cache: "no-store" },
   );
   if (r.status === 401 && path === "me") return null;
   const json = await r.json().catch(() => null);

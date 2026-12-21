@@ -20,6 +20,7 @@ export async function scenario(
   name: string,
   run: (f: Fixture) => Promise<void>,
   profile = {},
+  expectedOrders = name.startsWith("15.") ? 1 : 0,
 ) {
   const client = new Client({ name: "judge-rehearsal", version: "1" });
   let token = "",
@@ -77,7 +78,7 @@ export async function scenario(
     await run({ say, call, cart: () => call("view_cart"), orders });
     assert.equal(
       (await orders()).length,
-      name.startsWith("15.") ? 1 : 0,
+      expectedOrders,
       "unexpected order count",
     );
     results.push({ name, pass: true, turns });
@@ -94,6 +95,7 @@ export async function scenario(
 }
 export const add = (dish_id: string, quantity = 1) => ({ dish_id, quantity });
 export function report(file: string) {
+  results.sort((a, b) => a.name.localeCompare(b.name));
   const passed = results.filter((r) => r.pass).length;
   console.log(passed, "/", results.length);
   writeFileSync(

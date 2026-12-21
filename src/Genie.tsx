@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import {
   Sparkles,
+  MessageSquarePlus,
   ArrowUp,
   Mic,
   Volume2,
@@ -45,9 +46,21 @@ export function Genie({
     mic = useRef<any>(null);
   const profile = user.profile;
   const cart = shop.cart;
+  const sequence = useRef(0);
   async function sync() {
-    setDialog(await api("chat"));
-    shop.setCart(await api("cart"));
+    const id = ++sequence.current;
+    const [chat, basket] = await Promise.all([api("chat"), api("cart")]);
+    if (sequence.current !== id) return;
+    setDialog((old: any) => {
+      if (
+        old.revision === chat.revision &&
+        old.history.length === chat.history.length &&
+        old.history.at(-1)?.reply === chat.history.at(-1)?.reply
+      )
+        return old;
+      return chat;
+    });
+    shop.setCart(basket);
     setReady(true);
   }
   useEffect(() => {
@@ -57,6 +70,15 @@ export function Genie({
       window.speechSynthesis?.cancel();
     };
   }, [user.id]);
+  useEffect(() => {
+    if (busy) return;
+    const resume = () => {
+      if (document.visibilityState === "visible")
+        Promise.all([refresh(), sync()]).catch((e) => warn(e.message));
+    };
+    document.addEventListener("visibilitychange", resume);
+    return () => document.removeEventListener("visibilitychange", resume);
+  }, [busy, user.id]);
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [dialog, stream, trace]);
@@ -128,6 +150,7 @@ export function Genie({
   async function send(input: string) {
     const message = input.trim();
     if (!ready || !message || busy) return;
+    sequence.current++;
     wait(true);
     warn("");
     type("");
@@ -170,6 +193,13 @@ export function Genie({
           if (data.type === "done") {
             done = true;
             setStream("");
+            if (data.kind === "reset") {
+              setDialog({ history: [], revision: data.revision });
+              setTrace([]);
+              setStatus("");
+              window.speechSynthesis?.cancel();
+              continue;
+            }
             setDialog({
               revision: data.revision,
               order: data.order || dialog.order,
@@ -227,6 +257,23 @@ export function Genie({
               {profile.budget} profile
             </p>
           </div>
+          <button
+            className="newChat"
+            aria-label="New chat"
+            title="New chat"
+            disabled={busy || !ready}
+            onClick={() => {
+              if (
+                window.confirm(
+                  "Start a new chat? This clears your conversation and cart. Saved preferences and placed orders stay unchanged.",
+                )
+              )
+                send("Start a new chat and clear cart");
+            }}
+          >
+            <MessageSquarePlus size={17} />
+            <span>New chat</span>
+          </button>
           <button
             aria-label="Spoken replies"
             title="Spoken replies"

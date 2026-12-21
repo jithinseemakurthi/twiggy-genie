@@ -53,6 +53,23 @@
   margin-left: auto;
   padding: 10px 13px;
 }
+.genieHeading .newChat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.genieHeading .newChat + button {
+  margin-left: 0;
+}
+@media (max-width: 540px) {
+  .newChat span {
+    display: none;
+  }
+  .conversation .genieHeading button {
+    padding: 8px;
+  }
+}
 .spark,
 .send {
   background: #f8531d;

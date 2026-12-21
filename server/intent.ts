@@ -17,13 +17,66 @@ const amounts: Record<string, number> = {
   four: 4,
   five: 5,
   six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  eleven: 11,
+  twelve: 12,
+  do: 2,
+  chaar: 4,
+  char: 4,
+  paanch: 5,
+  panch: 5,
+  chhe: 6,
+  saat: 7,
+  aath: 8,
+  nau: 9,
+  das: 10,
   ten: 10,
 };
+// Keep the Hindi number "do" separate from the verb in "kar do" and "do not".
+const numberToken = "(\\d+|" + Object.keys(amounts).join("|") + ")";
+const servingCount = new RegExp(
+  "\\b" +
+    numberToken +
+    "\\s+(?:servings?|portions?|plates?|pieces?|dosas?|idlis?|parathas?|thalis?|biryanis?|vada pav|samosas?|bowl[s]?|meals?)\\b",
+);
+const absoluteCount = new RegExp(
+  "\\b(?:set (?:the |my )?quantity to|make(?: it| that)?|change (?:it )?to|just|only|sirf|bas|keep|quantity|for|need|bring|get me|order|add|would)\\s+" +
+    numberToken +
+    "\\b(?!\\s*(?:min|rs|ke|rupees|rupaye|tak|kar|not))",
+);
+const leadingCount = new RegExp(
+  "^" + numberToken + "\\b(?!\\s*(?:min|rs|ke|rupees|rupaye|tak|not|you|i |we |they |please))",
+);
+function portions(text: string) {
+  const phrase = text.replace(
+    /^(?:please|bhai|yaar|mujhe|mere liye|actually)[, ]+/,
+    "",
+  );
+  const count =
+    absoluteCount.exec(phrase)?.[1] ??
+    servingCount.exec(phrase)?.[1] ??
+    leadingCount.exec(phrase)?.[1];
+  if (count) return amounts[count] ?? Number(count);
+  if (/\b(?:do kar|double|dono)\b/.test(phrase)) return 2;
+}
 export function interpret(raw: string) {
   const text = raw
     .toLowerCase()
     .replace(/(\d),(\d{3})/g, "$1$2")
     .replace(/[-–]/g, " ")
+    .replace(/[’]/g, "'")
+    .replace(/\b(?:budget|limit) (?:is |hai )?(?:sirf|bas|only) /g, "budget ")
+    .replace(/\bnon ?veg(?:etarian)? (?:nahi|nahin|mat)\b/g, "pure veg")
+    .replace(/\bmeetha\b/g, "dessert")
+    .replace(/\b(?:iski|uski|iske|uske) jagah\b/g, "replace it with")
+    .replace(/\bswitch (?:both|them|it|that) (?:to|for)\b/g, "replace it with")
+    .replace(
+      /^(?:please |could you |can you )(?=(?:remove|delete|increase|decrease|replace|swap|empty|clear|add|cancel)\b)/,
+      "",
+    )
+    .replace(/\b(?:basket)\b/g, "cart")
     .replace(/\s+/g, " ")
     .trim();
   const rules: Limits = { allergens: [] };
@@ -80,16 +133,7 @@ export function interpret(raw: string) {
   else if (/less spicy|mild|not spicy|kam (teekha|spicy)/.test(text))
     rules.maxSpice = 2;
   else if (/spicy|teekha|tikha|teekhi/.test(text)) rules.minSpice = 4;
-  const count = text.match(
-    /(?:\b(?:make (?:it |that )?|quantity |for |order |add |get me |bring |change to |need )|^)(\d+|one|two|three|four|five|six|ten|ek|teen)\b(?!\s*(min|rs|ke|rupees|rupaye|tak))/,
-  )?.[1];
-  const quantity = count
-    ? (amounts[count] ?? Number(count))
-    : /\b(do kar|do plate|do piece|do biryani|double|do dosa|do idli)\b/.test(
-          text,
-        )
-      ? 2
-      : undefined;
+  const quantity = portions(text);
   const cleaned = text
     .replace(/\b(?:not|skip|exclude)\s+(?:the )?([a-z ]+?),\s*/g, "")
     .replace(/\bvadas\b/g, "vada")
@@ -101,7 +145,11 @@ export function interpret(raw: string) {
     .replace(/\bbiryanis\b/g, "biryani")
     .replace(/\bdosas\b/g, "dosa")
     .replace(/\bidlis\b/g, "idli");
+  const venue = text.match(
+    /\b([a-z]+ (?:hub|cafe|corner|express|junction|house|darbar|point|co|kitchen|haven|grill|palace) \d+) se\b/,
+  )?.[1];
   const restaurant =
+    venue ??
     cleaned.match(/\bfrom (.+? \d+)\b/)?.[1] ??
     cleaned
       .match(
@@ -110,7 +158,7 @@ export function interpret(raw: string) {
       ?.trim();
   // Restaurant names can contain dish names, e.g. Dosa Junction 7 serves desserts.
   const dishText = restaurant
-    ? cleaned.replace("from " + restaurant, "")
+    ? cleaned.replace(venue ? venue + " se" : "from " + restaurant, "")
     : cleaned;
   const food =
     dishText.match(
@@ -127,7 +175,7 @@ export function interpret(raw: string) {
     restaurant,
     unknown,
     hinglish:
-      /\b(bhai|kuch|chahiye|karo|kar do|haan|nahi|andar|mujhe|bina|rupaye|mangwa|teekha)\b/.test(
+      /\b(bhai|kuch|chahiye|karo|kar do|haan|nahi|andar|mujhe|bina|rupaye|mangwa|teekha|kitna|kitni|milega|wala|dikhao|mein|wahi|rakhna|mera|kahan|dono)\b/.test(
         text,
       ),
   };
