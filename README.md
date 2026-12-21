@@ -20,7 +20,9 @@ Use a dedicated project. Copy .env.example to .env and set DATABASE_URL to a Pos
 
 ## Verification
 
-The [Vercel deployment](https://twiggy-genie-weld.vercel.app) serves a read-only catalog when DATABASE_URL is absent. This mode generates restaurant listings and menus at build time and disables account actions. It does not offer evaluation tokens.
+The [live app](https://twiggy-genie-weld.vercel.app) uses Supabase Auth and PostgreSQL in Mumbai. The [health endpoint](https://twiggy-genie-weld.vercel.app/api/health) should return 120 restaurants and auth mode supabase. Signup requires email confirmation. The hosted sign-in flow was checked with a temporary confirmed fixture, which was removed. Delivery of signup emails to external users is unverified. No shared login is published.
+
+Run `node --import tsx server/smoke.ts https://twiggy-genie-weld.vercel.app` to check the live catalog, profile isolation, token revocation and invalid login handling. This creates two evaluation profiles and revokes both sessions. In a Vercel deployment without DATABASE_URL the app falls back to catalog-only mode.
 
 For the hosted app, seed privately with a schema owner, provision a dedicated non-owner login named twiggy_runtime without elevated privileges, and apply server/runtime.sql as owner. Use the runtime login with a TLS-enabled transaction pooler URL for DATABASE_URL on Vercel. Configure SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY alongside it. Redeploy and check that /api/health reports supabase with 120 restaurants. Test the evaluator endpoint and sign-in separately. Do not put the owner connection or Supabase secret key into Vercel.
 Run npm test for in-memory integration tests. For mobile UI testing, start the local app, run npx playwright install chromium and npx playwright test browser.spec.ts. This creates a test account. Optional CHROME_PATH selects an existing Chromium executable.
@@ -32,4 +34,6 @@ GET /api/health reports restaurant count and auth mode. POST /api/eval/token acc
 Use the returned token as Authorization Bearer on GET /api/me. Other diets are jain, eggetarian and nonveg. With no coordinates the profile uses approximate city-centre coordinates marked estimated. No MCP endpoint is available yet.
 
 ## AI usage log
+Day 1 deployment — Codex configured the hosted database, restricted runtime permissions, TLS and Vercel integration and exercised the live endpoints and mobile login flow.
+
 Day 1 — OpenAI Codex assisted with requirements analysis, dataset inspection, SQL, the TypeScript API, UI, tests and documentation. Review the implementation and record later changes before submission.

@@ -1,5 +1,6 @@
 {
   "framework": "vite",
+  "functions": { "api/index.ts": { "includeFiles": "server/supabase.crt" } },
   "buildCommand": "npm run build && node --import tsx server/preview.ts",
   "rewrites": [{ "source": "/api/(.*)", "destination": "/api" }],
   "regions": ["bom1"]

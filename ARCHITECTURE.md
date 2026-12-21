@@ -12,4 +12,6 @@ The server resolves identity from a cookie or bearer session. Profile updates us
 - restaurants 1 → many dishes. Cart and order lines reference those dishes.
 - intents contain the original evaluation inputs and expected outcomes.
 
-The importer runs a transaction and preserves organizer IDs. Embedded PostgreSQL keeps development reproducible without Docker. A single database connection keeps setup small. Before public load, add connection pooling, scheduled cleanup of expired sessions and evaluation users, a deployment-aware rate limiter and live auth tests. Ordering tables are groundwork only.
+The importer runs a transaction and preserves organizer IDs. Embedded PostgreSQL keeps development reproducible without Docker. The Vercel API uses a three-connection pool per instance against Supabase's transaction pooler. The database owner seeds through a separate connection. The runtime role can read the catalog and manage profiles and sessions but cannot create tables or read evaluation answers. The anonymous and authenticated Data API roles have no access to the private schema.
+
+Before heavier traffic, add scheduled cleanup of expired sessions and evaluation users and a distributed rate limiter. Ordering tables are groundwork only.
