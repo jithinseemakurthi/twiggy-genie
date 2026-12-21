@@ -1,6 +1,13 @@
 {
   "framework": "vite",
-  "functions": { "api/index.ts": { "includeFiles": "server/supabase.crt" } },
+  "installCommand": "ONNXRUNTIME_NODE_INSTALL_CUDA=skip npm ci --include=dev",
+  "functions": {
+    "api/index.ts": {
+      "includeFiles": "{server/supabase.crt,data/model/**,node_modules/onnxruntime-node/bin/napi-v3/linux/x64/**}",
+      "excludeFiles": "node_modules/onnxruntime-node/bin/napi-v3/{darwin,win32,linux/arm64}/**",
+      "maxDuration": 60
+    }
+  },
   "buildCommand": "npm run build && node --import tsx server/preview.ts",
   "rewrites": [
     { "source": "/mcp", "destination": "/api" },

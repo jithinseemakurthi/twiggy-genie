@@ -3,10 +3,14 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "test": "tsx --test server/test.ts",
+    "test": "tsx --test server/test.ts server/hard.test.ts",
     "build": "tsc --noEmit && vite build",
     "start": "node --env-file-if-exists=.env --import tsx server/main.ts",
-    "seed": "node --env-file-if-exists=.env --import tsx server/seed.ts"
+    "seed": "node --env-file-if-exists=.env --import tsx server/seed.ts",
+    "model": "tsx server/download-model.ts",
+    "prebuild": "npm run model",
+    "pretest": "npm run model",
+    "eval": "tsx server/eval.ts"
   },
   "keywords": [],
   "type": "module",
@@ -26,6 +30,7 @@
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",
+    "@huggingface/tokenizers": "^0.2.0",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@supabase/supabase-js": "^2.120.1",
     "adm-zip": "^0.6.1",
@@ -34,9 +39,13 @@
     "express-rate-limit": "^8.7.6",
     "helmet": "^9.0.0",
     "lucide-react": "^1.94.0",
+    "onnxruntime-node": "^1.21.0",
     "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^4.6.7"
+  },
+  "overrides": {
+    "tar": "8.1.12"
   }
 }

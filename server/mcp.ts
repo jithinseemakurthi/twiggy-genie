@@ -82,12 +82,7 @@ const approval = (value: any) => ({
 const empty = z.strictObject({});
 const orderInput = z.strictObject({ order_id: z.uuid() });
 type User = { id: string; profile: { city: string } };
-export async function handleMcp(
-  req: Request,
-  res: Response,
-  db: DB,
-  user: User,
-) {
+export function createMcp(db: DB, user: User) {
   const svc = commerceService(db);
   const server = new McpServer(
     { name: "twiggy-genie", version: "1.0.0" },
@@ -167,7 +162,7 @@ export async function handleMcp(
   }
   register(
     "search_restaurants",
-    "Open restaurants in the delivery city with matching dishes. Prices and budget in rupees, maxEta in minutes, spice 1–5. Use q for dish or restaurant text. Profile restrictions always apply.",
+    "Open restaurants in the delivery city with matching dishes. Prices and budget in rupees, maxEta in minutes, spice 0–5. Use q for dish or restaurant text. Profile restrictions always apply.",
     filters.extend({ city: z.string().optional() }),
     z.object({ restaurants: z.array(restaurant) }),
     true,
@@ -214,7 +209,7 @@ export async function handleMcp(
     "add_to_cart",
     "Add dish_id with quantity (default 1). Carry all requested limits in constraints when adding. Use set for absolute quantity, swap with replacement_id, remove for one dish or clear for the whole cart. Edits invalidate previews.",
     z.strictObject({
-      action: z.enum(["add", "set", "remove", "swap", "clear"]).default("add"),
+      action: z.enum(["add", "set", "remove", "swap", "clear","restrict"]).default("add"),
       dish_id: dishId.optional(),
       quantity: amount.optional(),
       replacement_id: dishId.optional(),
@@ -287,6 +282,15 @@ export async function handleMcp(
     false,
     async ({ order_id }) => receipt(await svc.cancel(user.id, order_id)),
   );
+  return server;
+}
+export async function handleMcp(
+  req: Request,
+  res: Response,
+  db: DB,
+  user: User,
+) {
+  const server = createMcp(db, user);
   // Stateless transport per request. No cross-user session or tool state in the worker.
   const transport = new StreamableHTTPServerTransport({
     sessionIdGenerator: undefined,

@@ -11,4 +11,5 @@ grant select,insert,update on twiggy.carts to twiggy_runtime;
 grant select,insert,update,delete on twiggy.cart_items,twiggy.confirmations to twiggy_runtime;
 grant select,insert,update(status) on twiggy.orders to twiggy_runtime;
 grant select,insert on twiggy.order_items to twiggy_runtime;
+grant select,insert,update on twiggy.rooms,twiggy.dialogues to twiggy_runtime;
 commit;

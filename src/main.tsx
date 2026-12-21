@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import "./style.css";
 import { AssistantAccess } from "./AssistantAccess";
+import { Genie, Group } from "./Genie";
 import { useCommerce } from "./Commerce";
 const cities = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
 const cuisines = [
@@ -59,7 +60,11 @@ async function api(path: string, body?: any) {
 function App() {
   const preview = import.meta.env.VITE_CATALOG_ONLY === "true";
   const [user, setUser] = useState<any>(null),
-    [city, setCity] = useState(cities[0]),
+    [city, setCity] = useState(
+      cities.find(
+        (c) => c === new URLSearchParams(location.search).get("city"),
+      ) || cities[0],
+    ),
     [rows, setRows] = useState<any[]>([]),
     [search, setSearch] = useState(""),
     [filter, setFilter] = useState("All"),
@@ -145,6 +150,21 @@ function App() {
   }
   const p = user?.profile || {};
   const shop = useCommerce(api, user, panel, open, warn);
+  useEffect(() => {
+    if (user?.profile.city && location.hash.startsWith("#group="))
+      open("group");
+  }, [user?.id, user?.profile.city]);
+  async function demo() {
+    wait(true);
+    try {
+      await api("demo", { city, diet: "veg", allergens: [], budget: 500 });
+      await refresh();
+    } catch (e: any) {
+      warn(e.message);
+    } finally {
+      wait(false);
+    }
+  }
   return (
     <>
       <header>
@@ -177,64 +197,103 @@ function App() {
         </button>
       </header>
       <main>
-        <section className="hero">
-          <div>
-            <small>THE LOCAL MENU</small>
-            <h1>
-              What’s cooking in
-              <br />
-              {city}?
-            </h1>
-            <label className="search">
-              <Search />
-              <input
-                type="search"
-                placeholder="Search restaurants or cuisines"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </label>
-          </div>
-          <svg viewBox="0 0 340 260" aria-hidden="true">
-            <circle cx="174" cy="131" r="119" fill="#ffba51" />
-            <g
-              stroke="#372117"
-              strokeWidth="6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <ellipse cx="168" cy="226" rx="103" ry="10" fill="#36241b" />
-              <path
-                d="M57 136Q34 75 93 104Q94 59 135 115L101 154Z"
-                fill="#669949"
-              />
-              <path d="M230 142Q244 53 278 86Q305 112 266 146" fill="#608e47" />
-              <path d="M128 127C99 86 141 46 194 67L212 129" fill="#fff6ce" />
-              <circle cx="155" cy="97" r="22" fill="#ff8238" />
-              <path d="M168 92L308 16M163 96L322 43" fill="none" />
-              {[0, 1, 2, 3].map((i) => (
-                <path
-                  key={i}
-                  transform={"translate(" + i * 12 + " " + -i * 5 + ")"}
-                  d="M178 141Q201 114 181 91Q173 79 188 76Q199 77 197 93T214 143"
-                  fill="none"
-                  stroke="#ffe484"
-                  strokeWidth="10"
+        {p.city && (
+          <Genie key={user.id} user={user} shop={shop} api={api} open={open} />
+        )}
+        {p.city ? (
+          <label className="search catalog">
+            <Search />
+            <input
+              type="search"
+              placeholder="Search restaurants or cuisines"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </label>
+        ) : (
+          <section className="hero">
+            <div>
+              <small>
+                {location.hash.startsWith("#group=")
+                  ? "YOU’RE INVITED TO A GROUP ORDER"
+                  : "TWIGGY GENIE · AI FOOD ASSISTANT"}
+              </small>
+              <h1>
+                What’s cooking in
+                <br />
+                {city}?
+              </h1>
+              {!preview && (
+                <div className="trial">
+                  <button
+                    className="ink"
+                    disabled={busy}
+                    onClick={user ? () => open("profile") : demo}
+                  >
+                    {user
+                      ? "Finish profile"
+                      : location.hash.startsWith("#group=")
+                        ? "Join with demo profile"
+                        : "Try Genie free"}{" "}
+                    <ArrowUpRight size={17} />
+                  </button>
+                  <small>1 hour · Veg · ₹500</small>
+                </div>
+              )}
+              <label className="search">
+                <Search />
+                <input
+                  type="search"
+                  placeholder="Search restaurants or cuisines"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
                 />
-              ))}
-              <path
-                d="M42 133H294Q276 203 212 214L204 226H130L124 214Q60 200 42 133Z"
-                fill="#fff6db"
-              />
-              <path d="M49 151H286" stroke="#ed5525" />
-              <path d="M144 175v4m44-4v4m-31 7q10 10 20 0" fill="none" />
-              <path
-                d="M84 61V31M69 46H99M264 192V216M252 204H276"
-                stroke="#fff8dc"
-              />
-            </g>
-          </svg>
-        </section>
+              </label>
+            </div>
+            <svg viewBox="0 0 340 260" aria-hidden="true">
+              <circle cx="174" cy="131" r="119" fill="#ffba51" />
+              <g
+                stroke="#372117"
+                strokeWidth="6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <ellipse cx="168" cy="226" rx="103" ry="10" fill="#36241b" />
+                <path
+                  d="M57 136Q34 75 93 104Q94 59 135 115L101 154Z"
+                  fill="#669949"
+                />
+                <path
+                  d="M230 142Q244 53 278 86Q305 112 266 146"
+                  fill="#608e47"
+                />
+                <path d="M128 127C99 86 141 46 194 67L212 129" fill="#fff6ce" />
+                <circle cx="155" cy="97" r="22" fill="#ff8238" />
+                <path d="M168 92L308 16M163 96L322 43" fill="none" />
+                {[0, 1, 2, 3].map((i) => (
+                  <path
+                    key={i}
+                    transform={"translate(" + i * 12 + " " + -i * 5 + ")"}
+                    d="M178 141Q201 114 181 91Q173 79 188 76Q199 77 197 93T214 143"
+                    fill="none"
+                    stroke="#ffe484"
+                    strokeWidth="10"
+                  />
+                ))}
+                <path
+                  d="M42 133H294Q276 203 212 214L204 226H130L124 214Q60 200 42 133Z"
+                  fill="#fff6db"
+                />
+                <path d="M49 151H286" stroke="#ed5525" />
+                <path d="M144 175v4m44-4v4m-31 7q10 10 20 0" fill="none" />
+                <path
+                  d="M84 61V31M69 46H99M264 192V216M252 204H276"
+                  stroke="#fff8dc"
+                />
+              </g>
+            </svg>
+          </section>
+        )}
         {shop.bar}
         <h2>
           Explore restaurants <span>{results.length}</span>
@@ -314,6 +373,7 @@ function App() {
             {
               {
                 profile: "Your preferences",
+                group: "Group order",
                 cart: "Your cart",
                 orders: "Your orders",
                 review: "Review order",
@@ -325,7 +385,11 @@ function App() {
             }
           </h2>
           {error && <p role="alert">{error}</p>}
-          {shop.content ??
+          {(panel === "group" ? (
+            <Group api={api} rows={rows} />
+          ) : (
+            shop.content
+          )) ??
             (panel === "menu" ? (
               <>
                 <p>
@@ -459,7 +523,9 @@ function App() {
                     </label>
                   </>
                 )}
-                {panel === "profile" && p.city && <AssistantAccess api={api} />}
+                {panel === "profile" && p.city && user.kind !== "eval" && (
+                  <AssistantAccess api={api} />
+                )}
                 <button className="ink" disabled={busy}>
                   {panel === "profile"
                     ? "Save preferences"

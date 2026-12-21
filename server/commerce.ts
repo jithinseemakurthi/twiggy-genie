@@ -7,6 +7,7 @@ export { RuleError };
 const id = z.string().regex(/^D\d{4}$/);
 const qty = z.number().int().min(1).max(99);
 const edit = z.discriminatedUnion("action", [
+  z.strictObject({ action: z.literal("restrict"), constraints: limits }),
   z.strictObject({
     action: z.literal("add"),
     dish: id,
@@ -20,6 +21,7 @@ const edit = z.discriminatedUnion("action", [
     dish: id,
     replacement: id,
     quantity: qty.optional(),
+    constraints: limits.optional(),
   }),
   z.strictObject({ action: z.literal("clear") }),
 ]);
@@ -79,6 +81,7 @@ export function commerceService(db: DB) {
     owner: string,
     operation: "view" | "edit" | "preview" | "place",
     body: any,
+    roomId?: string,
   ) {
     return db.transaction(async (q) => {
       const [user] = await q(
@@ -104,18 +107,44 @@ export function commerceService(db: DB) {
         );
         c.version++;
       };
-      const current = await q(
-        "select dish,quantity from twiggy.cart_items where cart=$1",
-        [cid],
-      );
+      let room;
+      if (roomId) {
+        [room] = await q(
+          "select * from twiggy.rooms where id=$1 and host=$2 and expires>clock_timestamp() and placed is null for update",
+          [roomId, owner],
+        );
+        if (!room)
+          throw new RuleError(
+            "ROOM",
+            "Only the host can check out an active group.",
+            403,
+          );
+        c.constraints_json = {};
+      }
+      const current = room
+        ? []
+        : await q("select dish,quantity from twiggy.cart_items where cart=$1", [
+            cid,
+          ]);
       const counts = new Map<string, number>(
         current.map((i) => [i.dish, i.quantity]),
       );
+      if (room)
+        for (const line of room.lines)
+          counts.set(
+            line.dish,
+            qty.parse((counts.get(line.dish) ?? 0) + line.quantity),
+          );
       let removing = false;
       if (operation === "edit") {
         const e = edit.parse(body);
-        removing = e.action === "remove" || e.action === "clear";
+        removing =
+          e.action === "remove" ||
+          e.action === "clear" ||
+          e.action === "restrict";
         if (e.action === "clear") counts.clear();
+        else if (e.action === "restrict")
+          c.constraints_json = tighten(c.constraints_json, e.constraints);
         else {
           if (e.action !== "add" && !counts.has(e.dish))
             throw new RuleError(
@@ -133,13 +162,20 @@ export function commerceService(db: DB) {
           } else if (e.action === "set") counts.set(e.dish, e.quantity);
           else {
             counts.delete(e.dish);
-            if (e.action === "swap")
+            if (e.action === "swap") {
+              if (counts.size === 0 && e.constraints?.maxSpice != null)
+                delete c.constraints_json.minSpice;
+              c.constraints_json = tighten(
+                c.constraints_json,
+                e.constraints ?? {},
+              );
               counts.set(
                 e.replacement,
                 qty.parse(
                   (counts.get(e.replacement) ?? 0) + (e.quantity ?? old),
                 ),
               );
+            }
           }
         }
         if (!counts.size) c.constraints_json = {};
@@ -156,6 +192,32 @@ export function commerceService(db: DB) {
         quantity: counts.get(d.id)!,
       }));
       const total = items.reduce((sum, d) => sum + d.price * d.quantity, 0);
+      if (room) {
+        const members = await q(
+          "select id,profile from twiggy.users where id=any($1::uuid[])",
+          [room.lines.map((line: any) => line.owner)],
+        );
+        const subtotals = new Map<string, number>();
+        for (const line of room.lines) {
+          const person = members.find((m) => m.id === line.owner)?.profile;
+          const dish = items.find((d) => d.id === line.dish);
+          if (
+            !person ||
+            !dish ||
+            dish.restaurant_id !== room.restaurant ||
+            issue(dish, person, person)
+          )
+            throw new RuleError(
+              "MEMBER",
+              "A contributor needs to review their restrictions.",
+            );
+          const amount =
+            (subtotals.get(line.owner) || 0) + line.quantity * dish.price;
+          if (amount > person.budget)
+            throw new RuleError("MEMBER", "A contributor is over budget.");
+          subtotals.set(line.owner, amount);
+        }
+      }
       const rules = tighten(p, c.constraints_json);
       const problem =
         items.map((d) => issue(d, p, rules)).find(Boolean) ??
@@ -185,6 +247,7 @@ export function commerceService(db: DB) {
         await invalidate();
       }
       const summary = {
+        ...(room ? { groupVersion: room.version, groupId: room.id } : {}),
         items,
         total,
         version: c.version,
@@ -234,9 +297,16 @@ export function commerceService(db: DB) {
         "insert into twiggy.order_items(order_id,dish,quantity,price) select $1,id,quantity,price from jsonb_to_recordset($2::jsonb) as x(id text,quantity int,price int)",
         [orderId, JSON.stringify(items)],
       );
-      await q("delete from twiggy.cart_items where cart=$1", [cid]);
-      c.constraints_json = {};
-      await invalidate();
+      if (room)
+        await q("update twiggy.rooms set placed=$1 where id=$2", [
+          orderId,
+          room.id,
+        ]);
+      else {
+        await q("delete from twiggy.cart_items where cart=$1", [cid]);
+        c.constraints_json = {};
+        await invalidate();
+      }
       return { id: orderId, status: "PLACED", ...summary };
     });
   }

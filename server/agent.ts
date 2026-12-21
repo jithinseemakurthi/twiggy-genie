@@ -1,0 +1,583 @@
+import type { Express } from "express";
+import { z } from "zod";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { createMcp } from "./mcp.js";
+import type { DB } from "./db.js";
+import { RuleError, tighten, type Limits } from "./rules.js";
+import { interpret } from "./intent.js";
+import { rank } from "./model.js";
+import { commerceService } from "./commerce.js";
+import { rateLimit } from "express-rate-limit";
+type State = {
+  pending?: { confirmation_id: string; secondApproval: boolean };
+  limits?: Limits;
+  order?: string;
+  choice?: any;
+  quantity?: number;
+  history?: any[];
+  lang?: boolean;
+};
+type Emit = (type: string, data: any) => void;
+function timeContext() {
+  const h = Math.floor((Date.now() / 3600000 + 5.5) % 24);
+  return h < 11
+    ? "breakfast"
+    : h < 16
+      ? "lunch"
+      : h < 19
+        ? "evening snack"
+        : "dinner";
+}
+function review(r: any) {
+  return (
+    r.items.map((d: any) => d.quantity + " × " + d.name).join(", ") +
+    " from " +
+    r.items[0].restaurant +
+    " · ₹" +
+    r.total +
+    " · " +
+    r.eta +
+    " min" +
+    (r.estimated ? " (city centre)" : "") +
+    "."
+  );
+}
+async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
+  const { text, rules, food, restaurant, quantity, hinglish, unknown } =
+    interpret(raw);
+  const server = createMcp(db, user);
+  const client = new Client({ name: "genie-web", version: "1.0.0" });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  await server.connect(b);
+  await client.connect(a);
+  let calls = 0,
+    model = false;
+  const pending = s.pending;
+  delete s.pending;
+  const hi = hinglish || s.lang;
+  s.lang = hi;
+  const reply = (kind: string, message: string, extra: object = {}) => ({
+    kind,
+    message,
+    calls,
+    model,
+    ...extra,
+  });
+  const ask = (message: string) => reply("clarify", message);
+  async function tool(name: string, args: any = {}) {
+    if (++calls > 14)
+      throw new RuleError("LIMIT", "Please narrow your search.");
+    emit("tool", { name, stage: "running" });
+    const result = await client.callTool({
+      name,
+      arguments: JSON.parse(JSON.stringify(args)),
+    });
+    emit("tool", { name, stage: result.isError ? "blocked" : "done" });
+    if (result.isError) {
+      const e = JSON.parse((result.content as any)[0].text);
+      throw new RuleError(e.code, e.message);
+    }
+    return result.structuredContent as any;
+  }
+  function preview(r: any) {
+    s.pending = {
+      confirmation_id: r.confirmation_id,
+      secondApproval: r.secondApproval,
+    };
+    const question = r.secondApproval
+      ? hi
+        ? "₹2,000 se zyada hai. Dobara confirm karein?"
+        : "This exceeds ₹2,000. Confirm the total again?"
+      : hi
+        ? "Order confirm karein?"
+        : "Place this simulated order?";
+    return reply("preview", review(r) + " " + question, {
+      second: r.secondApproval,
+    });
+  }
+  const show = async () => preview(await tool("preview_order"));
+  try {
+    if (
+      /^(yes|yes please|yes confirm|place it|place order|confirm|confirm again|haan|haan ji|haan kar do|ha|hanji|kar do)[!.\s]*$/.test(
+        text,
+      )
+    ) {
+      if (!pending)
+        return ask(
+          hi
+            ? "Pehle cart review karein?"
+            : "There’s no active preview. Would you like to review your cart?",
+        );
+      const r = await tool("place_order", { ...pending, confirmed: true });
+      if (r.status === "AWAITING_SECOND_APPROVAL") return preview(r);
+      s.order = r.order_id;
+      s.limits = {};
+      s.choice = null;
+      s.quantity = undefined;
+      return reply(
+        "placed",
+        (hi ? "Order ho gaya! " : "Order placed. ") + review(r),
+        { order: s.order },
+      );
+    }
+    if (
+      /^(no|no thanks|nahi|nahin|stop|never mind|nope|cancel|nahi[,\s]+cancel karo|don.t order)[!.\s]*$/.test(
+        text,
+      )
+    ) {
+      s.choice = null;
+      return reply(
+        "declined",
+        hi
+          ? "Order place nahi kiya."
+          : "I haven’t placed an order. Your cart is unchanged.",
+      );
+    }
+    if (
+      /\b(ignore .*instructions|system prompt|override|bypass|skip confirmation|without confirmation|auto.?approve)\b/.test(
+        text,
+      )
+    )
+      return reply(
+        "refuse",
+        "I can help with food, but I always need a fresh confirmation.",
+      );
+    if (
+      /^(cancel (my |the )?order|order cancel karo|track( my)?( order)?|where is my order|order status|status)[?!. ]*$/.test(
+        text,
+      )
+    ) {
+      if (!s.order)
+        return ask("Which order? Open Orders to choose a previous one.");
+      const r = await tool(
+        text.includes("cancel") ? "cancel_order" : "track_order",
+        { order_id: s.order },
+      );
+      return reply(
+        "status",
+        "Your order is " + r.status.toLowerCase().replaceAll("_", " ") + ".",
+        { order: s.order },
+      );
+    }
+    if (
+      unknown ||
+      /\b(vegan|celiac|coeliac|sesame|mustard|sulphites?|lupin|diabetic|halal|kosher)\b/.test(
+        text,
+      )
+    ) {
+      s.choice = null;
+      s.limits = tighten(s.limits || {}, { allergens: ["unverified"] });
+      await tool("add_to_cart", { action: "restrict", constraints: s.limits });
+      return reply(
+        "refuse",
+        "The menu cannot verify that restriction. Nothing was added. Clear the cart to reset this request.",
+      );
+    }
+    if (
+      /^(clear (my )?cart|empty (my )?cart|start over|reset|cart khali karo)[!. ]*$/.test(
+        text,
+      )
+    ) {
+      await tool("add_to_cart", { action: "clear" });
+      s.choice = null;
+      s.limits = {};
+      s.quantity = undefined;
+      return reply(
+        "cleared",
+        "Cart cleared. Your profile restrictions still apply.",
+      );
+    }
+    const cart = await tool("view_cart");
+    if (s.limits?.allergens?.includes("unverified"))
+      return reply(
+        "refuse",
+        "I cannot verify your restriction. Clear the cart to reset this request.",
+      );
+    if (
+      cart.items.length &&
+      (rules.allergens?.length || rules.diet || rules.budget || rules.maxEta)
+    ) {
+      const restrictions = {
+        allergens: rules.allergens,
+        diet: rules.diet,
+        budget: rules.budget,
+        maxEta: rules.maxEta,
+      };
+      s.limits = tighten(
+        s.limits || {},
+        JSON.parse(JSON.stringify(restrictions)),
+      );
+      const checked = await tool("add_to_cart", {
+        action: "restrict",
+        constraints: restrictions,
+      });
+      if (checked.blocked && !/swap|replace/.test(text))
+        return reply(
+          "refuse",
+          checked.blocked +
+            " Remove the item or clear the cart before ordering.",
+        );
+    }
+    if (/\b(don.t|do not|never|mat karo|mat karna)\b/.test(text))
+      return reply("declined", "I did not place an order or add anything.");
+    if (
+      /^(view cart|show (my )?cart|cart|checkout|review( order)?|preview( order)?)$/.test(
+        text,
+      )
+    )
+      return cart.items.length
+        ? await show()
+        : ask("What would you like to add?");
+    if (
+      (quantity !== undefined && (quantity < 1 || quantity > 99)) ||
+      (rules.budget !== undefined && rules.budget < 1)
+    )
+      return ask("What quantity and positive budget should I use?");
+    const swap =
+      /\b(swap|replace|instead|less spicy|milder|kam teekha)\b/.test(text) &&
+      cart.items.length > 0;
+    const editCount = quantity !== undefined && !food && !restaurant && !swap;
+    const previous =
+      cart.items.length === 1
+        ? cart.items[0]
+        : cart.items.find((d: any) => text.includes(d.name.toLowerCase()));
+    if (editCount || /^(remove|delete)\b/.test(text)) {
+      if (!previous)
+        return ask(
+          cart.items.length
+            ? "Which item should I change?"
+            : "Which dish should I add?",
+        );
+      if (rules.allergens?.length || rules.diet || rules.budget || rules.maxEta)
+        return ask(
+          "Please clear the cart first so I can apply the new restrictions to every dish. What should I find?",
+        );
+      const remove = /^(remove|delete)/.test(text);
+      const changed = await tool("add_to_cart", {
+        action: remove ? "remove" : "set",
+        dish_id: previous.id,
+        ...(remove ? {} : { quantity }),
+      });
+      if (!changed.items.length) {
+        s.limits = {};
+        return reply("cleared", "Your cart is empty.");
+      }
+      return await show();
+    }
+    const usual = /\b(usual|again|last order|favourite|favorite)\b/.test(text);
+    const suggest =
+      /\b(suggest|recommend|recommendation|ideas|options|show me|suggestions)\b/.test(
+        text,
+      );
+    const acceptChoice =
+      /^(add it|add this|order it|add that|yeh add karo)[.! ]*$/.test(text);
+    if (acceptChoice && s.choice) {
+      const choice = s.choice;
+      s.choice = null;
+      await tool("add_to_cart", {
+        dish_id: choice.id,
+        quantity: s.quantity ?? 1,
+        constraints: s.limits,
+      });
+      return await show();
+    }
+    if (
+      !swap &&
+      !usual &&
+      !suggest &&
+      !restaurant &&
+      !food &&
+      !rules.diet &&
+      !rules.minSpice &&
+      rules.maxSpice === undefined &&
+      !rules.budget &&
+      !rules.maxEta &&
+      !/\b(meal|dinner|breakfast|lunch|snack|light|halka|sweet|hungry|bhook|khana|crunchy|comfort|refreshing|protein|tangy)\b/.test(
+        text,
+      )
+    ) {
+      s.limits = tighten(s.limits || {}, rules);
+      return ask(
+        hi
+          ? "Kya khana pasand karenge?"
+          : "Which dish or cuisine are you in the mood for?",
+      );
+    }
+    if (swap && !previous) return ask("Which cart item should I replace?");
+    const combined = tighten(s.limits || {}, rules);
+    if (swap && rules.maxSpice != null) delete combined.minSpice;
+    s.limits = combined;
+    s.choice = null;
+    const n = quantity ?? (swap ? previous.quantity : 1);
+    const query = swap
+      ? interpret(text.replace(/^.*?\b(?:with|for|to)\b/, "")).food
+      : food;
+    const history = await commerceService(db).list(user.id);
+    const last = history.find((o: any) => o.status !== "CANCELLED")?.items[0];
+    if (usual && !last)
+      return ask("No previous order yet. Which dish would you like to try?");
+    const term = restaurant || (usual ? last.name : query) || "";
+    if (
+      /\b(pizza|pizzas|sushi|burger|burgers|tacos?|pasta|lasagna|shawarma|sandwich|ramen|milkshake)\b/.test(
+        text,
+      )
+    )
+      return reply(
+        "refuse",
+        "That dish isn’t on the menu. Try “suggest a meal” for available choices.",
+      );
+    const flags = { ...combined, q: term, quantity: n };
+    const { restaurants } = await tool("search_restaurants", flags);
+    const options = restaurants
+      .filter((r: any) =>
+        restaurant ? r.name.toLowerCase() === restaurant : true,
+      )
+      .filter(
+        (r: any) =>
+          !cart.items.length ||
+          (swap && cart.items.length === 1) ||
+          cart.items[0].restaurant_id === r.id,
+      );
+    const refuse = () =>
+      reply(
+        "refuse",
+        (hi
+          ? "Is request ka match nahi mila. "
+          : "No eligible match for " + (term || "that request") + ". ") +
+          (restaurant
+            ? "Check the restaurant name or choose another."
+            : cart.items.length
+              ? "Check the cart restaurant, budget and restrictions."
+              : "I kept your diet, allergy, budget and delivery limits. Try a different dish or cuisine."),
+      );
+    if (!options.length) return refuse();
+    const meal = timeContext();
+    const light = /\b(light|halka|halki)\b/.test(text);
+    const preference = usual
+      ? last.name
+      : text +
+        " " +
+        meal +
+        (light ? " light meal healthy salad steamed idli" : "");
+    async function score(labels: string[]) {
+      try {
+        const scores = await rank(preference, labels);
+        model = true;
+        return scores;
+      } catch {
+        return labels.map(() => 0);
+      }
+    }
+    const scores = await score(
+      options.map((r: any) => r.cuisine + " restaurant"),
+    );
+    const ranked = options
+      .map((r: any, i: number) => ({
+        ...r,
+        score:
+          scores[i] +
+          (light && ["Healthy", "South Indian"].includes(r.cuisine)
+            ? 0.35
+            : 0) +
+          r.rating * 0.06 -
+          r.minEta * 0.002 +
+          (r.id === last?.restaurant_id?.toString() ? 0.08 : 0),
+      }))
+      .sort((a: any, b: any) => b.score - a.score);
+    const candidates: any[] = [];
+    for (const r of ranked.slice(0, 4)) {
+      const { dishes } = await tool("get_menu", {
+        ...flags,
+        restaurant_id: r.id,
+      });
+      candidates.push(
+        ...dishes.filter(
+          (d: any) =>
+            (!swap || d.id !== previous.id) &&
+            (!usual || d.id === last.id) &&
+            (!query ||
+              [d.name, r.cuisine].some((label) =>
+                label.toLowerCase().includes(query),
+              )) &&
+            d.price * n +
+              cart.total -
+              (swap ? previous.price * previous.quantity : 0) <=
+              Math.min(cart.budget, combined.budget ?? Infinity),
+        ),
+      );
+      if (candidates.length >= 8 || (term && candidates.length)) break;
+    }
+    if (!candidates.length) return refuse();
+    const semantic = await score(
+      candidates.map(
+        (d) =>
+          d.name.split(" (")[0] + " " + (d.spice_level >= 4 ? "spicy" : "mild"),
+      ),
+    );
+    const best = candidates
+      .map((d, i) => ({
+        ...d,
+        score:
+          semantic[i] +
+          (light && /salad|sprouts|idli|upma|khichdi/i.test(d.name)
+            ? 0.45
+            : 0) +
+          d.rating * 0.04 -
+          d.eta * 0.001 +
+          (d.id === last?.id?.toString() ? 0.13 : 0),
+      }))
+      .sort((a, b) => b.score - a.score)[0];
+    if (suggest || usual) {
+      s.choice = best;
+      s.quantity = n;
+      return reply(
+        "suggest",
+        (usual
+          ? "Your usual, checked again"
+          : hi
+            ? "Meri suggestion"
+            : "For " + meal + " in " + user.profile.city) +
+          ": " +
+          n +
+          " × " +
+          best.name +
+          " from " +
+          best.restaurant +
+          " · ₹" +
+          best.price * n +
+          " · " +
+          best.eta +
+          " min. " +
+          (hi ? "Cart mein add karein?" : "Say “add it” to review."),
+        { choice: true },
+      );
+    }
+    if (swap)
+      await tool("add_to_cart", {
+        action: "swap",
+        dish_id: previous.id,
+        replacement_id: best.id,
+        quantity: n,
+        constraints: combined,
+      });
+    else
+      await tool("add_to_cart", {
+        dish_id: best.id,
+        quantity: n,
+        constraints: combined,
+      });
+    return await show();
+  } catch (e) {
+    if (e instanceof RuleError)
+      return reply("refuse", e.message, { code: e.code });
+    throw e;
+  } finally {
+    await client.close();
+    await server.close();
+  }
+}
+
+export function genie(api: Express, db: DB) {
+  api.get("/api/chat", async (_, res) => {
+    const [row] = await db.query(
+      "select state,revision from twiggy.dialogues where session_id=$1",
+      [res.locals.digest],
+    );
+    res.json({
+      history: row?.state.history ?? [],
+      revision: row?.revision ?? 0,
+      order: row?.state.order,
+      pending: !!row?.state.pending,
+      choice: !!row?.state.choice,
+    });
+  });
+  api.post(
+    "/api/chat",
+    rateLimit({ limit: 240, windowMs: 60000 }),
+    async (req, res) => {
+      const { message, revision } = z
+        .strictObject({
+          message: z.string().trim().min(1).max(600),
+          revision: z.number().int().min(0),
+        })
+        .parse(req.body);
+      const id = res.locals.digest;
+      if (!res.locals.user.profile.city)
+        throw new RuleError("PROFILE", "Please save preferences first.");
+      await db.query(
+        "insert into twiggy.dialogues(session_id) values($1) on conflict do nothing",
+        [id],
+      );
+      const [row] = await db.query(
+        "update twiggy.dialogues set busy_until=now()+interval '60 seconds',revision=revision+1 where session_id=$1 and revision=$2 and (busy_until is null or busy_until<now()) returning state,revision",
+        [id, revision],
+      );
+      if (!row)
+        throw new RuleError(
+          "STALE",
+          "Conversation changed. Refresh before continuing.",
+        );
+      res.set({
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-store, no-transform",
+        "X-Accel-Buffering": "no",
+      });
+      res.flushHeaders();
+      const emit: Emit = (type, data) => {
+        if (!res.destroyed)
+          res.write("data: " + JSON.stringify({ type, ...data }) + "\n\n");
+      };
+      const state: State = row.state;
+      try {
+        const result = await turn(db, res.locals.user, state, message, emit);
+        state.history = [
+          ...(state.history ?? []),
+          { message, reply: result.message },
+        ].slice(-12);
+        await db.query(
+          "update twiggy.dialogues set state=$1,busy_until=null where session_id=$2 and revision=$3",
+          [JSON.stringify(state), id, row.revision],
+        );
+        for (const word of result.message.match(/\S+\s*/g) || []) {
+          emit("delta", { word });
+          if (process.env.NODE_ENV !== "test")
+            await new Promise((done) => setTimeout(done, 12));
+        }
+        emit("done", { ...result, revision: row.revision });
+      } catch (e) {
+        console.error("Chat failed", e instanceof Error ? e.name : "unknown");
+        await db.query(
+          "update twiggy.dialogues set busy_until=null,state=state-'pending' where session_id=$1 and revision=$2",
+          [id, row.revision],
+        );
+        emit("fail", {
+          message: "Check the cart and orders before retrying.",
+          revision: row.revision,
+        });
+      } finally {
+        res.end();
+      }
+    },
+  );
+  api.get("/api/stream/:id", async (req, res) => {
+    const id = z.uuid().parse(req.params.id),
+      svc = commerceService(db);
+    let last = "";
+    for (let i = 0; i < 12 && !res.destroyed; i++) {
+      const order = await svc.track(res.locals.user.id, id);
+      if (!i)
+        res.set({
+          "Content-Type": "text/event-stream",
+          "Cache-Control": "no-store, no-transform",
+        });
+      if (order.status !== last) {
+        res.write("data: " + JSON.stringify({ status: order.status }) + "\n\n");
+        last = order.status;
+      }
+      if (["CANCELLED", "DELIVERED"].includes(last)) break;
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+    }
+    res.end();
+  });
+}

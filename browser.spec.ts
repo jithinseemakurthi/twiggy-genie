@@ -21,7 +21,9 @@ test("local mobile signup, browse and logout", async ({ page }) => {
   await page.getByLabel("Delivery address").fill("Test address");
   await page.getByLabel("peanut").check();
   await button("Save preferences").click();
-  await expect(page.getByRole("heading", { name: /Pune/ })).toBeVisible();
+  await expect(page.locator(".conversation .genieHeading")).toContainText(
+    "Pune",
+  );
   await page.reload();
   await button("Profile").click();
   await expect(page.getByLabel("peanut")).toBeChecked();

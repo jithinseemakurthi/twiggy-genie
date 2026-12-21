@@ -371,5 +371,5 @@ export function useCommerce(
           </div>
         </>
       );
-  return { bar, content, busy, add };
+  return { bar, content, busy, add,cart,setCart };
 }

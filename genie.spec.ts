@@ -1,0 +1,114 @@
+import { test, expect } from "@playwright/test";
+test.use({ launchOptions: { executablePath: process.env.CHROME_PATH } });
+const base = process.env.TEST_URL || "http://127.0.0.1:4317";
+test.setTimeout(60000);
+test("mobile demo streams tools, asks before ordering, tracks and cancels", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto(base);
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await click("Try Genie free");
+  await expect(page.getByText("Spicy veg under ₹300")).toBeEnabled({
+    timeout: 15000,
+  });
+  await page.screenshot({ path: "test-results/mobile.png" });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    375,
+  );
+  await click("Spicy veg under ₹300");
+  await expect(page.getByText("Yes, confirm")).toBeEnabled({ timeout: 15000 });
+  await expect(page.locator(".trace")).toContainText("preview order");
+  await click("No, thanks");
+  await expect(page.locator(".bot").last()).toContainText("unchanged");
+  await page.getByLabel("Message Genie").fill("review order");
+  await click("Send message");
+  await click("Yes, confirm");
+  await expect(page.locator(".track")).toContainText(/PLACED|ACCEPTED/, {
+    timeout: 12000,
+  });
+  await page.getByLabel("Message Genie").fill("cancel order");
+  await click("Send message");
+  await expect(page.locator(".track")).toContainText("CANCELLED", {
+    timeout: 12000,
+  });
+  await page.reload();
+  await expect(page.locator(".bot").last()).toContainText("cancelled");
+});
+test("two isolated sessions contribute to shared cart", async ({
+  page,
+  browser,
+}) => {
+  await page.goto(base);
+  await page.getByText("Try Genie free").click();
+  await page.getByText("Group order", { exact: true }).click();
+  await page.getByLabel("Group restaurant").selectOption("R001");
+  await page.getByText("Start group").click();
+  await expect(page.getByText("Copy invite link")).toBeVisible({
+    timeout: 12000,
+  });
+  const guest = await browser.newPage();
+  try {
+    await guest.goto(page.url());
+    await guest.getByText("Join with demo profile").click();
+    await guest
+      .locator("dialog .dish")
+      .filter({ hasText: "₹228" })
+      .first()
+      .getByRole("button")
+      .click();
+    await expect(guest.getByText("Shared total · ₹228")).toBeVisible();
+    await expect(guest.getByText("Review group order")).toHaveCount(0);
+    await expect(page.getByText("Shared total · ₹228")).toBeVisible({
+      timeout: 12000,
+    });
+    await page
+      .locator("dialog .dish")
+      .filter({ hasText: "₹228" })
+      .first()
+      .getByRole("button")
+      .click();
+    await expect(page.getByText("Shared total · ₹456")).toBeVisible();
+    await page.getByText("Review group order").click();
+    await page.getByText("Confirm group order").click();
+    await expect(page.getByText(/Group order placed/)).toBeVisible({
+      timeout: 12000,
+    });
+  } finally {
+    await guest.close();
+  }
+});
+test("voice transcript is editable, replies spoken and no automatic purchase", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    (window as any).SpeechRecognition = class {
+      start() {
+        (this as any).onresult({
+          results: [[{ transcript: "Bhai, kuch halka chahiye" }]],
+        });
+        setTimeout(() => (this as any).onend(), 10);
+      }
+      abort() {}
+    };
+    window.speechSynthesis.speak = (u) => {
+      (window as any).spoken = u.text;
+    };
+  });
+  await page.goto(base);
+  await page.getByText("Try Genie free").click();
+  await page.getByLabel("Voice input").click();
+  await expect(page.getByLabel("Message Genie")).toHaveValue(
+    "Bhai, kuch halka chahiye",
+  );
+  await page.getByLabel("Send message").click();
+  await expect(page.locator(".bot").last()).toContainText("confirm", {
+    timeout: 15000,
+  });
+  await expect
+    .poll(() => page.evaluate(() => (window as any).spoken))
+    .toContain("confirm");
+  await expect(page.locator(".track")).toHaveCount(0);
+  await page.screenshot({ path: "test-results/desktop.png" });
+});

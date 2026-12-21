@@ -6,8 +6,7 @@
     "jsx": "react-jsx",
     "strict": true,
     "skipLibCheck": true,
-    "allowImportingTsExtensions": true,
-    "types": ["node", "vite/client"]
+    "allowImportingTsExtensions": true
   },
-  "include": ["src", "server","api"]
+  "include": ["src", "server", "api"]
 }

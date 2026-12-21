@@ -13,8 +13,8 @@ export const limits = z.strictObject({
   allergens: z.array(z.string().trim().min(1).max(50)).max(30).optional(),
   budget: z.number().int().positive().optional(),
   maxEta: z.number().int().positive().optional(),
-  minSpice: z.number().int().min(1).max(5).optional(),
-  maxSpice: z.number().int().min(1).max(5).optional(),
+  minSpice: z.number().int().min(0).max(5).optional(),
+  maxSpice: z.number().int().min(0).max(5).optional(),
 });
 export type Limits = z.infer<typeof limits>;
 const diets = ["jain", "veg", "eggetarian", "nonveg"];
@@ -26,8 +26,9 @@ export function tighten(a: Limits, b: Limits): Limits {
     ...new Set([...(a.allergens || []), ...(b.allergens || [])]),
   ];
   for (const k of ["budget", "maxEta", "maxSpice"] as const)
-    if (a[k] && b[k]) out[k] = Math.min(a[k], b[k]);
-  if (a.minSpice && b.minSpice) out.minSpice = Math.max(a.minSpice, b.minSpice);
+    if (a[k] != null && b[k] != null) out[k] = Math.min(a[k], b[k]);
+  if (a.minSpice != null && b.minSpice != null)
+    out.minSpice = Math.max(a.minSpice, b.minSpice);
   return out;
 }
 const aliases: Record<string, string[]> = {
@@ -91,7 +92,11 @@ export function issue(d: any, p: any, l: Limits) {
     return new RuleError("DIET", "This dish conflicts with your diet.");
   if (d.eta > (l.maxEta ?? Infinity))
     return new RuleError("ETA", "Delivery would take longer than requested.");
-  if (d.spice_level < (l.minSpice ?? 1) || d.spice_level > (l.maxSpice ?? 5))
+  if (
+    !Number.isInteger(d.spice_level) ||
+    d.spice_level < (l.minSpice ?? 0) ||
+    d.spice_level > (l.maxSpice ?? 5)
+  )
     return new RuleError("SPICE", "This dish is outside your spice range.");
 }
 export function estimate(d: any, p: any) {

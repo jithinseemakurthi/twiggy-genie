@@ -14,6 +14,8 @@ import { createClient } from "@supabase/supabase-js";
 import type { DB } from "./db.ts";
 import { commerce, RuleError } from "./commerce.js";
 import { handleMcp } from "./mcp.js";
+import { genie } from "./agent.js";
+import { groups } from "./groups.js";
 const cities = {
   Bengaluru: [12.972, 77.595],
   Mumbai: [19.076, 72.878],
@@ -95,7 +97,7 @@ export function app(db: DB, local = false) {
     return token;
   };
   api.post(
-    "/api/eval/token",
+    ["/api/eval/token", "/api/demo"],
     rateLimit({ limit: 120, windowMs: 60000 }),
     async (req, res) => {
       const p = profile.parse(req.body);
@@ -104,7 +106,17 @@ export function app(db: DB, local = false) {
         id,
         JSON.stringify(p),
       ]);
-      res.json({ token: await issue(id, 60) });
+      const token = await issue(id, 60);
+      if (req.path === "/api/demo") {
+        res
+          .cookie("sid", token, {
+            httpOnly: true,
+            sameSite: "strict",
+            secure: process.env.NODE_ENV === "production",
+            maxAge: 3600000,
+          })
+          .json({ ok: true });
+      } else res.json({ token });
     },
   );
   api.post(
@@ -266,6 +278,8 @@ export function app(db: DB, local = false) {
     res.json(result);
   });
   commerce(api, db);
+  genie(api, db);
+  groups(api, db);
   api.post("/api/profile", async (req, res) => {
     const p = profile.parse(req.body);
     await db.transaction(async (tx) => {

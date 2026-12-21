@@ -32,3 +32,14 @@ create table if not exists twiggy.confirmations(
  digest text not null, version int not null, snapshot jsonb not null,
  expires timestamptz not null, second_step boolean not null default false
 );
+create table if not exists twiggy.rooms(
+ id uuid primary key, host uuid not null references twiggy.users,
+ restaurant text not null references twiggy.restaurants, lines jsonb not null default '[]',
+ version int not null default 1, expires timestamptz not null default (now()+interval '2 hours'),
+ placed uuid references twiggy.orders
+);
+create index if not exists rooms_host on twiggy.rooms(host,expires);
+create table if not exists twiggy.dialogues(
+ session_id text primary key references twiggy.sessions(digest) on delete cascade,
+ state jsonb not null default '{}', revision int not null default 0, busy_until timestamptz
+);
