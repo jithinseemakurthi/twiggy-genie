@@ -177,8 +177,10 @@ function App() {
     <>
       <header>
         <div className="brand">
-          <Soup />
-          Twiggy Genie
+          <img src="/genie.svg" width="52" height="52" alt="" />
+          <span>
+            Twiggy <em>Genie</em>
+          </span>
         </div>
         <label className="location">
           <MapPin size={17} />

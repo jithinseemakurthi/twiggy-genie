@@ -42,14 +42,6 @@ header {
   font-weight: 900;
   margin-right: auto;
 }
-.brand svg {
-  background: #fe5626;
-  color: white;
-  width: 42px;
-  height: 42px;
-  border-radius: 15px;
-  padding: 7px;
-}
 button,
 select {
   cursor: pointer;
@@ -253,11 +245,6 @@ p[role="alert"] {
     font-size: 17px;
     gap: 4px;
     white-space: nowrap;
-  }
-  .brand svg {
-    width: 30px;
-    height: 30px;
-    padding: 4px;
   }
   header button,
   .location select {

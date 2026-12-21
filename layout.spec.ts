@@ -7,6 +7,19 @@ test("chat stays reachable and menu scrolling is isolated across screen sizes", 
   await page.goto(process.env.TEST_URL || "http://127.0.0.1:4317");
   await page.getByText("Try Genie free").click();
   await expect(page.getByLabel("New chat")).toBeEnabled();
+  await expect(page.locator("link[rel=icon]")).toHaveAttribute(
+    "href",
+    "/favicon.svg",
+  );
+  for (const selector of [".brand img", ".genieAvatar"]) {
+    await expect
+      .poll(() =>
+        page
+          .locator(selector)
+          .evaluate((img: HTMLImageElement) => img.naturalWidth),
+      )
+      .toBeGreaterThan(0);
+  }
   await page
     .getByLabel("Message Genie")
     .fill("One regular lemon rice from Chaat Hub 1");
@@ -14,7 +27,10 @@ test("chat stays reachable and menu scrolling is isolated across screen sizes", 
   await expect(page.getByText("Yes, confirm")).toBeVisible({ timeout: 18000 });
   for (const [width, height] of [
     [320, 568],
+    [352, 620],
     [360, 640],
+    [390, 844],
+    [393, 852],
     [844, 390],
     [820, 1024],
     [1280, 720],
@@ -34,6 +50,11 @@ test("chat stays reachable and menu scrolling is isolated across screen sizes", 
       ];
     });
     console.log(width, m);
+    if (width === 1280 || width === 352)
+      await page.screenshot({
+        path: "test-results/brand-" + width + ".png",
+        clip: { x: 0, y: 0, width, height: 174 },
+      });
     expect.soft(m[0]).toBeLessThanOrEqual(width);
     expect.soft(m[1]).toBeLessThanOrEqual(height);
     expect.soft(m[2]).toBeGreaterThan(85);

@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
 import {
-  Sparkles,
   MessageSquarePlus,
   ArrowUp,
   Mic,
@@ -260,9 +259,13 @@ export function Genie({
     <section className="desk">
       <div className="conversation">
         <div className="genieHeading">
-          <div className="spark">
-            <Sparkles size={23} />
-          </div>
+          <img
+            className="genieAvatar"
+            src="/genie-chat.svg"
+            width="52"
+            height="52"
+            alt=""
+          />
           <div>
             <strong>Genie</strong>
             <p>

@@ -33,9 +33,67 @@ h2,
   font-size: 27px;
   gap: 11px;
 }
-.brand svg {
-  border-radius: 50%;
-  background: #fa5529;
+.brand img,
+.genieAvatar {
+  display: block;
+  flex: none;
+}
+.brand span {
+  color: var(--wine);
+  font-size: 1.08em;
+  letter-spacing: -0.046em;
+  word-spacing: 0.05em;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+.brand em {
+  font-style: normal;
+  color: #d64014;
+  font-weight: 730;
+}
+@media (max-width: 700px) {
+  .brand img,
+  .genieAvatar {
+    width: 37px;
+    height: 37px;
+  }
+  .brand span {
+    font-size: 17px;
+  }
+}
+@media (max-width: 390px) {
+  header .brand {
+    gap: 4px;
+  }
+  .brand img {
+    width: 32px;
+    height: 32px;
+  }
+  .brand span {
+    font-size: 15px;
+  }
+}
+@media (max-width: 350px) {
+  .brand em {
+    display: block;
+  }
+  .brand span {
+    font-size: 16px;
+  }
+  .genieAvatar {
+    width: 29px;
+    height: 29px;
+  }
+}
+@media (max-height: 500px) {
+  .brand img {
+    width: 40px;
+    height: 40px;
+  }
+  .genieAvatar {
+    width: 30px;
+    height: 30px;
+  }
 }
 .ink,
 nav button[aria-pressed="true"] {
@@ -290,9 +348,6 @@ article {
 }
 .conversation {
   height: clamp(630px, 79dvh, 820px);
-}
-.spark {
-  background: #f75924;
 }
 .welcome {
   padding: 0;
@@ -617,8 +672,7 @@ dialog.restaurantMenu[open] {
     padding-bottom: 4px;
     gap: 6px;
   }
-  .conversation .genieHeading strong,
-  .conversation .spark {
+  .conversation .genieHeading strong {
     display: none;
   }
   .conversation .genieHeading p {

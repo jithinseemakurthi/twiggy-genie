@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+  <title>Twiggy Genie</title>
+  <defs>
+    <linearGradient id="ember" x1="0" y1="0" x2=".75" y2="1">
+      <stop stop-color="#ff992c"/><stop offset=".6" stop-color="#ff591c"/><stop offset="1" stop-color="#ed3813"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#ember)" d="M12 49C6 24 29 19 42 13Q52 8 51 1C66 14 51 21 51 21Q69 23 67 45Q41 54 12 49Z"/>
+  <path fill="#fff6dd" d="M19 36C21 23 37 25 48 26Q60 27 60 38C59 53 16 57 19 36Z"/>
+  <g fill="#391622" transform="rotate(-6 39 37)">
+    <rect x="26" y="30" width="6" height="10" rx="3"/>
+    <rect x="46" y="30" width="6" height="10" rx="3"/>
+    <path d="M35 39Q39 44 43 39" fill="none" stroke="#391622" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <path fill="#391622" d="M4 46Q40 53 74 41C78 40 79 44 77 48Q70 65 52 71L54 74Q55 77 51 77H31Q27 77 28 74L29 71Q11 67 2 51Q0 46 4 46Z"/>
+  <path d="M12 54Q28 61 49 56Q26 69 12 54Z" fill="#ff7024"/>
+  <path d="M68 3Q69 13 79 14Q69 16 68 26Q66 16 57 14Q66 13 68 3Z" fill="#ffac12"/>
+  <path fill="#f85a20" d="M12 9Q13 16 20 17Q13 18 12 25Q11 18 4 17Q11 16 12 9Z"/>
+</svg>

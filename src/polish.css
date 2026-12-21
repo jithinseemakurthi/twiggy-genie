@@ -387,9 +387,6 @@ input:focus-visible {
   }
 }
 @media (max-width: 365px) {
-  .brand svg {
-    display: none;
-  }
   .brand {
     font-size: 15px;
   }
