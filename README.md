@@ -1,7 +1,27 @@
 # Twiggy Genie
 India AI Open · AI Engineer · Build
 
-Day 1 implements account creation, sign-in, sign-out, profile editing, city and cuisine browsing, menus and the evaluator token contract. Ordering, MCP, the agent and evaluation metrics are pending. Menus display the full catalog without dietary filtering.
+Day 2 adds simulated ordering to the hosted catalog. Sign in, save a profile and use **Find dishes** for profile-filtered results. Restaurant menus remain browsable in full. The server checks every cart edit and checkout. No payments or real deliveries occur. MCP, chat and the intent evaluation harness are pending.
+
+## Commerce API
+
+Use a session cookie or the evaluator bearer token. Send JSON for POST requests. All prices are rupees, with no fees. Each cart belongs to one user and one restaurant.
+
+| Method and path | Request or result |
+|---|---|
+| POST /api/search | Optional q, restaurant, cuisine, minRating, minPrice, maxPrice, quantity, diet, allergens, budget, minSpice, maxSpice, maxEta. Returns matching dishes with restaurant, distance and ETA. |
+| GET /api/cart | Current items, quantities, total, budget, ETA and any checkout block |
+| POST /api/cart | {"action":"add","dish":"D0001","quantity":1,"constraints":{"budget":450,"maxEta":60}} |
+| POST /api/cart | Use set with dish and quantity, remove with dish, swap with dish and replacement, or clear. Swap preserves quantity unless specified. |
+| POST /api/orders/preview | Send {} for a server-priced review and a five-minute confirmationId |
+| POST /api/orders/place | Send {"confirmationId":"…","confirmed":true} after approval. Above ₹2,000 show the returned second preview and wait for another yes. Send the new ID with confirmed and secondApproval both true. |
+| GET /api/orders | Latest 30 simulated orders for this user |
+| GET /api/orders/:id | Current status and receipt |
+| POST /api/orders/:id/cancel | Send {} before preparation begins. Repeated cancellation is safe. |
+
+For a stricter request attach constraints to add. Supported fields are diet, allergens, budget, maxEta, minSpice and maxSpice. They persist until the cart empties. A profile budget increase requires editing the profile. Unknown allergy labels block ordering. Allergy checks use the supplied dataset and cannot establish cross-contamination safety.
+
+Run npm test for the focused checkout check and account tests. The checkout check uses simulated orders and an isolated evaluation account. Apply server/schema.sql and server/runtime.sql as owner before upgrading an existing hosted installation.
 
 ## Local setup
 Use Node 24 with npm. No cloud account is required.
@@ -34,6 +54,7 @@ GET /api/health reports restaurant count and auth mode. POST /api/eval/token acc
 Use the returned token as Authorization Bearer on GET /api/me. Other diets are jain, eggetarian and nonveg. With no coordinates the profile uses approximate city-centre coordinates marked estimated. No MCP endpoint is available yet.
 
 ## AI usage log
+Day 2 — Codex implemented transaction handling, cart and checkout rules, filtered search, order tracking, UI and focused verification.
 Day 1 deployment — Codex configured the hosted database, restricted runtime permissions, TLS and Vercel integration and exercised the live endpoints and mobile login flow.
 
 Day 1 — OpenAI Codex assisted with requirements analysis, dataset inspection, SQL, the TypeScript API, UI, tests and documentation. Review the implementation and record later changes before submission.

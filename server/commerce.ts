@@ -1,0 +1,302 @@
+import type { Express } from "express";
+import type { DB } from "./db.ts";
+import { randomUUID, createHash } from "node:crypto";
+import { z } from "zod";
+import { RuleError, estimate, issue, limits, tighten, stage } from "./rules.js";
+export { RuleError };
+const id = z.string().regex(/^D\d{4}$/);
+const qty = z.number().int().min(1).max(99);
+const edit = z.discriminatedUnion("action", [
+  z.strictObject({
+    action: z.literal("add"),
+    dish: id,
+    quantity: qty.default(1),
+    constraints: limits.optional(),
+  }),
+  z.strictObject({ action: z.literal("set"), dish: id, quantity: qty }),
+  z.strictObject({ action: z.literal("remove"), dish: id }),
+  z.strictObject({
+    action: z.literal("swap"),
+    dish: id,
+    replacement: id,
+    quantity: qty.optional(),
+  }),
+  z.strictObject({ action: z.literal("clear") }),
+]);
+const search = limits.extend({
+  q: z.string().trim().max(100).default(""),
+  restaurant: z
+    .string()
+    .regex(/^R\d{3}$/)
+    .optional(),
+  cuisine: z.string().max(60).optional(),
+  minRating: z.number().min(0).max(5).default(0),
+  minPrice: z.number().min(0).default(0),
+  maxPrice: z.number().positive().optional(),
+  quantity: qty.default(1),
+});
+const approval = z.strictObject({
+  confirmationId: z.uuid(),
+  confirmed: z.literal(true),
+  secondApproval: z.boolean().default(false),
+});
+const digest = (s: string) => createHash("sha256").update(s).digest("hex");
+// Only return structured catalog fields. Free-form restaurant descriptions never enter tool responses.
+const menu =
+  "select d.*,r.city,r.name restaurant,r.cuisine,r.lat,r.lng,r.rating restaurant_rating,r.is_open from twiggy.dishes d join twiggy.restaurants r on r.id=d.restaurant_id ";
+const requireProfile = (p: any) => {
+  if (!p?.city || !p.diet || !p.budget)
+    throw new RuleError("PROFILE", "Save your delivery profile first.");
+};
+export function commerce(api: Express, db: DB) {
+  api.post("/api/search", async (req, res) => {
+    const p = res.locals.user.profile;
+    requireProfile(p);
+    const f = search.parse(req.body),
+      l = tighten(p, f);
+    const rows = await db.query(
+      menu +
+        "where r.city=$1 and r.is_open and r.rating>=$2 order by r.rating desc,d.rating desc,d.id",
+      [p.city, f.minRating],
+    );
+    const matches = rows
+      .map((r) => estimate(r, p))
+      .filter(
+        (d) =>
+          (!f.restaurant || d.restaurant_id === f.restaurant) &&
+          (!f.cuisine || d.cuisine.toLowerCase() === f.cuisine.toLowerCase()) &&
+          (d.name + " " + d.restaurant + " " + d.cuisine)
+            .toLowerCase()
+            .includes(f.q.toLowerCase()) &&
+          d.price >= f.minPrice &&
+          d.price <= (f.maxPrice ?? Infinity) &&
+          d.price * f.quantity <= l.budget! &&
+          !issue(d, p, l),
+      );
+    res.json(matches);
+  });
+  // All checkout paths lock the profile first, then the single cart, then the pending preview.
+  async function cart(
+    owner: string,
+    operation: "view" | "edit" | "preview" | "place",
+    body: any,
+  ) {
+    return db.transaction(async (q) => {
+      const [user] = await q(
+        "select profile from twiggy.users where id=$1 for update",
+        [owner],
+      );
+      const p = user.profile;
+      requireProfile(p);
+      await q(
+        "insert into twiggy.carts(id,owner) values($1,$2) on conflict(owner) do nothing",
+        [randomUUID(), owner],
+      );
+      const [c] = await q(
+        "select * from twiggy.carts where owner=$1 for update",
+        [owner],
+      );
+      const cid = c.id;
+      const invalidate = async () => {
+        await q("delete from twiggy.confirmations where cart=$1", [cid]);
+        await q(
+          "update twiggy.carts set version=version+1,constraints_json=$2 where id=$1",
+          [cid, JSON.stringify(c.constraints_json)],
+        );
+        c.version++;
+      };
+      const current = await q(
+        "select dish,quantity from twiggy.cart_items where cart=$1",
+        [cid],
+      );
+      const counts = new Map<string, number>(
+        current.map((i) => [i.dish, i.quantity]),
+      );
+      let removing = false;
+      if (operation === "edit") {
+        const e = edit.parse(body);
+        removing = e.action === "remove" || e.action === "clear";
+        if (e.action === "clear") counts.clear();
+        else {
+          if (e.action !== "add" && !counts.has(e.dish))
+            throw new RuleError(
+              "MISSING",
+              "This dish is not in your cart.",
+              404,
+            );
+          const old = counts.get(e.dish) ?? 0;
+          if (e.action === "add") {
+            counts.set(e.dish, qty.parse(old + e.quantity));
+            c.constraints_json = tighten(
+              c.constraints_json,
+              e.constraints ?? {},
+            );
+          } else if (e.action === "set") counts.set(e.dish, e.quantity);
+          else {
+            counts.delete(e.dish);
+            if (e.action === "swap")
+              counts.set(
+                e.replacement,
+                qty.parse(
+                  (counts.get(e.replacement) ?? 0) + (e.quantity ?? old),
+                ),
+              );
+          }
+        }
+        if (!counts.size) c.constraints_json = {};
+      }
+      const rows = counts.size
+        ? await q(menu + "where d.id=any($1::text[]) order by d.id", [
+            [...counts.keys()],
+          ])
+        : [];
+      if (rows.length !== counts.size)
+        throw new RuleError("MISSING", "Unknown dish.", 404);
+      const items = rows.map((d) => ({
+        ...estimate(d, p),
+        quantity: counts.get(d.id)!,
+      }));
+      const total = items.reduce((sum, d) => sum + d.price * d.quantity, 0);
+      const rules = tighten(p, c.constraints_json);
+      const problem =
+        items.map((d) => issue(d, p, rules)).find(Boolean) ??
+        (new Set(items.map((d) => d.restaurant_id)).size > 1
+          ? new RuleError(
+              "RESTAURANT",
+              "One restaurant per order. Clear the cart or swap the item.",
+            )
+          : total > rules.budget!
+            ? new RuleError(
+                "BUDGET",
+                "Total ₹" +
+                  total +
+                  " exceeds your ₹" +
+                  rules.budget +
+                  " budget. Reduce the quantity or review your budget.",
+              )
+            : null);
+      if (problem && operation !== "view" && !removing) throw problem;
+      if (operation === "edit") {
+        await q("delete from twiggy.cart_items where cart=$1", [cid]);
+        if (items.length)
+          await q(
+            "insert into twiggy.cart_items(cart,dish,quantity) select $1,id,quantity from jsonb_to_recordset($2::jsonb) as x(id text,quantity int)",
+            [cid, JSON.stringify(items)],
+          );
+        await invalidate();
+      }
+      const summary = {
+        items,
+        total,
+        version: c.version,
+        eta: Math.max(0, ...items.map((i) => i.eta)),
+        estimated: p.estimated,
+        city: p.city,
+        address: p.address,
+        budget: rules.budget,
+        constraints: c.constraints_json,
+        blocked: problem?.message ?? null,
+        requiresSecondApproval: total > 2000,
+      };
+      if (operation === "view" || operation === "edit") return summary;
+      if (!items.length) throw new RuleError("EMPTY", "Your cart is empty.");
+      const snapshot = JSON.stringify(summary);
+      async function requestApproval(second: boolean) {
+        const confirmationId = randomUUID();
+        const [row] = await q(
+          "insert into twiggy.confirmations(cart,digest,version,snapshot,expires,second_step) values($1,$2,$3,$4,clock_timestamp()+interval '5 minutes',$5) on conflict(cart) do update set digest=excluded.digest,version=excluded.version,snapshot=excluded.snapshot,expires=excluded.expires,second_step=excluded.second_step returning expires",
+          [cid, digest(confirmationId), c.version, snapshot, second],
+        );
+        return {
+          ...summary,
+          confirmationId,
+          expires: row.expires,
+          secondApproval: second,
+        };
+      }
+      if (operation === "preview") return requestApproval(false);
+      const a = approval.parse(body);
+      const valid = await q(
+        "delete from twiggy.confirmations where cart=$1 and digest=$2 and version=$3 and snapshot=$4::jsonb and expires>clock_timestamp() and second_step=$5 returning cart",
+        [cid, digest(a.confirmationId), c.version, snapshot, a.secondApproval],
+      );
+      if (!valid.length)
+        throw new RuleError(
+          "CONFIRMATION",
+          "Preview changed, expired or already used. Review the cart again.",
+        );
+      if (total > 2000 && !a.secondApproval) return requestApproval(true);
+      const orderId = randomUUID();
+      await q(
+        "insert into twiggy.orders(id,owner,status,total,summary)values($1,$2,'PLACED',$3,$4)",
+        [orderId, owner, total, snapshot],
+      );
+      await q(
+        "insert into twiggy.order_items(order_id,dish,quantity,price) select $1,id,quantity,price from jsonb_to_recordset($2::jsonb) as x(id text,quantity int,price int)",
+        [orderId, JSON.stringify(items)],
+      );
+      await q("delete from twiggy.cart_items where cart=$1", [cid]);
+      c.constraints_json = {};
+      await invalidate();
+      return { id: orderId, status: "PLACED", ...summary };
+    });
+  }
+  api.get("/api/cart", async (_, res) =>
+    res.json(await cart(res.locals.user.id, "view", null)),
+  );
+  for (const [path, op] of [
+    ["cart", "edit"],
+    ["orders/preview", "preview"],
+    ["orders/place", "place"],
+  ] as const)
+    api.post("/api/" + path, async (req, res) =>
+      res.json(await cart(res.locals.user.id, op, req.body)),
+    );
+  const orderSql =
+    "select id,summary,created_at,status,extract(epoch from clock_timestamp()-created_at)::float8 age from twiggy.orders where owner=$1 ";
+  const serialize = (o: any) => ({
+    ...o.summary,
+    id: o.id,
+    createdAt: o.created_at,
+    status: o.status === "CANCELLED" ? "CANCELLED" : stage(o.age),
+  });
+  api.get("/api/orders", async (_, res) =>
+    res.json(
+      (
+        await db.query(orderSql + "order by created_at desc limit 30", [
+          res.locals.user.id,
+        ])
+      ).map(serialize),
+    ),
+  );
+  api.get("/api/orders/:id", async (req, res) => {
+    const [o] = await db.query(orderSql + "and id=$2", [
+      res.locals.user.id,
+      z.uuid().parse(req.params.id),
+    ]);
+    if (!o) throw new RuleError("ORDER", "Order not found.", 404);
+    res.json(serialize(o));
+  });
+  api.post("/api/orders/:id/cancel", async (req, res) => {
+    const owner = res.locals.user.id,
+      oid = z.uuid().parse(req.params.id);
+    res.json(
+      await db.transaction(async (q) => {
+        const [o] = await q(orderSql + "and id=$2 for update", [owner, oid]);
+        if (!o) throw new RuleError("ORDER", "Order not found.", 404);
+        if (o.status !== "CANCELLED") {
+          const changed = await q(
+            "update twiggy.orders set status='CANCELLED' where owner=$1 and id=$2 and created_at>clock_timestamp()-interval '30 seconds' returning id",
+            [owner, oid],
+          );
+          if (!changed.length)
+            throw new RuleError(
+              "TOO_LATE",
+              "Preparation has started. Cancellation is closed.",
+            );
+        }
+        return { ...serialize(o), status: "CANCELLED" };
+      }),
+    );
+  });
+}

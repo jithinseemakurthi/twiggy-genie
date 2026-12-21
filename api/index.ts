@@ -1,6 +1,7 @@
 import pg from "pg";
 import express from "express";
 import { app } from "../server/app.js";
+import { pgTransaction } from "../server/transaction.js";
 function service() {
   if (!process.env.DATABASE_URL) {
     const preview = express();
@@ -18,6 +19,14 @@ function service() {
   });
   pool.on("error", (e) => console.error("Database connection lost", e.name));
   return app({
+    async transaction(work) {
+      const client = await pool.connect();
+      try {
+        return await pgTransaction(client, work);
+      } finally {
+        client.release();
+      }
+    },
     query: async (sql, args) => (await pool.query(sql, args)).rows,
     close: () => pool.end(),
   });

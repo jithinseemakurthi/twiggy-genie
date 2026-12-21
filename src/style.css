@@ -293,3 +293,58 @@ p[role="alert"] {
     font-size: 14px;
   }
 }
+.tools,
+.stepper {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  align-items: center;
+}
+.tools .ink {
+  margin-left: auto;
+  background: #352218;
+}
+.stepper button,
+.dish button {
+  padding: 7px 12px;
+  margin-top: 5px;
+}
+.stepper {
+  margin-top: 3px;
+  gap: 5px;
+}
+.receipt {
+  background: #fff5e7;
+  padding: 16px;
+  border-radius: 15px;
+  margin: 12px 0;
+}
+.filters {
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.filters input:first-child,
+.filters button {
+  grid-column: 1/-1;
+}
+.filters input,
+.filters select {
+  min-width: 0;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+@media (max-width: 520px) {
+  .tools button {
+    padding: 10px;
+    font-size: 13px;
+  }
+  .tools button svg {
+    display: none;
+  }
+  .tools {
+    gap: 5px;
+  }
+}

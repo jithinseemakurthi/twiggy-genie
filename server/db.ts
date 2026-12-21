@@ -1,6 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import pg from "pg";
 import { readFileSync } from "node:fs";
+import { pgTransaction, type Work } from "./transaction.js";
 export async function connect(memory = false, initialize = false) {
   const url = memory ? undefined : process.env.DATABASE_URL;
   const db = url
@@ -17,6 +18,20 @@ export async function connect(memory = false, initialize = false) {
   }
   return {
     query,
+    async transaction<T>(work: Work<T>): Promise<T> {
+      if (db instanceof pg.Client) {
+        const client = new pg.Client({ connectionString: url });
+        await client.connect();
+        try {
+          return await pgTransaction(client, work);
+        } finally {
+          await client.end();
+        }
+      }
+      return db.transaction((tx) =>
+        work(async (sql, args) => (await tx.query(sql, args)).rows),
+      );
+    },
     close: () => (db instanceof pg.Client ? db.end() : db.close()),
   };
 }

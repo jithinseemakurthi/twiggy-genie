@@ -4,6 +4,7 @@ import { once } from "node:events";
 import { connect } from "./db.ts";
 import { app } from "./app.ts";
 import { seed } from "./import.ts";
+import { checkoutCheck } from "./checkout-check.js";
 test("Day 1 integration", async (t) => {
   const db = await connect(true);
   t.after(() => db.close());
@@ -11,6 +12,9 @@ test("Day 1 integration", async (t) => {
   await seed(db);
   const server = app(db, true).listen(0, "127.0.0.1");
   await once(server, "listening");
+  await t.test("Day 2 checkout", () =>
+    checkoutCheck("http://127.0.0.1:" + (server.address() as any).port),
+  );
   t.after(() => {
     server.close();
   });

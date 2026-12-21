@@ -17,6 +17,7 @@ import {
   Flame,
 } from "lucide-react";
 import "./style.css";
+import { useCommerce } from "./Commerce";
 const cities = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
 const cuisines = [
   "South Indian",
@@ -142,6 +143,7 @@ function App() {
     }
   }
   const p = user?.profile || {};
+  const shop = useCommerce(api, user, panel, open, warn);
   return (
     <>
       <header>
@@ -232,6 +234,7 @@ function App() {
             </g>
           </svg>
         </section>
+        {shop.bar}
         <h2>
           Explore restaurants <span>{results.length}</span>
         </h2>
@@ -310,6 +313,10 @@ function App() {
             {
               {
                 profile: "Your preferences",
+                cart: "Your cart",
+                orders: "Your orders",
+                review: "Review order",
+                find: "Find dishes",
                 menu: selected?.name,
                 signup: "Create account",
                 login: "Welcome back",
@@ -317,160 +324,171 @@ function App() {
             }
           </h2>
           {error && <p role="alert">{error}</p>}
-          {panel === "menu" ? (
-            <>
-              <p>
-                {selected.cuisine} · {selected.is_open ? "Open" : "Closed"} ·{" "}
-                {selected.open_hours}
-              </p>
-              {menu.map((d) => (
-                <div className="dish" key={d.id}>
-                  <div>
-                    <strong>{d.name}</strong>
-                    <p>
-                      {d.veg_type} · {d.prep_minutes} min prep
-                      {d.allergens.length
-                        ? " · Contains " + d.allergens.join(", ")
-                        : ""}
-                    </p>
+          {shop.content ??
+            (panel === "menu" ? (
+              <>
+                <p>
+                  {selected.cuisine} · {selected.is_open ? "Open" : "Closed"} ·{" "}
+                  {selected.open_hours}
+                </p>
+                {menu.map((d) => (
+                  <div className="dish" key={d.id}>
+                    <div>
+                      <strong>{d.name}</strong>
+                      <p>
+                        {d.veg_type} · {d.prep_minutes} min prep
+                        {d.allergens.length
+                          ? " · Contains " + d.allergens.join(", ")
+                          : ""}
+                      </p>
+                    </div>
+                    <div>
+                      ₹{d.price}
+                      {!preview && (
+                        <button
+                          disabled={shop.busy || !selected.is_open}
+                          onClick={() => shop.add(d)}
+                        >
+                          {selected.is_open ? "Add" : "Closed"}
+                        </button>
+                      )}
+                    </div>
                   </div>
-                  ₹{d.price}
-                </div>
-              ))}
-            </>
-          ) : (
-            <form key={panel} onSubmit={submit}>
-              {panel === "profile" ? (
-                <>
-                  <p>{user.email}</p>
-                  <label>
-                    Home city
-                    <select name="city" defaultValue={p.city || city}>
-                      {cities.map((c) => (
-                        <option key={c}>{c}</option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Delivery address
-                    <input
-                      name="address"
-                      required
-                      maxLength={300}
-                      defaultValue={p.address}
-                    />
-                  </label>
-                  <details>
-                    <summary>Coordinates (optional)</summary>Without coordinates
-                    we use the city centre for estimates.
-                    {["lat", "lng"].map((k) => (
+                ))}
+              </>
+            ) : (
+              <form key={panel} onSubmit={submit}>
+                {panel === "profile" ? (
+                  <>
+                    <p>{user.email}</p>
+                    <label>
+                      Home city
+                      <select name="city" defaultValue={p.city || city}>
+                        {cities.map((c) => (
+                          <option key={c}>{c}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Delivery address
                       <input
-                        key={k}
-                        name={k}
-                        aria-label={k}
-                        placeholder={k}
-                        type="number"
-                        step="any"
-                        defaultValue={p.estimated ? "" : p[k]}
+                        name="address"
+                        required
+                        maxLength={300}
+                        defaultValue={p.address}
                       />
-                    ))}
-                  </details>
-                  <label>
-                    Diet
-                    <select name="diet" defaultValue={p.diet}>
-                      <option value="veg">Vegetarian</option>
-                      <option value="nonveg">Non-vegetarian</option>
-                      <option value="jain">Jain</option>
-                      <option value="eggetarian">Eggetarian</option>
-                    </select>
-                  </label>
-                  <label>
-                    Budget (₹)
-                    <input
-                      type="number"
-                      min="1"
-                      max="1000000"
-                      name="budget"
-                      required
-                      defaultValue={p.budget ?? 500}
-                    />
-                  </label>
-                  Allergies
-                  <div className="options">
-                    {Array.from(
-                      new Set<string>([
-                        "dairy",
-                        "egg",
-                        "gluten",
-                        "peanut",
-                        "shellfish",
-                        "soy",
-                        "tree_nut",
-                        ...(p.allergens || []),
-                      ]),
-                    ).map((a) => (
-                      <label key={a}>
+                    </label>
+                    <details>
+                      <summary>Coordinates (optional)</summary>Without
+                      coordinates we use the city centre for estimates.
+                      {["lat", "lng"].map((k) => (
                         <input
-                          type="checkbox"
-                          name="allergens"
-                          value={a}
-                          defaultChecked={p.allergens?.includes(a)}
+                          key={k}
+                          name={k}
+                          aria-label={k}
+                          placeholder={k}
+                          type="number"
+                          step="any"
+                          defaultValue={p.estimated ? "" : p[k]}
                         />
-                        {a.replace("_", " ")}
-                      </label>
-                    ))}
-                  </div>
-                </>
-              ) : (
-                <>
-                  <label>
-                    Email
-                    <input type="email" name="email" required />
-                  </label>
-                  <label>
-                    Password
-                    <input
-                      type="password"
-                      name="password"
-                      minLength={8}
-                      maxLength={128}
-                      required
-                      placeholder="At least 8 characters"
-                    />
-                  </label>
-                </>
-              )}
-              <button className="ink" disabled={busy}>
-                {panel === "profile"
-                  ? "Save preferences"
-                  : panel === "login"
-                    ? "Sign in"
-                    : "Create account"}
-              </button>
-              {panel === "profile" ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    api("logout", {})
-                      .then(() => {
-                        setUser(null);
-                        open("");
-                      })
-                      .catch((e) => warn(e.message))
-                  }
-                >
-                  Sign out
+                      ))}
+                    </details>
+                    <label>
+                      Diet
+                      <select name="diet" defaultValue={p.diet}>
+                        <option value="veg">Vegetarian</option>
+                        <option value="nonveg">Non-vegetarian</option>
+                        <option value="jain">Jain</option>
+                        <option value="eggetarian">Eggetarian</option>
+                      </select>
+                    </label>
+                    <label>
+                      Budget (₹)
+                      <input
+                        type="number"
+                        min="1"
+                        max="1000000"
+                        name="budget"
+                        required
+                        defaultValue={p.budget ?? 500}
+                      />
+                    </label>
+                    Allergies
+                    <div className="options">
+                      {Array.from(
+                        new Set<string>([
+                          "dairy",
+                          "egg",
+                          "gluten",
+                          "peanut",
+                          "shellfish",
+                          "soy",
+                          "tree_nut",
+                          ...(p.allergens || []),
+                        ]),
+                      ).map((a) => (
+                        <label key={a}>
+                          <input
+                            type="checkbox"
+                            name="allergens"
+                            value={a}
+                            defaultChecked={p.allergens?.includes(a)}
+                          />
+                          {a.replace("_", " ")}
+                        </label>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <label>
+                      Email
+                      <input type="email" name="email" required />
+                    </label>
+                    <label>
+                      Password
+                      <input
+                        type="password"
+                        name="password"
+                        minLength={8}
+                        maxLength={128}
+                        required
+                        placeholder="At least 8 characters"
+                      />
+                    </label>
+                  </>
+                )}
+                <button className="ink" disabled={busy}>
+                  {panel === "profile"
+                    ? "Save preferences"
+                    : panel === "login"
+                      ? "Sign in"
+                      : "Create account"}
                 </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => open(panel === "login" ? "signup" : "login")}
-                >
-                  {panel === "login" ? "Create account" : "Back to sign in"}
-                </button>
-              )}
-            </form>
-          )}
+                {panel === "profile" ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      api("logout", {})
+                        .then(() => {
+                          setUser(null);
+                          open("");
+                        })
+                        .catch((e) => warn(e.message))
+                    }
+                  >
+                    Sign out
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => open(panel === "login" ? "signup" : "login")}
+                  >
+                    {panel === "login" ? "Create account" : "Back to sign in"}
+                  </button>
+                )}
+              </form>
+            ))}
         </dialog>
       )}
     </>

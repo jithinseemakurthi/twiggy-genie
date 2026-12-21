@@ -12,6 +12,7 @@ import {
 } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import type { DB } from "./db.ts";
+import { commerce, RuleError } from "./commerce.js";
 const cities = {
   Bengaluru: [12.972, 77.595],
   Mumbai: [19.076, 72.878],
@@ -206,12 +207,19 @@ export function app(db: DB, local = false) {
     next();
   });
   api.get("/api/me", (_, res) => res.json(res.locals.user));
+  commerce(api, db);
   api.post("/api/profile", async (req, res) => {
     const p = profile.parse(req.body);
-    await q("update twiggy.users set profile=$1 where id=$2", [
-      JSON.stringify(p),
-      res.locals.user.id,
-    ]);
+    await db.transaction(async (tx) => {
+      await tx("update twiggy.users set profile=$1 where id=$2", [
+        JSON.stringify(p),
+        res.locals.user.id,
+      ]);
+      await tx(
+        "delete from twiggy.confirmations where cart in (select id from twiggy.carts where owner=$1)",
+        [res.locals.user.id],
+      );
+    });
     res.json(p);
   });
   api.post("/api/logout", async (_, res) => {
@@ -220,6 +228,8 @@ export function app(db: DB, local = false) {
   });
   api.use(express.static("dist"));
   api.use(((e: any, _req, res, _next) => {
+    if (e instanceof RuleError)
+      return res.status(e.status).json({ error: e.message, code: e.code });
     if (e instanceof z.ZodError || e.status === 400)
       return res
         .status(400)

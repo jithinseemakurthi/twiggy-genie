@@ -21,3 +21,12 @@ create table if not exists twiggy.carts(id uuid primary key,owner uuid not null 
 create table if not exists twiggy.cart_items(cart uuid references twiggy.carts,dish text references twiggy.dishes,quantity int check(quantity>0),primary key(cart,dish));
 create table if not exists twiggy.orders(id uuid primary key,owner uuid not null references twiggy.users,status text not null,total integer not null,created_at timestamptz default now());
 create table if not exists twiggy.order_items(order_id uuid references twiggy.orders,dish text references twiggy.dishes,quantity int check(quantity>0),price int not null,primary key(order_id,dish));
+create unique index if not exists one_cart on twiggy.carts(owner);
+alter table twiggy.carts add column if not exists constraints_json jsonb not null default '{}';
+alter table twiggy.orders add column if not exists summary jsonb not null default '{}';
+create index if not exists order_history on twiggy.orders(owner,created_at desc);
+create table if not exists twiggy.confirmations(
+ cart uuid primary key references twiggy.carts on delete cascade,
+ digest text not null, version int not null, snapshot jsonb not null,
+ expires timestamptz not null, second_step boolean not null default false
+);
