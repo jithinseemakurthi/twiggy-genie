@@ -108,6 +108,12 @@ export function commerceService(db: DB) {
         [owner],
       );
       const cid = c.id;
+      // Direct cart edits can end a request outside chat. In-flight turns manage their own state.
+      const finishRequest = () =>
+        q(
+          "update twiggy.dialogues set state=(state #- '{limits,budget}')-'pending' where session_id in (select digest from twiggy.sessions where owner=$1) and (busy_until is null or busy_until<now())",
+          [owner],
+        );
       const invalidate = async () => {
         await q("delete from twiggy.confirmations where cart=$1", [cid]);
         await q(
@@ -180,8 +186,10 @@ export function commerceService(db: DB) {
               c.constraints_json,
               e.constraints ?? {},
             );
-          } else if (e.action === "set") counts.set(e.dish, e.quantity);
-          else {
+          } else if (e.action === "set") {
+            removing = e.quantity < old;
+            counts.set(e.dish, e.quantity);
+          } else {
             counts.delete(e.dish);
             if (e.action === "swap") {
               if (counts.size === 0 && e.constraints?.maxSpice != null)
@@ -266,6 +274,7 @@ export function commerceService(db: DB) {
             [cid, JSON.stringify(items)],
           );
         await invalidate();
+        if (!items.length) await finishRequest();
       }
       const summary = {
         ...(room ? { groupVersion: room.version, groupId: room.id } : {}),
@@ -327,6 +336,7 @@ export function commerceService(db: DB) {
         await q("delete from twiggy.cart_items where cart=$1", [cid]);
         c.constraints_json = {};
         await invalidate();
+        await finishRequest();
       }
       return { id: orderId, status: "PLACED", ...summary };
     });

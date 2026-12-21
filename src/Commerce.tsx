@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { ShoppingBag, History, SlidersHorizontal, Trash2 } from "lucide-react";
+import { DishArt } from "./FoodPhoto";
 type Call = (path: string, body?: any) => Promise<any>;
 export function useCommerce(
   api: Call,
@@ -9,12 +10,33 @@ export function useCommerce(
   warn: (s: string) => void,
 ) {
   const [cart, setCart] = useState<any>(null),
+    [finished, finish] = useState(0),
     [orders, setOrders] = useState<any[]>([]),
     [busy, setBusy] = useState(false),
     [matches, setMatches] = useState<any[]>([]),
     [limits, setLimits] = useState<any>({}),
     [swap, setSwap] = useState("");
   const profile = user?.profile;
+  useEffect(() => {
+    if (panel !== "review" || !cart?.expires) return;
+    const timer = setTimeout(
+      () => {
+        open("cart");
+        warn("Review expired. Please check the total again.");
+      },
+      Math.max(0, Date.parse(cart.expires) - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [panel, cart]);
+  useEffect(() => {
+    if (panel === "cart" && !cart) finish((n) => n + 1);
+  }, [panel]);
+  useEffect(() => {
+    if (panel === "review" && !cart?.confirmationId) {
+      open("cart");
+      warn("Your previous review is no longer current. Review the cart again.");
+    }
+  }, [panel, cart]);
   useEffect(() => {
     let live = true;
     setCart(null);
@@ -64,11 +86,12 @@ export function useCommerce(
       setBusy(false);
     }
   }
-  function edit(body: any) {
+  function edit(body: any, showCart = true) {
     return run(async () => {
       const next = await api("cart", body);
       setCart(next);
-      open("cart");
+      if (!next.items.length) finish((n) => n + 1);
+      if (showCart) open("cart");
     });
   }
   function add(d: any, constraints = {}) {
@@ -94,6 +117,7 @@ export function useCommerce(
         return;
       }
       setCart(null);
+      finish((n) => n + 1);
       setOrders([r]);
       open("orders");
     });
@@ -140,12 +164,15 @@ export function useCommerce(
     </div>
   );
   let content: React.ReactNode = null;
+  if ((panel === "cart" || panel === "review") && !cart)
+    content = <p role="status">Loading cart…</p>;
   if (panel === "find")
     content = (
       <>
         <p>
-          {profile?.city} · {profile?.diet} · Up to ₹{profile?.budget} · Profile
-          restrictions applied
+          {profile?.city} ·{" "}
+          {profile?.diet === "nonveg" ? "Non-veg" : profile?.diet} · Up to ₹
+          {profile?.budget}
         </p>
         {!swap && (
           <form
@@ -167,14 +194,14 @@ export function useCommerce(
               type="number"
               name="budget"
               min={1}
-              placeholder="Max ₹"
+              placeholder="Budget (₹)"
               aria-label="Maximum budget"
             />
             <input
               type="number"
               name="maxEta"
               min={1}
-              placeholder="Max min"
+              placeholder="Time (min)"
               aria-label="Maximum ETA"
             />
             <select name="minRating" aria-label="Restaurant rating">
@@ -198,8 +225,10 @@ export function useCommerce(
             ? "ETA from city centre"
             : "ETA from delivery coordinates"}
         </p>
+        {!matches.length && <p>Try another dish or adjust your filters.</p>}
         {matches.map((d) => (
           <div className="dish" key={d.id}>
+            <DishArt name={d.name} />
             <div>
               <strong>{d.name}</strong>
               <p>
@@ -230,9 +259,16 @@ export function useCommerce(
     content = (
       <>
         <p>Simulated delivery · Updates every 5 seconds</p>
-        {!orders.length && <p>No orders yet.</p>}
+        {!orders.length && (
+          <div className="receipt">
+            <History size={30} />
+            <h3>No orders yet</h3>
+            <p>After checkout, you can track your delivery here.</p>
+          </div>
+        )}
         {orders.map((o) => (
           <section className="receipt" key={o.id}>
+            {o.items[0] && <DishArt name={o.items[0].name} />}
             <b>{o.status.replaceAll("_", " ")}</b>
             <p>
               {new Date(o.createdAt).toLocaleString()} · #{o.id.slice(0, 8)}
@@ -265,7 +301,20 @@ export function useCommerce(
   if ((panel === "cart" || panel === "review") && cart)
     content =
       count === 0 ? (
-        <p>Your cart is empty. Choose a dish to get started.</p>
+        <div className="emptyModal">
+          <ShoppingBag size={38} />
+          <h3>Your cart is empty</h3>
+          <p>Browse nearby menus and choose a dish.</p>
+          <a
+            href="#explore"
+            onClick={(event) => {
+              event.currentTarget.closest("dialog")?.close();
+              open("");
+            }}
+          >
+            Explore restaurants
+          </a>
+        </div>
       ) : (
         <>
           <strong>{cart.items[0]?.restaurant}</strong>
@@ -274,7 +323,8 @@ export function useCommerce(
             {cart.estimated ? " (city-centre estimate)" : ""}
           </p>
           {cart.items.map((d: any) => (
-            <div className="dish" key={d.id}>
+            <div className="dish billItem" key={d.id}>
+              <DishArt name={d.name} />
               <div>
                 <strong>
                   {d.quantity} × {d.name}
@@ -326,7 +376,16 @@ export function useCommerce(
           ))}
           <div className="receipt">
             <strong>Total ₹{cart.total}</strong>
-            <p>Budget ₹{cart.budget} · No payment will be taken.</p>
+            <p>
+              Cart limit ₹{cart.budget}
+              {profile?.budget !== cart.budget
+                ? " · Saved budget ₹" + profile.budget
+                : ""}{" "}
+              · No payment will be taken.
+            </p>
+            {panel === "cart" && (
+              <button onClick={() => open("budget")}>Change budget</button>
+            )}
             {cart.blocked && <p role="alert">{cart.blocked}</p>}
             {panel === "review" && cart.requiresSecondApproval && (
               <p>
@@ -371,5 +430,5 @@ export function useCommerce(
           </div>
         </>
       );
-  return { bar, content, busy, add,cart,setCart };
+  return { bar, content, busy, add, cart, setCart, edit, review, finished };
 }

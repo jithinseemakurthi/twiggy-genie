@@ -180,6 +180,93 @@ test("Isolation, race and agent regressions", async (t) => {
     return { call, say, add, place };
   }
   await t.test(
+    "diet-only commands bypass tools and cannot confirm an earlier order",
+    async () => {
+      const a = await actor({ diet: "nonveg", budget: 500, allergens: [] });
+      const before = await a.call("cart");
+      for (const message of [
+        "Vegetarian",
+        "Jain only",
+        "Change my saved diet to vegan.",
+      ]) {
+        assert.equal((await a.say(message)).kind, "clarify");
+        assert.deepEqual(await a.call("cart"), before);
+        assert.equal((await a.call("me")).profile.diet, "nonveg");
+      }
+      for (const [message, diet] of [
+        ["Switch my saved diet to vegetarian.", "veg"],
+        ["Please change my diet to Jain", "jain"],
+        ["Set my saved diet to non-veg", "nonveg"],
+      ]) {
+        const reply = await a.say(message);
+        assert.equal(reply.kind, "preference");
+        assert.equal(reply.calls, 0);
+        assert.equal((await a.call("me")).profile.diet, diet);
+        assert.deepEqual(await a.call("cart"), before);
+      }
+      assert.equal(
+        (await a.say("Get lemon rice from Chaat Hub 1")).kind,
+        "preview",
+      );
+      const filled = await a.call("cart");
+      await a.say("Switch my saved diet to vegetarian.");
+      assert.equal((await a.call("chat")).pending, false);
+      await a.say("Yes");
+      assert.deepEqual((await a.call("cart")).items, filled.items);
+      assert.equal((await a.call("orders")).length, 0);
+    },
+  );
+  await t.test(
+    "Butter Chicken under 300 keeps a strict whole-cart cap until explicit budget change",
+    async () => {
+      const a = await actor({ diet: "nonveg", budget: 500, allergens: [] });
+      const choice = await a.say("Suggest non-veg Butter Chicken under ₹300");
+      assert.equal(choice.requestBudget, 299);
+      assert.match(choice.offer.name, /Butter Chicken/);
+      assert.equal((await a.call("chat")).requestBudget, 299);
+      const preview = await a.say("Add it");
+      assert.equal(preview.kind, "preview");
+      const c = await a.call("cart");
+      assert.equal(c.budget, 299);
+      assert.equal((await a.call("me")).profile.budget, 500);
+      const second = await a.say("add one more");
+      assert.match(second.message, /299/);
+      assert.deepEqual((await a.call("cart")).items, c.items);
+      await a.call("budget", { budget: 650 });
+      assert.equal((await a.call("chat")).requestBudget, undefined);
+      assert.equal((await a.call("cart")).budget, 650);
+      await a.add(c.items[0].id);
+      assert.equal((await a.call("cart")).total, c.total * 2);
+      assert.equal((await a.call("orders")).length, 0);
+    },
+  );
+  await t.test(
+    "budget edits preserve other preferences, isolate users and revoke old previews",
+    async () => {
+      const a = await actor(),
+        b = await actor();
+      await a.add();
+      const preview = await a.call("orders/preview", {});
+      for (const budget of [0, -1, 1.5, 1000001, "200"])
+        await a.call("budget", { budget }, 400);
+      await a.call("budget", { budget: 1 });
+      const next = await a.call("cart");
+      assert.equal(next.budget, 1);
+      assert(next.blocked);
+      assert.deepEqual(next.items, preview.items);
+      await a.call("orders/preview", {}, 409);
+      await a.call("budget", { budget: 800 });
+      await a.place(preview, 409);
+      assert.equal((await a.call("cart")).blocked, null);
+      assert.deepEqual(
+        (await a.call("me")).profile.allergens,
+        profile.allergens,
+      );
+      assert.equal((await b.call("me")).profile.budget, profile.budget);
+      assert.equal((await a.call("orders")).length, 0);
+    },
+  );
+  await t.test(
     "spoken consent changes diet only and a stale swap cannot overwrite a cart",
     async () => {
       const a = await actor({ allergens: [], budget: 500 });

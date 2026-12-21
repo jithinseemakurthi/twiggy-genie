@@ -121,10 +121,6 @@ h2 {
   letter-spacing: -1px;
   margin: 37px 0 18px;
 }
-span {
-  color: #a48f81;
-  font-size: 18px;
-}
 nav {
   display: flex;
   gap: 8px;
@@ -251,7 +247,6 @@ p[role="alert"] {
     font-size: 13px;
     padding: 9px 6px;
   }
-  header button svg,
   .location svg {
     display: none;
   }

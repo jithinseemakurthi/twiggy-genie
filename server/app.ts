@@ -24,12 +24,13 @@ const cities = {
   Chennai: [13.083, 80.271],
   Pune: [18.52, 73.857],
 };
+const amount = z.number().int().positive().max(1000000);
 const profile = z
   .object({
     city: z.enum(Object.keys(cities)),
     diet: z.enum(["veg", "jain", "eggetarian", "nonveg"]),
     allergens: z.array(z.string().trim().min(1).max(50)).max(30),
-    budget: z.number().int().positive().max(1000000),
+    budget: amount,
     address: z.string().trim().max(300).default(""),
     lat: z.number().min(-90).max(90).optional(),
     lng: z.number().min(-180).max(180).optional(),
@@ -280,6 +281,45 @@ export function app(db: DB, local = false) {
   commerce(api, db);
   genie(api, db);
   groups(api, db);
+  // Only a deliberate budget edit may replace a narrower cap from chat.
+  api.post("/api/budget", async (req, res) => {
+    const { budget } = z.strictObject({ budget: amount }).parse(req.body);
+    const owner = res.locals.user.id;
+    await db.transaction(async (tx) => {
+      const [user] = await tx(
+        "select profile from twiggy.users where id=$1 for update",
+        [owner],
+      );
+      if (!user.profile?.city)
+        throw new RuleError("PROFILE", "Complete your delivery profile first.");
+      const dialogues = await tx(
+        "select busy_until>now() as busy from twiggy.dialogues where session_id in (select digest from twiggy.sessions where owner=$1) for update",
+        [owner],
+      );
+      if (dialogues.some((row) => row.busy))
+        throw new RuleError(
+          "BUSY",
+          "Wait for Genie to finish before changing the budget.",
+        );
+      await tx(
+        "update twiggy.users set profile=jsonb_set(profile,'{budget}',to_jsonb($2::int)) where id=$1",
+        [owner, budget],
+      );
+      await tx(
+        "update twiggy.carts set constraints_json=constraints_json-'budget',version=version+1 where owner=$1",
+        [owner],
+      );
+      await tx(
+        "delete from twiggy.confirmations where cart in (select id from twiggy.carts where owner=$1)",
+        [owner],
+      );
+      await tx(
+        "update twiggy.dialogues set revision=revision+1,state=(state #- '{limits,budget}')-'pending'-'choice'-'retryDiet' where session_id in (select digest from twiggy.sessions where owner=$1)",
+        [owner],
+      );
+    });
+    res.json({ budget });
+  });
   api.post("/api/profile", async (req, res) => {
     const p = profile.parse(req.body);
     await db.transaction(async (tx) => {
@@ -289,6 +329,10 @@ export function app(db: DB, local = false) {
       ]);
       await tx(
         "delete from twiggy.confirmations where cart in (select id from twiggy.carts where owner=$1)",
+        [res.locals.user.id],
+      );
+      await tx(
+        "update twiggy.dialogues set state=state-'pending'-'retryDiet'-'choice' where session_id in (select digest from twiggy.sessions where owner=$1) and (busy_until is null or busy_until<now())",
         [res.locals.user.id],
       );
     });

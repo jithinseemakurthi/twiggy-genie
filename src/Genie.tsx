@@ -1,6 +1,10 @@
 import React, { useState, useEffect, useRef } from "react";
 import {
   MessageSquarePlus,
+  Sparkles,
+  ArrowRight,
+  SlidersHorizontal,
+  Trash2,
   ArrowUp,
   Mic,
   Volume2,
@@ -30,7 +34,7 @@ export function Genie({
   refresh: () => Promise<any>;
   user: any;
   shop: any;
-  open: (s: string) => void;
+  open: (s: string, limit?: number) => void;
 }) {
   const [dialog, setDialog] = useState<any>({ history: [], revision: 0 }),
     [text, type] = useState(""),
@@ -55,13 +59,32 @@ export function Genie({
     setDialog((old: any) => {
       if (
         old.revision === chat.revision &&
+        !!old.pending === chat.pending &&
+        !!old.choice === chat.choice &&
+        old.requestBudget === chat.requestBudget &&
         old.history.length === chat.history.length &&
         old.history.at(-1)?.reply === chat.history.at(-1)?.reply
       )
         return old;
       return chat;
     });
-    shop.setCart(basket);
+    shop.setCart((previous: any) => {
+      // A read-only refresh has no confirmation ID. Keep a live review
+      // only while its server-priced cart is unchanged.
+      if (
+        previous?.confirmationId &&
+        !basket.blocked &&
+        previous.version === basket.version &&
+        previous.total === basket.total &&
+        previous.budget === basket.budget &&
+        previous.address === basket.address &&
+        previous.city === basket.city &&
+        previous.eta === basket.eta &&
+        Date.parse(previous.expires) > Date.now()
+      )
+        return previous;
+      return basket;
+    });
     setReady(true);
   }
   useEffect(() => {
@@ -80,6 +103,15 @@ export function Genie({
     document.addEventListener("visibilitychange", resume);
     return () => document.removeEventListener("visibilitychange", resume);
   }, [busy, user.id]);
+  useEffect(() => {
+    if (!dialog.pending || !dialog.expires) return;
+    const timer = setTimeout(
+      () =>
+        setDialog((old: any) => ({ ...old, pending: false, second: false })),
+      Math.max(0, Date.parse(dialog.expires) - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [dialog.pending, dialog.expires]);
   React.useLayoutEffect(() => {
     if (!busy) return;
     // Bring the conversation back into view once per send. Leave people
@@ -209,11 +241,13 @@ export function Genie({
               revision: data.revision,
               order: data.order || dialog.order,
               pending: data.kind === "preview",
+              expires: data.expires,
               version: data.version,
               second: data.second,
               choice: data.choice,
               replace: data.replace,
               retryDiet: data.retryDiet,
+              requestBudget: data.requestBudget,
               history: [
                 ...history.slice(0, -1),
                 {
@@ -246,7 +280,11 @@ export function Genie({
     }
   }
   const count = cart?.items.length || 0;
-  const budget = cart?.budget ?? profile.budget;
+  const cartLimit = cart?.budget ?? profile.budget;
+  const requestLimit = Math.min(dialog.requestBudget ?? Infinity, cartLimit);
+  const pendingLimit = requestLimit < cartLimit;
+  const budget = !count ? requestLimit : cartLimit;
+  const limitLabel = !count && pendingLimit ? "Request" : "Cart";
   const single = count === 1 ? cart.items[0] : null;
   const latest = dialog.history.at(-1);
   const retrySnack =
@@ -272,7 +310,9 @@ export function Genie({
             alt=""
           />
           <div>
-            <strong>Genie</strong>
+            <strong>
+              Genie <i className="online" />
+            </strong>
             <p>
               {profile.city} ·{" "}
               {profile.diet === "nonveg"
@@ -280,7 +320,15 @@ export function Genie({
                 : profile.diet === "veg"
                   ? "Veg"
                   : profile.diet}{" "}
-              · ₹{profile.budget} budget
+              ·{" "}
+              <button
+                className="budgetShortcut"
+                onClick={() => open("budget", budget)}
+                disabled={busy}
+              >
+                {limitLabel} limit ₹{budget}
+                {budget !== profile.budget ? " · Saved ₹" + profile.budget : ""}
+              </button>
             </p>
           </div>
           <button
@@ -325,12 +373,18 @@ export function Genie({
           {!dialog.history.length && (
             <div className="welcome">
               <div className="chatCover">
-                <small>GENIE PICKS · {profile.city.toUpperCase()}</small>
-                <h1>What are you craving?</h1>
-                <p>
-                  Share a dish, a price or a delivery time. English and Hinglish
-                  both work.
-                </p>
+                <small>
+                  <Sparkles size={16} /> {profile.city} ·{" "}
+                  {profile.diet === "nonveg"
+                    ? "Non-veg"
+                    : profile.diet === "veg"
+                      ? "Vegetarian"
+                      : profile.diet}
+                </small>
+                <h1>
+                  What are you <em>craving?</em>
+                </h1>
+                <p>Pick a starting point or ask in English or Hinglish.</p>
               </div>
               <div className="suggestions">
                 {[
@@ -349,8 +403,8 @@ export function Genie({
                         index={[1, 0, 5, 2][i]}
                         variant={i === 3 ? 1 : 0}
                       />
-                      {s}
-                      <ChevronRight size={14} />
+                      <span>{s}</span>
+                      <ChevronRight size={17} />
                     </button>
                   );
                 })}
@@ -361,11 +415,19 @@ export function Genie({
             <div key={i}>
               <div className="mine">{t.message}</div>
               {t.reply && (
+                <div className="author">
+                  <Sparkles size={13} /> Genie
+                </div>
+              )}
+              {t.reply && (
                 <div className={t.offer ? "bot mealOffer" : "bot"}>
                   {t.offer ? (
                     <MealOffer
                       d={t.offer}
-                      current={i === dialog.history.length - 1}
+                      current={
+                        i === dialog.history.length - 1 &&
+                        (!t.offer.preview || pending)
+                      }
                     />
                   ) : dialog.recovered && i === dialog.history.length - 1 ? (
                     "That earlier suggestion didn't match your non-veg request. Switch your saved diet to non-veg? Your cart will stay unchanged."
@@ -408,7 +470,22 @@ export function Genie({
               delivery
             </div>
           )}
-          {error && <p role="alert">{error}</p>}
+          {error && (
+            <p role="alert">
+              {error}
+              {!ready && (
+                <button
+                  onClick={() =>
+                    sync()
+                      .then(() => warn(""))
+                      .catch((e) => warn(e.message))
+                  }
+                >
+                  Reconnect chat
+                </button>
+              )}
+            </p>
+          )}
         </div>
         <div
           className={
@@ -524,6 +601,16 @@ export function Genie({
               )}
             </div>
           )}
+        {!dialog.history.length && !count && (
+          <div className="shortcuts">
+            <button onClick={() => (location.hash = "explore")}>
+              <ShoppingBag size={15} /> Browse menus
+            </button>
+            <button onClick={() => open("profile")}>
+              <SlidersHorizontal size={15} /> Set preferences
+            </button>
+          </div>
+        )}
         <form
           className="compose"
           onSubmit={(e) => {
@@ -549,7 +636,7 @@ export function Genie({
                 ? "Listening…"
                 : dialog.retryDiet
                   ? "Type yes or no…"
-                  : "Ask Genie for food…"
+                  : "What would you like to eat?"
             }
             onChange={(e) => type(e.target.value)}
           />
@@ -566,23 +653,39 @@ export function Genie({
         <div className="genieHeading">
           <ShoppingBag size={22} />
           <strong>Your cart</strong>
+          <span className="bagCount">
+            {cart?.items.reduce((n: number, d: any) => n + d.quantity, 0) ?? 0}
+          </span>
           <button onClick={() => open("cart")} disabled={busy}>
             Edit
           </button>
         </div>
         {!count ? (
           <div className="emptyBag">
-            <ShoppingBag size={36} />
+            <svg className="parcel" viewBox="0 0 172 112" aria-hidden="true">
+              <ellipse cx="85" cy="99" rx="60" ry="6" fill="#183f3420" />
+              <circle cx="86" cy="54" r="51" fill="#fce7ae" />
+              <g
+                stroke="#16483b"
+                strokeWidth="3"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              >
+                <path d="M74 47V29a14 14 0 0 1 28 0v18" fill="none" />
+                <path fill="#e3a040" d="M53 36l67 -4 8 61-19 6-64 -5z" />
+                <path fill="#ffca63" d="M53 36l54 4 2 59-64 -5z" />
+                <path d="M66 47V32a14 14 0 0 1 28 0v16" fill="none" />
+                <path d="M66 63v4m20-4v4m-16 8q6 7 12 0" fill="none" />
+                <path
+                  d="M26 27q1 10 10 11-9 2-10 11-2-9-10-11 9-1 10-11zm115 27q1 7 8 8-7 1-8 9-1-8-8-9 7-1 8-8z"
+                  fill="#ffca63"
+                />
+              </g>
+            </svg>
             <strong>Your cart is empty</strong>
             <p>Ask Genie for a dish or browse nearby menus.</p>
-            <a
-              href="#explore"
-              onClick={(e) => {
-                e.preventDefault();
-                document.getElementById("explore")?.scrollIntoView();
-              }}
-            >
-              Browse restaurants ↓
+            <a href="#explore">
+              Browse restaurants <ArrowRight size={15} />
             </a>
           </div>
         ) : (
@@ -595,12 +698,53 @@ export function Genie({
               <div className="line cartDish" key={d.id}>
                 <DishArt name={d.name} />
                 <div>
-                  {d.quantity} × {d.name}
+                  <strong>{d.name}</strong>
+                  <div className="adjust">
+                    {[-1, 1].map((delta) => (
+                      <React.Fragment key={delta}>
+                        {delta === 1 && <span>{d.quantity}</span>}
+                        <button
+                          aria-label={
+                            (delta === 1
+                              ? "Add one "
+                              : d.quantity > 1
+                                ? "Take one off "
+                                : "Remove ") + d.name
+                          }
+                          disabled={
+                            busy ||
+                            shop.busy ||
+                            (delta === 1 && d.quantity >= 99)
+                          }
+                          onClick={() =>
+                            shop.edit(
+                              d.quantity + delta === 0
+                                ? { action: "remove", dish: d.id }
+                                : {
+                                    action: "set",
+                                    dish: d.id,
+                                    quantity: d.quantity + delta,
+                                  },
+                              false,
+                            )
+                          }
+                        >
+                          {delta === 1 ? (
+                            <Plus size={15} />
+                          ) : d.quantity > 1 ? (
+                            <Minus size={15} />
+                          ) : (
+                            <Trash2 size={14} />
+                          )}
+                        </button>
+                      </React.Fragment>
+                    ))}
+                  </div>
                 </div>
                 <strong>₹{d.price * d.quantity}</strong>
               </div>
             ))}
-            <div className="line">
+            <div className="line grand">
               <strong>Total</strong>
               <strong>₹{cart.total}</strong>
             </div>
@@ -609,10 +753,17 @@ export function Genie({
         )}
         <div className="budgetBox">
           <div>
-            <Wallet size={16} /> Budget{" "}
+            <Wallet size={16} /> {limitLabel} limit{" "}
             <strong>
               ₹{cart?.total ?? 0} / ₹{budget}
             </strong>
+            <button
+              className="editBudget"
+              onClick={() => open("budget", budget)}
+              disabled={busy || shop.busy}
+            >
+              Edit budget
+            </button>
           </div>
           <progress
             aria-label="Budget used"
@@ -624,9 +775,29 @@ export function Genie({
               ? "Over budget by ₹" + (cart.total - budget)
               : "₹" + (budget - (cart?.total ?? 0)) + " remaining"}
           </p>
+          {budget !== profile.budget && (
+            <p className="limitHint">
+              Saved budget ₹{profile.budget} ·{" "}
+              {count
+                ? "The limit applies to the whole cart."
+                : "This limit applies when added."}
+            </p>
+          )}
+          {count > 0 && pendingLimit && (
+            <p className="limitHint">New request limit ₹{requestLimit}</p>
+          )}
         </div>
+        {count > 0 && (
+          <button
+            className="ink checkout"
+            onClick={shop.review}
+            disabled={busy || shop.busy || !!cart.blocked}
+          >
+            Review order · ₹{cart.total} <ArrowRight size={17} />
+          </button>
+        )}
         <div className="preferences">
-          <small>ORDER PREFERENCES</small>
+          <small>Food preferences</small>
           <p>
             {profile.diet === "nonveg"
               ? "Non-veg"
@@ -638,9 +809,15 @@ export function Genie({
               ? "Avoid " + profile.allergens.join(", ")
               : "No allergies saved"}
           </p>
-          <button onClick={() => open("profile")}>Edit preferences</button>
+          <button aria-label="Edit preferences" onClick={() => open("profile")}>
+            <SlidersHorizontal size={17} />
+          </button>
         </div>
-        <button onClick={() => open("group")}>
+        <button
+          className="groupLink"
+          title="Invite others to share an order"
+          onClick={() => open("group")}
+        >
           <UsersRound size={17} />
           Group order
         </button>
@@ -899,6 +1076,7 @@ export function Group({ api, rows }: { api: Api; rows: any[] }) {
                   </p>
                   {data.menu.map((d: any) => (
                     <div className="dish" key={d.id}>
+                      <DishArt name={d.name} />
                       <div>
                         {d.name}
                         <p>

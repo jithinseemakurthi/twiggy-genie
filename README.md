@@ -29,6 +29,7 @@ Use a session cookie or the evaluator bearer token. Send JSON for POST requests.
 | Method and path | Request or result |
 |---|---|
 | POST /api/search | Optional q, restaurant, cuisine, minRating, minPrice, maxPrice, quantity, diet, allergens, budget, minSpice, maxSpice, maxEta. Returns matching dishes with restaurant, distance and ETA. |
+| POST /api/budget | Explicitly set the saved and active cart budget in whole rupees (1–1,000,000). Replaces the earlier price cap, retains items and non-price restrictions, and invalidates previews. |
 | GET /api/cart | Current items, quantities, total, budget, ETA and any checkout block |
 | POST /api/cart | {"action":"add","dish":"D0001","quantity":1,"constraints":{"budget":450,"maxEta":60}} |
 | POST /api/cart | Use set with dish and quantity, remove with dish, swap with dish and replacement, or clear. Swap preserves quantity unless specified. |
@@ -38,7 +39,7 @@ Use a session cookie or the evaluator bearer token. Send JSON for POST requests.
 | GET /api/orders/:id | Current status and receipt |
 | POST /api/orders/:id/cancel | Send {} before preparation begins. Repeated cancellation is safe. |
 
-For a stricter request attach constraints to add. Supported fields are diet, allergens, budget, maxEta, minSpice and maxSpice. They persist until the cart empties. A profile budget increase requires editing the profile. Unknown allergy labels block ordering. Allergy checks use the supplied dataset and cannot establish cross-contamination safety.
+For a stricter request attach constraints to add. Supported fields are diet, allergens, budget, maxEta, minSpice and maxSpice. “Under ₹300” sets a ₹299 ceiling on the whole cart when the dish is added. The saved budget stays separate. Clearing the cart restores the saved limit. **Edit budget** replaces the price limit for this cart and future orders, and requires a fresh review. Unknown allergy labels block ordering. Allergy checks use the supplied dataset and cannot establish cross-contamination safety.
 
 Run npm test for the focused checkout check and account tests. The checkout check uses simulated orders and an isolated evaluation account. Apply server/schema.sql and server/runtime.sql as owner before upgrading an existing hosted installation.
 

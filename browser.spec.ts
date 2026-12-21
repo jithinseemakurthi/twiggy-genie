@@ -10,13 +10,21 @@ test("local mobile signup, browse and logout", async ({ page }) => {
     375,
   );
   await page.locator(".card").first().click();
-  await expect(page.locator(".dish")).toHaveCount(25);
+  await expect(page.locator(".menuItem").first()).toBeVisible();
+  const sizes = await page
+    .locator(".menuItem")
+    .evaluateAll((items) =>
+      items.reduce((n, i) => n + (i.querySelectorAll("option").length || 1), 0),
+    );
+  expect(sizes).toBe(25);
   await button("Close").click();
-  await button("Sign in").click();
+  await page.locator("header .account").click();
   await button("Create account").click();
-  await page.getByLabel("Email").fill("test-" + Date.now() + "@example.org");
-  await page.getByLabel("Password").fill(crypto.randomUUID());
-  await button("Create account").click();
+  const email = "test-" + Date.now() + "@example.org",
+    password = crypto.randomUUID();
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.locator("dialog .ink").click();
   await page.getByLabel("Home city").selectOption("Pune");
   await page.getByLabel("Delivery address").fill("Test address");
   await page.getByLabel("peanut").check();
@@ -25,6 +33,17 @@ test("local mobile signup, browse and logout", async ({ page }) => {
     "Pune",
   );
   await page.reload();
+  await button("Profile").click();
+  await expect(page.getByLabel("peanut")).toBeChecked();
+  await button("Sign out").click();
+  await expect(button("Sign in")).toBeVisible();
+  await button("Sign in").click();
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.locator("dialog .ink").click();
+  await expect(page.locator(".conversation .genieHeading")).toContainText(
+    "Pune",
+  );
   await button("Profile").click();
   await expect(page.getByLabel("peanut")).toBeChecked();
   await button("Sign out").click();

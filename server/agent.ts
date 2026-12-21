@@ -13,6 +13,7 @@ import { rateLimit } from "express-rate-limit";
 type State = {
   pending?: {
     confirmation_id: string;
+    expires?: string;
     secondApproval: boolean;
     version?: number;
   };
@@ -67,6 +68,51 @@ async function handleMessage(
 ) {
   const recovered = recoverDiet(s, user.profile);
   const answer = interpret(message).text;
+  // Profile commands must never enter meal selection or checkout.
+  const shortDiet = answer.match(
+    /^(?:only |pure )?(veg(?:etarian)?|jain|eggetarian)(?: only| please)?[.!? ]*$/,
+  )?.[1];
+  if (shortDiet) {
+    delete s.pending;
+    delete s.retryDiet;
+    s.choice = null;
+    return {
+      kind: "clarify",
+      calls: 0,
+      model: false,
+      message:
+        "To save this preference, say “Set my diet to " +
+        shortDiet +
+        "”. For a meal, ask “Suggest a " +
+        shortDiet +
+        " dish”. Your cart is unchanged.",
+    };
+  }
+  const preference = answer.match(
+    /^(?:(?:please|can you|could you)\s+)*(?:switch|set|change|update|make)\s+(?:(?:my|the)\s+)?(?:(?:saved|profile|default)\s+)?(?:diet(?:ary)?(?: preference)?\s+)?(?:to\s+|as\s+)?(non ?veg(?:etarian)?|veg(?:etarian)?|jain|eggetarian)(?: please)?[.?! ]*$/,
+  )?.[1];
+  const diet = preference?.startsWith("non")
+    ? "nonveg"
+    : preference?.startsWith("veg")
+      ? "veg"
+      : preference;
+  if (
+    !diet &&
+    /\b(?:change|switch|set|update|make)\b.*\b(?:diet|dietary preference)\b/.test(
+      answer,
+    )
+  ) {
+    delete s.pending;
+    delete s.retryDiet;
+    s.choice = null;
+    return {
+      kind: "clarify",
+      message:
+        "Which diet should I save? Try “Set my diet to vegetarian”. Your cart is unchanged.",
+      calls: 0,
+      model: false,
+    };
+  }
   const explicit =
     /^(?:yes,? )?switch(?: me)? to non veg(?: and suggest)?[.! ]*$/.test(
       answer,
@@ -75,7 +121,7 @@ async function handleMessage(
     /^(?:yes|yes please|yes,? switch(?: it)?|sure|switch|haan|haan ji|haan switch kar do)[.! ]*$/.test(
       answer,
     );
-  if (s.retryDiet && (explicit || (!recovered && agreed))) {
+  if (diet || (s.retryDiet && (explicit || (!recovered && agreed)))) {
     const retry = s.retryDiet;
     const profile = await db.transaction(async (q) => {
       const [row] = await q(
@@ -84,7 +130,7 @@ async function handleMessage(
       );
       if (row.profile.diet !== user.profile.diet)
         throw new RuleError("STALE", "Preferences changed. Please ask again.");
-      const next = { ...row.profile, diet: "nonveg" };
+      const next = { ...row.profile, diet: diet ?? "nonveg" };
       await q("update twiggy.users set profile=$1 where id=$2", [
         JSON.stringify(next),
         user.id,
@@ -97,7 +143,30 @@ async function handleMessage(
     });
     delete s.pending;
     if (s.limits) delete s.limits.diet;
-    const result = await turn(db, { ...user, profile }, s, retry, emit);
+    if (diet) {
+      delete s.retryDiet;
+      delete s.search;
+      delete s.options;
+      delete s.quantity;
+      s.choice = null;
+      const label =
+        diet === "veg"
+          ? "vegetarian"
+          : diet === "nonveg"
+            ? "non-vegetarian"
+            : diet === "jain"
+              ? "Jain"
+              : diet;
+      return {
+        kind: "preference",
+        switched: true,
+        message:
+          "Your saved diet is now " + label + ". Your cart is unchanged.",
+        calls: 0,
+        model: false,
+      };
+    }
+    const result = await turn(db, { ...user, profile }, s, retry!, emit);
     return {
       ...result,
       switched: true,
@@ -229,6 +298,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
     s.pending = {
       version: r.version,
       confirmation_id: r.confirmation_id,
+      expires: r.expires,
       secondApproval: r.secondApproval,
     };
     const question = r.secondApproval
@@ -1104,10 +1174,12 @@ export function genie(api: Express, db: DB) {
       revision: row?.revision ?? 0,
       order: row?.state.order,
       pending: !!row?.state.pending,
+      expires: row?.state.pending?.expires,
       version: row?.state.pending?.version,
       second: row?.state.pending?.secondApproval,
       choice: !!row?.state.choice,
       retryDiet: row?.state.retryDiet,
+      requestBudget: row?.state.limits?.budget,
     });
   });
   api.post(
@@ -1198,7 +1270,13 @@ export function genie(api: Express, db: DB) {
           if (process.env.NODE_ENV !== "test")
             await new Promise((done) => setTimeout(done, 12));
         }
-        emit("done", { ...result, offer, revision: row.revision });
+        emit("done", {
+          ...result,
+          offer,
+          requestBudget: state.limits?.budget,
+          expires: state.pending?.expires,
+          revision: row.revision,
+        });
       } catch (e) {
         console.error("Chat failed", e instanceof Error ? e.name : "unknown");
         await db.query(
