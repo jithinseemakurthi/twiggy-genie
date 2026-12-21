@@ -127,6 +127,8 @@ export function Genie({
         for (const event of events) {
           if (!event.startsWith("data: ")) continue;
           const data = JSON.parse(event.slice(6));
+          if (data.type === "planner")
+            setTrace((old) => [...old, data.provider + " · " + data.tool]);
           if (data.type === "tool")
             setTrace((old) =>
               data.stage === "running"
@@ -240,7 +242,12 @@ export function Genie({
           {trace.length > 0 && (
             <div className="trace">
               {trace.map((t, i) => (
-                <code key={i}>{t.replaceAll("_", " ")}</code>
+                <code
+                  key={i}
+                  style={{ overflowWrap: "anywhere", whiteSpace: "normal" }}
+                >
+                  {t.replaceAll("_", " ")}
+                </code>
               ))}
             </div>
           )}

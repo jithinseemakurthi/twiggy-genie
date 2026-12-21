@@ -7,6 +7,74 @@ import { connect } from "./db.js";
 import { seed } from "./import.js";
 import { stage, issue, estimate } from "./rules.js";
 import { interpret } from "./intent.js";
+import { validateCall, decide } from "./llm.js";
+test("LLM output cannot introduce actions, unknown IDs or new constraints", () => {
+  const menu = {
+    name: "get_menu" as const,
+    args: { restaurant_id: "R001" },
+    label: "R001",
+  };
+  const call = (name: string, args: object) =>
+    validateCall({ name, arguments: JSON.stringify(args) }, [menu]);
+  assert.equal(call("get_menu", menu.args), menu);
+  for (const name of [
+    "place_order",
+    "cancel_order",
+    "add_to_cart",
+    "preview_order",
+    "unknown",
+  ])
+    assert.throws(() => call(name, menu.args));
+  for (const args of [
+    {},
+    { restaurant_id: "R002" },
+    { ...menu.args, budget: 9000 },
+    { ...menu.args, confirmed: true },
+  ])
+    assert.throws(() => call("get_menu", args));
+});
+test("planner handles valid, forged and unavailable NVIDIA responses", async (t) => {
+  const prev = process.env.NVIDIA_API_KEY;
+  process.env.NVIDIA_API_KEY = "test-placeholder";
+  t.after(() => {
+    if (prev === undefined) delete process.env.NVIDIA_API_KEY;
+    else process.env.NVIDIA_API_KEY = prev;
+  });
+  const choices = [{ name: "view_cart" as const, args: {}, label: "basket" }];
+  const stub = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({
+      choices: [
+        {
+          message: {
+            tool_calls: [{ function: { name: "view_cart", arguments: "{}" } }],
+          },
+        },
+      ],
+      usage: { total_tokens: 40 },
+    }),
+  );
+  const ok = await decide("cart", choices);
+  assert.equal(ok.tokens, 40);
+  assert.equal(ok.choice.name, "view_cart");
+  stub.mock.mockImplementation(async () =>
+    Response.json({
+      choices: [
+        {
+          message: {
+            tool_calls: [
+              { function: { name: "place_order", arguments: "{}" } },
+            ],
+          },
+        },
+      ],
+    }),
+  );
+  const fallback = await decide("cart", choices);
+  assert.equal(fallback.choice.name, "view_cart");
+  assert.notEqual(fallback.provider, ok.provider);
+  stub.mock.mockImplementation(async () => new Response(null, { status: 429 }));
+  assert.equal((await decide("cart", choices)).choice.name, "view_cart");
+});
 process.env.NODE_ENV = "test";
 test("Isolation, race and agent regressions", async (t) => {
   const db = await connect(true);

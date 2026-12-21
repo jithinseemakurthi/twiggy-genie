@@ -22,6 +22,7 @@ async function evaluate(i: any) {
     calls = 0,
     violations = 0,
     model = 0;
+  const plans: { provider: string; tokens: number; tool: string }[] = [];
   const start = performance.now();
   const profile = { budget: 5000, ...i.profile };
   const req = async (path: string, body?: object) => {
@@ -48,6 +49,7 @@ async function evaluate(i: any) {
     rev = last.revision;
     calls += last.calls;
     model += Number(last.model);
+    if (last.planner) plans.push(last.planner);
     return last;
   }
   let reason = "",
@@ -199,6 +201,7 @@ async function evaluate(i: any) {
     calls,
     latency,
     model,
+    plans,
   };
   console.log(i.id, result, reason || "ok", calls, latency);
   return row;
@@ -219,7 +222,15 @@ const metrics = {
     Math.ceil(0.95 * cases.length) - 1
   ],
   semanticTurns: sum("model"),
-  modelApiCostUSD: 0,
+  plannerCalls: cases.flatMap((c) => c.plans).length,
+  plannerTokens: cases
+    .flatMap((c) => c.plans)
+    .reduce((sum, p) => sum + p.tokens, 0),
+  modelApiCostUSD: cases.some((c) =>
+    c.plans.some((p) => p.provider.includes("/")),
+  )
+    ? null
+    : 0,
 };
 console.log(metrics);
 writeFileSync(

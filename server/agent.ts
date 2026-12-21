@@ -7,6 +7,7 @@ import type { DB } from "./db.js";
 import { RuleError, tighten, type Limits } from "./rules.js";
 import { interpret } from "./intent.js";
 import { rank } from "./model.js";
+import { decide } from "./llm.js";
 import { commerceService } from "./commerce.js";
 import { rateLimit } from "express-rate-limit";
 type State = {
@@ -54,6 +55,13 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
   let calls = 0,
     model = false;
   const pending = s.pending;
+  let planner: { provider: string; tokens: number; tool: string } | undefined;
+  async function select(goal: string, choices: Parameters<typeof decide>[1]) {
+    const { provider, tokens, choice } = await decide(goal, choices);
+    planner = { provider, tokens, tool: choice.name };
+    emit("planner", planner);
+    return choice;
+  }
   delete s.pending;
   const hi = hinglish || s.lang;
   s.lang = hi;
@@ -62,6 +70,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
     message,
     calls,
     model,
+    planner,
     ...extra,
   });
   const ask = (message: string) => reply("clarify", message);
@@ -186,6 +195,68 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       return reply(
         "cleared",
         "Cart cleared. Your profile restrictions still apply.",
+      );
+    }
+    // Only expose read operations for informational questions. Never pass a
+    // session, raw message, address, approval ID or order ID to the provider.
+    if (
+      /\b(basket|cart|bill|delivery|order)\b/.test(text) &&
+      /^(how much|what is|what's|where's|can i see|show me|how is)\b/.test(
+        text,
+      ) &&
+      !food &&
+      !rules.allergens?.length &&
+      !rules.budget &&
+      !rules.diet &&
+      !rules.maxEta &&
+      !quantity &&
+      !/\b(add|remove|cancel|change|swap|clear|replace)\b/.test(text)
+    ) {
+      const words =
+        text
+          .match(
+            /\b(how|much|what|where|is|my|order|delivery|basket|bill|cart|status|cost|price|total|review|show|me|items|in|on|way|arriving)\b/g,
+          )
+          ?.slice(0, 18)
+          .join(" ") || "cart";
+      const call = await select(words, [
+        {
+          name: "view_cart",
+          args: {},
+          label: "basket items and current cart total",
+        },
+        ...(s.order
+          ? [
+              {
+                name: "track_order" as const,
+                args: {},
+                label: "delivery status of my last order",
+              },
+            ]
+          : []),
+      ]);
+      if (call.name === "track_order" && s.order) {
+        const status = await tool(call.name, { order_id: s.order });
+        return reply(
+          "status",
+          "Your order is " +
+            status.status.toLowerCase().replaceAll("_", " ") +
+            ".",
+          { order: s.order },
+        );
+      }
+      const basket = await tool("view_cart");
+      return reply(
+        "cart",
+        basket.items.length
+          ? basket.items
+              .map((d: any) => d.quantity + " × " + d.name)
+              .join(", ") +
+              " · ₹" +
+              basket.total +
+              ". " +
+              (basket.blocked || "Say “review order” to check out.")
+          : "Your cart is empty.",
       );
     }
     const cart = await tool("view_cart");
@@ -386,8 +457,42 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       }))
       .sort((a: any, b: any) => b.score - a.score);
     const candidates: any[] = [];
-    for (const r of ranked.slice(0, 4)) {
-      const { dishes } = await tool("get_menu", {
+    const shortlist = ranked.slice(0, 4);
+    const goal = [
+      meal,
+      query,
+      light ? "light" : "",
+      combined.minSpice ? "spicy" : "",
+      text.match(
+        /\b(quick|fastest|cheapest|budget|sweet|healthy|mild|tangy|comfort|protein)\b/,
+      )?.[0],
+    ]
+      .filter(Boolean)
+      .join(" ");
+    const pick = await select(
+      goal,
+      shortlist.map((r: any) => ({
+        name: "get_menu" as const,
+        args: { restaurant_id: r.id },
+        label:
+          r.id +
+          " " +
+          r.cuisine +
+          " rating " +
+          r.rating +
+          " from INR " +
+          r.minPrice +
+          " ETA " +
+          r.minEta +
+          " min",
+      })),
+    );
+    const first = shortlist.find((r: any) => r.id === pick.args.restaurant_id);
+    for (const r of [
+      first,
+      ...shortlist.filter((item: any) => item !== first),
+    ]) {
+      const { dishes } = await tool(r === first ? pick.name : "get_menu", {
         ...flags,
         restaurant_id: r.id,
       });
