@@ -74,19 +74,35 @@ Use the returned token as Authorization Bearer on GET /api/me. Other diets are j
 
 ## Evaluation on 21 December 2026
 
-The [production run](eval-live.json) on 73013e4 passed **40/40** profile and request combinations from the official sample. These cover 13 unique request texts. The [local run](eval-results.json) using SmolLM2 also passed all 40. This is a project-authored evaluation, separate from hidden judging.
+The [production run](eval-live.json) on a167bf4 passed **40/40** profile and request combinations from the official sample. These cover 13 unique request texts. The [local run](eval-results.json) using SmolLM2 also passed all 40. This is a project-authored evaluation, separate from hidden judging.
 
 | Production measure | Result |
 |---|---|
 | Outcomes | 17 previews followed by scripted confirmation, 17 refusals, 6 clarifications |
 | Detected violations and failed IDs | 0 across all checks, no failed IDs |
-| Mean tool calls per case | 3.725 |
-| Mean and p95 elapsed time | 899 ms and 1,936 ms during concurrent production checks |
+| Mean tool calls per case | 3.7 |
+| Mean and p95 elapsed time | 1,000 ms and 1,953 ms in a separate production run |
 | Semantic ranking | 17 turns with Xenova/all-MiniLM-L6-v2 |
-| NVIDIA tool calling | 8 hosted get_menu calls, 3,736 provider-reported tokens. 9 fallback calls. Other cases terminated before menu selection. |
-| Illustrative inference cost | $0.003736 total, about $0.000093 per case, assuming $1 per million combined tokens. Actual billing unknown. |
+| NVIDIA tool calling | 17 hosted get_menu calls, 7,914 provider-reported tokens. 0 fallback calls. Other cases terminated before menu selection. |
+| Illustrative inference cost | $0.007914 total, about $0.000198 per case, assuming $1 per million combined tokens. Actual billing unknown. |
 
 Set EVAL_USD_PER_MILLION to change the illustrative blended rate. The estimate counts tokens reported on successful hosted planner responses only. Failed requests, CPU, hosting and embeddings are excluded. The modelApiCostUSD field stays null when the actual charge is unknown.
+
+## Second bilingual rehearsal and NVIDIA reliability
+
+[First run](bilingual-baseline.json) · [Final transcripts and planner records](bilingual-results.json) · [Public sample](eval-live.json)
+
+The new 15 English and 15 Hinglish conversations improved from 5/30 to 30/30. All 93 messages differ from the previous three practice suites. The final run used two overlapping sessions per batch. NVIDIA handled 34 of 34 planner calls and 17 of 17 in the separate public evaluation. Cart and checkout operations remain server-controlled.
+
+The earlier concurrent run used rules for 9 of 17 selections. Vercel logged 13 HTTP 429 responses across that deployment. Old logs did not identify each evaluation case. The new suite also used NVIDIA for all 34 calls on the sequential baseline despite 25 failed conversations. The language fixes and the traffic changes address separate problems.
+
+One warm server instance spaces requests 1.45 seconds apart. The planner retries a transient failure at most once within a 6.5 second budget and respects Retry-After. A long cooldown, persistent error or invalid selection still triggers a constrained fallback. Separate serverless instances do not share a quota counter. This run does not guarantee zero fallbacks at higher traffic.
+
+The mobile menu now scrolls independently with a fixed close control. Chrome checked widths 320, 360, 844 (landscape), 820, 1280 and 1440. The bottom of the message box moved from 689 to 377 pixels on an 844 × 390 screen and from 605 to 541 on a 320 × 568 screen. A five-message chat stayed scrollable with checkout visible.
+
+The prompts guided development. Manual review identified a restaurant switch during an item replacement. The final run additionally checks restaurant IDs on both named swaps. These scores cover known examples only.
+
+    node --import tsx server/bilingual.ts https://twiggy-genie-weld.vercel.app
 
 ## English and Hinglish conversations
 
@@ -162,6 +178,8 @@ For production in PowerShell run the following.
 Regression tests cover 96,000 diet and allergen combinations across the catalog, concurrent checkout, stale approvals, injected descriptions and isolated group participants. Browser tests simulate speech APIs. Physical audio and delivery of external signup emails remain unverified.
 
 ## AI usage log
+NVIDIA and layout iteration — Codex inspected provider errors, built retry and pacing logic, authored 30 additional bilingual tests, corrected named swaps, and tested mobile and desktop scrolling in Chrome.
+
 Bilingual iteration — Codex wrote and replayed 30 conversations, reviewed transcripts, fixed meal context, quantities and consent, grouped menu variants, added AI-generated dish illustrations and tested reloads. A concurrent run returned the correct order status via rules but failed the browser assertion requiring NVIDIA. The provider column in the evaluation file records the actual route for each call.
 
 Advanced iteration — Codex developed a second set of practice tests, implemented explicit dietary conflict handling, refined context and quantity parsing, integrated generated cuisine imagery, and checked the profile switch in Chrome and the API.

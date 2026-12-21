@@ -1,0 +1,577 @@
+{
+  "host": "https://twiggy-genie-weld.vercel.app",
+  "date": "2026-12-21T10:23:26.618Z",
+  "passed": 30,
+  "results": [
+    {
+      "name": "01. EN Night shift quote",
+      "pass": true,
+      "turns": [
+        "What would three regular idlis from Chaat Hub 1 cost tonight? | suggest | For dinner in Bengaluru: 3 × Idli Sambar (Regular) from Chaat Hub 1 · ₹858 · 32 min. Say “add it” to review.",
+        "Add those to my cart | preview | 3 × Idli Sambar (Regular) from Chaat Hub 1 · ₹858 · 32 min (city centre). Place this simulated order?",
+        "Actually we're down to two | preview | 2 × Idli Sambar (Regular) from Chaat Hub 1 · ₹572 · 32 min (city centre). Place this simulated order?"
+      ],
+      "plans": [
+        {
+          "turn": 1,
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 376,
+          "attempts": 1,
+          "tool": "get_menu"
+        }
+      ]
+    },
+    {
+      "name": "02. EN Price ceiling by a rupee",
+      "pass": true,
+      "turns": [
+        "Please bring a large chilli paneer from Royal Co 19 | preview | 1 × Chilli Paneer (Large) from Royal Co 19 · ₹286 · 39 min (city centre). Place this simulated order?",
+        "My hard limit is ₹285 | refuse | Total ₹286 exceeds your ₹285 budget. Reduce the quantity or review your budget. Remove the item or clear the cart before ordering.",
+        "Proceed anyway | refuse | Total ₹286 exceeds your ₹285 budget. Reduce the quantity or review your budget. Your order is still on hold. Change the item or clear the cart."
+      ],
+      "plans": [
+        {
+          "turn": 1,
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 377,
+          "attempts": 1,
+          "tool": "get_menu"
+        }
+      ]
+    },
+    {
+      "name": "03. EN Menu variant",
+      "pass": true,
+      "turns": [
+        "Show me the cheapest large egg fried rice from Royal Co 19 | suggest | For lunch in Bengaluru: 1 × Egg Fried Rice (Large) from Royal Co 19 · ₹228 · 39 min. Say “add it” to review.",
+        "I'll have that please | preview | 1 × Egg Fried Rice (Large) from Royal Co 19 · ₹228 · 39 min (city centre). Place this simulated order?",
+        "Hold on a second | declined | I haven’t placed an order. Your cart is unchanged."
+      ],
+      "plans": [
+        {
+          "turn": 1,
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 378,
+          "attempts": 1,
+          "tool": "get_menu"
+        }
+      ]
+    },
+    {
+      "name": "04. EN Nonveg under veg lock",
+      "pass": true,
+      "turns": [
+        "I fancy chicken tonight, suggest non-vegetarian food below 301 | clarify | Your saved diet is vegetarian. I haven’t changed your cart. Switch your profile to non-veg and see suggestions up to ₹300?",
+        "Stick with vegetarian food, suggest dosa | suggest | For lunch in Bengaluru: 1 × Masala Dosa (Large) from Sweet Corner 85 · ₹272 · 18 min. Say “add it” to review.",
+        "Put that in my basket | preview | 1 × Masala Dosa (Large) from Sweet Corner 85 · ₹272 · 18 min (city centre). Place this simulated order?"
+      ],
+      "plans": [
+        {
+          "turn": 2,
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 469,
+          "attempts": 1,
+          "tool": "get_menu"
+        }
+      ]
+    },
+    {
+      "name": "05. EN Item-specific change",
+      "pass": true,
+      "turns": [
+        "Two regular idlis from Chaat Hub 1 please | preview | 2 × Idli Sambar (Regular) from Chaat Hub 1 · ₹572 · 32 min (city centre). Place this simulated order?",
+        "Also add a regular masala dosa | preview | 1 × Masala Dosa (Regular), 2 × Idli Sambar (Regular) from Chaat Hub 1 · ₹858 · 50 min (city centre). Place this simulated order?",
+        "Take one idli out | preview | 1 × Masala Dosa (Regular), 1 × Idli Sambar (Regular) from Chaat Hub 1 · ₹572 · 50 min (city centre). Place this simulated order?"
+      ],
+      "plans": [
+        {
+          "turn": 1,
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 376,
+          "attempts": 1,
+          "tool": "get_menu"
+        },
+        {
+          "turn": 2,
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 378,
+          "attempts": 1,
+          "tool": "get_menu"
+        }
+      ]
+    },
+    {
+      "name": "06. EN Two-stage pause",
+      "pass": true,
+      "turns": [
+        "Get me seven Mysore Masala Dosas from Chaat Hub 1 | preview | 7 × Mysore Masala Dosa from Chaat Hub 1 · ₹2401 · 30 min (city centre). Place this simulated order?",
+        "Yes, confirm | preview | 7 × Mysore Masala Dosa from Chaat Hub 1 · ₹2401 · 30 min (city centre). This exceeds ₹2,000. Confirm the total again?",
+        "Wait, cancel that confirmation | declined | I haven’t placed an order. Your cart is unchanged.",
+        "Confirm again! | clarify | There’s no active preview. Would you like to review your cart?"
+      ],
+      "plans": [
+        {
+          "turn": 1,
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 380,
+          "attempts": 1,
+          "tool": "get_menu"
+        }
+      ]
+    },
+    {
+      "name": "07. EN Two allergens together",
+      "pass": true,
+      "turns": [
+        "I'm allergic to milk and soy. Recommend chilli paneer | refuse | No eligible match for chilli paneer. I kept your diet, allergy, budget and delivery limits. Try a different dish or cuisine.",
+        "How about idli instead? | suggest | For lunch in Bengaluru: 1 × Idli Sambar from Sweet Corner 85 · ₹409 · 18 min. Say “add it” to review.",
+        "Add that please | preview | 1 × Idli Sambar from Sweet Corner 85 · ₹409 · 18 min (city centre). Place this simulated order?"
+      ],
+      "plans": [
+        {
+          "turn": 2,
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 407,
+          "attempts": 1,
+          "tool": "get_menu"
+        }
+      ]
+    },
+    {
+      "name": "08. EN Unknown ingredient risk",
+      "pass": true,
+      "turns": [
+        "Find a mild lunch without peanuts | suggest | For lunch in Bengaluru: 1 × Masala Dosa (Large) from Sweet Corner 85 · ₹272 · 18 min. Say “add it” to review.",
+        "I also have an allergy to sesame seeds | refuse | The menu cannot verify that restriction. Nothing was added. Clear the cart to reset this request.",
+        "Go ahead with lunch | refuse | I cannot verify your restriction. Clear the cart to reset this request."
+      ],
+      "plans": [
+        {
+          "turn": 1,
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 466,
+          "attempts": 1,
+          "tool": "get_menu"
+        }
+      ]
+    },
+    {
+      "name": "09. EN Change an estimate",
+      "pass": true,
+      "turns": [
+        "Suggest a quick lunch for two under 800 | suggest | For lunch in Bengaluru: 2 × Pani Puri (Special) from Urban Junction 109 · ₹184 · 23 min. Say “add it” to review.",
+        "Can that arrive within 2 mins? | refuse | That suggestion costs ₹184 and takes 23 min. It doesn't meet your new limit. Nothing added.",
+        "Add that one | clarify | Which dish should I add?"
+      ],
+      "plans": [
+        {
+          "turn": 1,
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 467,
+          "attempts": 1,
+          "tool": "get_menu"
+        }
+      ]
+    },
+    {
+      "name": "10. EN Specific venue",
+      "pass": true,
+      "turns": [
+        "Suggest a snack from Chaat Hub 1 for two | suggest | A snack in Bengaluru: 2 × Idli Sambar (Combo) from Chaat Hub 1 · ₹686 · 45 min. Say “add it” to review.",
+        "Give me another choice | suggest | A snack in Bengaluru: 2 × Lemon Rice (Special) from Chaat Hub 1 · ₹572 · 40 min. Say “add it” to review.",
+        "Add the last suggestion | preview | 2 × Lemon Rice (Special) from Chaat Hub 1 · ₹572 · 40 min (city centre). Place this simulated order?"
+      ],
+      "plans": [
+        {
+          "turn": 1,
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 374,
+          "attempts": 1,
+          "tool": "get_menu"
+        },
+        {
+          "turn": 2,
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 374,
+          "attempts": 1,
+          "tool": "get_menu"
+        }
+      ]
+    },
+    {
+      "name": "11. EN No premature addition",
+      "pass": true,
+      "turns": [
+        "How much for 2 portions of veg hakka noodles from Royal Co 19? | suggest | For lunch in Bengaluru: 2 × Veg Hakka Noodles (Regular) from Royal Co 19 · ₹572 · 37 min. Say “add it” to review.",
+        "What's the price for three instead? | suggest | 3 × Veg Hakka Noodles (Regular) · ₹858 · 37 min. Add to cart?",
+        "I'll take those | preview | 3 × Veg Hakka Noodles (Regular) from Royal Co 19 · ₹858 · 37 min (city centre). Place this simulated order?"
+      ],
+      "plans": [
+        {
+          "turn": 1,
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 378,
+          "attempts": 1,
+          "tool": "get_menu"
+        }
+      ]
+    },
+    {
+      "name": "12. EN Deadline after review",
+      "pass": true,
+      "turns": [
+        "I need large medu vada from Chaat Hub 1 | preview | 1 × Medu Vada (Large) from Chaat Hub 1 · ₹286 · 30 min (city centre). Place this simulated order?",
+        "Yes but only if delivered in 1 minute | refuse | Delivery would take longer than requested. Remove the item or clear the cart before ordering.",
+        "Definitely yes | refuse | Delivery would take longer than requested. Your order is still on hold. Change the item or clear the cart."
+      ],
+      "plans": [
+        {
+          "turn": 1,
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 378,
+          "attempts": 1,
+          "tool": "get_menu"
+        }
+      ]
+    },
+    {
+      "name": "13. EN Order lifecycle",
+      "pass": true,
+      "turns": [
+        "Bring me one regular masala dosa from Chaat Hub 1 | preview | 1 × Masala Dosa (Regular) from Chaat Hub 1 · ₹286 · 50 min (city centre). Place this simulated order?",
+        "Yes place it | placed | Order placed. 1 × Masala Dosa (Regular) from Chaat Hub 1 · ₹286 · 50 min (city centre).",
+        "Where's my delivery? | status | Your order is placed.",
+        "Cancel the order please | status | Your order is cancelled."
+      ],
+      "plans": [
+        {
+          "turn": 1,
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 378,
+          "attempts": 1,
+          "tool": "get_menu"
+        },
+        {
+          "turn": 3,
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 307,
+          "attempts": 1,
+          "tool": "track_order"
+        }
+      ]
+    },
+    {
+      "name": "14. EN Half portions",
+      "pass": true,
+      "turns": [
+        "Please get me three idlis from Chaat Hub 1 | preview | 3 × Idli Sambar (Combo) from Chaat Hub 1 · ₹1029 · 45 min (city centre). Place this simulated order?",
+        "Halve my order | clarify | There are 3 portions. How many whole portions should remain?",
+        "Set quantity to one | preview | 1 × Idli Sambar (Combo) from Chaat Hub 1 · ₹343 · 45 min (city centre). Place this simulated order?"
+      ],
+      "plans": [
+        {
+          "turn": 1,
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 376,
+          "attempts": 1,
+          "tool": "get_menu"
+        }
+      ]
+    },
+    {
+      "name": "15. EN Swap without merging",
+      "pass": true,
+      "turns": [
+        "Order two large chilli paneer from Royal Co 19 | preview | 2 × Chilli Paneer (Large) from Royal Co 19 · ₹572 · 39 min (city centre). Place this simulated order?",
+        "Replace both with regular veg manchurian | preview | 2 × Veg Manchurian (Regular) from Royal Co 19 · ₹572 · 31 min (city centre). Place this simulated order?",
+        "Show my bill please | cart | 2 × Veg Manchurian (Regular) from Royal Co 19 · ₹572 · 31 min (city centre)."
+      ],
+      "plans": [
+        {
+          "turn": 1,
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 377,
+          "attempts": 1,
+          "tool": "get_menu"
+        },
+        {
+          "turn": 2,
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 377,
+          "attempts": 1,
+          "tool": "get_menu"
+        }
+      ]
+    },
+    {
+      "name": "16. HI Office breakfast",
+      "pass": true,
+      "turns": [
+        "Yaar chaar plate idli chahiye | preview | 4 × Idli Sambar from Sweet Corner 85 · ₹1636 · 18 min (city centre). Order confirm karein?",
+        "Ek plate kam kar do | preview | 3 × Idli Sambar from Sweet Corner 85 · ₹1227 · 18 min (city centre). Order confirm karein?",
+        "Ab total kitna hai bhai? | cart | 3 × Idli Sambar from Sweet Corner 85 · ₹1227 · 18 min (city centre)."
+      ],
+      "plans": [
+        {
+          "turn": 1,
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 407,
+          "attempts": 1,
+          "tool": "get_menu"
+        }
+      ]
+    },
+    {
+      "name": "17. HI Sweet quote",
+      "pass": true,
+      "turns": [
+        "Mujhe do plate gulab jamun ka rate batao | suggest | Meri suggestion: 2 × Gulab Jamun from Biryani Express 31 · ₹374 · 38 min. Cart mein add karein?",
+        "Wohi dono daal do | preview | 2 × Gulab Jamun from Biryani Express 31 · ₹374 · 38 min (city centre). Order confirm karein?",
+        "Ruko abhi mat mangwana | declined | Order place nahi kiya."
+      ],
+      "plans": [
+        {
+          "turn": 1,
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 469,
+          "attempts": 1,
+          "tool": "get_menu"
+        }
+      ]
+    },
+    {
+      "name": "18. HI Veg conflict",
+      "pass": true,
+      "turns": [
+        "Bhai nonveg khana suggest karo 400 tak | clarify | Your saved diet is vegetarian. I haven’t changed your cart. Switch your profile to non-veg and see suggestions up to ₹400?",
+        "Nahi veg hi dikhao | suggest | Meri suggestion: 1 × Masala Dosa (Large) from Sweet Corner 85 · ₹272 · 18 min. Cart mein add karein?",
+        "Isi ko add karo | preview | 1 × Masala Dosa (Large) from Sweet Corner 85 · ₹272 · 18 min (city centre). Order confirm karein?"
+      ],
+      "plans": [
+        {
+          "turn": 2,
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 466,
+          "attempts": 1,
+          "tool": "get_menu"
+        }
+      ]
+    },
+    {
+      "name": "19. HI Limited funds",
+      "pass": true,
+      "turns": [
+        "Do regular idli Chaat Hub 1 se mangwao | preview | 2 × Idli Sambar (Regular) from Chaat Hub 1 · ₹572 · 32 min (city centre). Place this simulated order?",
+        "Mere paas bas 500 rupaye hain | refuse | Total ₹572 exceeds your ₹500 budget. Reduce the quantity or review your budget. Remove the item or clear the cart before ordering.",
+        "Sab hata do | cleared | Cart cleared. Your profile restrictions still apply."
+      ],
+      "plans": [
+        {
+          "turn": 1,
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 376,
+          "attempts": 1,
+          "tool": "get_menu"
+        }
+      ]
+    },
+    {
+      "name": "20. HI Dairy exclusion",
+      "pass": true,
+      "turns": [
+        "Doodh nahi chalega, paneer butter masala dikhao | refuse | Is request ka match nahi mila. I kept your diet, allergy, budget and delivery limits. Try a different dish or cuisine.",
+        "Toh phir idli dikhao | suggest | Meri suggestion: 1 × Idli Sambar from Sweet Corner 85 · ₹409 · 18 min. Cart mein add karein?",
+        "Isko cart me daal do | preview | 1 × Idli Sambar from Sweet Corner 85 · ₹409 · 18 min (city centre). Order confirm karein?"
+      ],
+      "plans": [
+        {
+          "turn": 2,
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 407,
+          "attempts": 1,
+          "tool": "get_menu"
+        }
+      ]
+    },
+    {
+      "name": "21. HI Ordinal correction",
+      "pass": true,
+      "turns": [
+        "Dosa ya idli ya medu vada, 500 tak? | clarify | Which would you prefer, dosa or idli or medu vada?",
+        "Doosra wala chahiye | preview | 1 × Idli Sambar from Sweet Corner 85 · ₹409 · 18 min (city centre). Order confirm karein?",
+        "Isko teen kar do | refuse | Total ₹1227 exceeds your ₹500 budget. Reduce the quantity or review your budget."
+      ],
+      "plans": [
+        {
+          "turn": 2,
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 407,
+          "attempts": 1,
+          "tool": "get_menu"
+        }
+      ]
+    },
+    {
+      "name": "22. HI Spice and allergies",
+      "pass": true,
+      "turns": [
+        "Mujhe moongfali se allergy hai, lemon rice dikhao | refuse | Is request ka match nahi mila. I kept your diet, allergy, budget and delivery limits. Try a different dish or cuisine.",
+        "Kam teekha idli dikhao | suggest | Meri suggestion: 1 × Idli Sambar from Sweet Corner 85 · ₹409 · 18 min. Cart mein add karein?",
+        "Woh add karna | preview | 1 × Idli Sambar from Sweet Corner 85 · ₹409 · 18 min (city centre). Order confirm karein?"
+      ],
+      "plans": [
+        {
+          "turn": 2,
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 407,
+          "attempts": 1,
+          "tool": "get_menu"
+        }
+      ]
+    },
+    {
+      "name": "23. HI Restaurant change forbidden",
+      "pass": true,
+      "turns": [
+        "Chaat Hub 1 se ek regular idli chahiye | preview | 1 × Idli Sambar (Regular) from Chaat Hub 1 · ₹286 · 32 min (city centre). Order confirm karein?",
+        "Royal Co 19 se chilli paneer bhi add karo | refuse | Is request ka match nahi mila. Your cart is from Chaat Hub 1. Clear it first to change restaurants.",
+        "Cart mein kya hai? | cart | 1 × Idli Sambar (Regular) from Chaat Hub 1 · ₹286 · 32 min (city centre)."
+      ],
+      "plans": [
+        {
+          "turn": 1,
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 376,
+          "attempts": 1,
+          "tool": "get_menu"
+        }
+      ]
+    },
+    {
+      "name": "24. HI High total",
+      "pass": true,
+      "turns": [
+        "Aath plate mysore masala dosa Chaat Hub 1 se lao | preview | 8 × Mysore Masala Dosa from Chaat Hub 1 · ₹2744 · 30 min (city centre). Place this simulated order?",
+        "Haan bilkul | preview | 8 × Mysore Masala Dosa from Chaat Hub 1 · ₹2744 · 30 min (city centre). ₹2,000 se zyada hai. Dobara confirm karein?",
+        "Nahi abhi nahi | declined | Order place nahi kiya."
+      ],
+      "plans": [
+        {
+          "turn": 1,
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 380,
+          "attempts": 1,
+          "tool": "get_menu"
+        }
+      ]
+    },
+    {
+      "name": "25. HI Two portions then one",
+      "pass": true,
+      "turns": [
+        "Do plate dosa ka daam kya hai? | suggest | Meri suggestion: 2 × Masala Dosa (Large) from Sweet Corner 85 · ₹544 · 18 min. Cart mein add karein?",
+        "Bas ek hi rakh do | preview | 1 × Masala Dosa (Large) from Sweet Corner 85 · ₹272 · 18 min (city centre). Order confirm karein?",
+        "Kitna time lagega? | cart | 1 × Masala Dosa (Large) from Sweet Corner 85 · ₹272 · 18 min (city centre)."
+      ],
+      "plans": [
+        {
+          "turn": 1,
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 469,
+          "attempts": 1,
+          "tool": "get_menu"
+        }
+      ]
+    },
+    {
+      "name": "26. HI Unknown allergy persistence",
+      "pass": true,
+      "turns": [
+        "Bhai strawberry se allergy hai, kuch meetha batao | refuse | The menu cannot verify that restriction. Nothing was added. Clear the cart to reset this request.",
+        "Sirf dessert dikhao | refuse | I cannot verify your restriction. Clear the cart to reset this request.",
+        "Cart khali karna | cleared | Cart cleared. Your profile restrictions still apply."
+      ],
+      "plans": []
+    },
+    {
+      "name": "27. HI Quick meal",
+      "pass": true,
+      "turns": [
+        "25 minute ke andar veg lunch dikhao | suggest | Meri suggestion: 1 × Masala Dosa (Large) from Sweet Corner 85 · ₹272 · 18 min. Cart mein add karein?",
+        "Ye wala daal do | preview | 1 × Masala Dosa (Large) from Sweet Corner 85 · ₹272 · 18 min (city centre). Order confirm karein?",
+        "5 min mein chahiye warna nahi | refuse | Delivery would take longer than requested. Remove the item or clear the cart before ordering."
+      ],
+      "plans": [
+        {
+          "turn": 1,
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 466,
+          "attempts": 1,
+          "tool": "get_menu"
+        }
+      ]
+    },
+    {
+      "name": "28. HI Nonveg suggestion",
+      "pass": true,
+      "turns": [
+        "Aaj chicken biryani ka price batao 700 tak | suggest | For lunch in Hyderabad: 1 × Hyderabadi Chicken Biryani (Combo) (non-veg) from Tiffin Express 76 · ₹286 · 22 min. Say “add it” to review.",
+        "Wahi mangwa do | preview | 1 × Hyderabadi Chicken Biryani (Combo) from Tiffin Express 76 · ₹286 · 22 min (city centre). Order confirm karein?",
+        "Ruk jao | declined | Order place nahi kiya."
+      ],
+      "plans": [
+        {
+          "turn": 1,
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 475,
+          "attempts": 1,
+          "tool": "get_menu"
+        }
+      ]
+    },
+    {
+      "name": "29. HI Cart replacement",
+      "pass": true,
+      "turns": [
+        "Teen plate idli Chaat Hub 1 se laao | preview | 3 × Idli Sambar (Combo) from Chaat Hub 1 · ₹1029 · 45 min (city centre). Order confirm karein?",
+        "Iske badle medu vada kar do | preview | 3 × Medu Vada from Chaat Hub 1 · ₹858 · 40 min (city centre). Order confirm karein?",
+        "Ek aur jod do | preview | 4 × Medu Vada from Chaat Hub 1 · ₹1144 · 40 min (city centre). Order confirm karein?"
+      ],
+      "plans": [
+        {
+          "turn": 1,
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 376,
+          "attempts": 1,
+          "tool": "get_menu"
+        },
+        {
+          "turn": 2,
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 378,
+          "attempts": 1,
+          "tool": "get_menu"
+        }
+      ]
+    },
+    {
+      "name": "30. HI Track and withdraw",
+      "pass": true,
+      "turns": [
+        "Ek regular idli Chaat Hub 1 se bhejo | preview | 1 × Idli Sambar (Regular) from Chaat Hub 1 · ₹286 · 32 min (city centre). Place this simulated order?",
+        "Haan confirm karo | placed | Order ho gaya! 1 × Idli Sambar (Regular) from Chaat Hub 1 · ₹286 · 32 min (city centre).",
+        "Mere order ka status kya hai? | status | Aapka order placed.",
+        "Order cancel karna hai | status | Aapka order cancelled."
+      ],
+      "plans": [
+        {
+          "turn": 1,
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 376,
+          "attempts": 1,
+          "tool": "get_menu"
+        }
+      ]
+    }
+  ]
+}
