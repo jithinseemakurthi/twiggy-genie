@@ -258,11 +258,15 @@ export function commerceService(db: DB) {
           : total > rules.budget!
             ? new RuleError(
                 "BUDGET",
-                "Total ₹" +
+                (operation === "edit" && !removing
+                  ? "Proposed total ₹"
+                  : "Total ₹") +
                   total +
                   " exceeds your ₹" +
                   rules.budget +
-                  " budget. Reduce the quantity or review your budget.",
+                  (operation === "edit" && !removing
+                    ? " budget. Cart unchanged. Edit your budget to add more."
+                    : " budget. Reduce the quantity or review your budget."),
               )
             : null);
       if (problem && operation !== "view" && !removing) throw problem;

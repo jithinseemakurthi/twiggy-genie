@@ -16,18 +16,12 @@ import { commerce, RuleError } from "./commerce.js";
 import { handleMcp } from "./mcp.js";
 import { genie } from "./agent.js";
 import { groups } from "./groups.js";
-const cities = {
-  Bengaluru: [12.972, 77.595],
-  Mumbai: [19.076, 72.878],
-  Delhi: [28.614, 77.209],
-  Hyderabad: [17.385, 78.487],
-  Chennai: [13.083, 80.271],
-  Pune: [18.52, 73.857],
-};
+import { cities, cityCenters } from "../shared/locations.js";
+import { googleAuth } from "./google-auth.js";
 const amount = z.number().int().positive().max(1000000);
 const profile = z
   .object({
-    city: z.enum(Object.keys(cities)),
+    city: z.enum(cities),
     diet: z.enum(["veg", "jain", "eggetarian", "nonveg"]),
     allergens: z.array(z.string().trim().min(1).max(50)).max(30),
     budget: amount,
@@ -36,7 +30,7 @@ const profile = z
     lng: z.number().min(-180).max(180).optional(),
   })
   .transform((p) => {
-    const center = cities[p.city as keyof typeof cities];
+    const center = cityCenters[p.city as keyof typeof cityCenters];
     const estimated = p.lat == null || p.lng == null;
     return {
       ...p,
@@ -97,6 +91,7 @@ export function app(db: DB, local = false) {
     );
     return token;
   };
+  googleAuth(api, db, hosted, issue);
   api.post(
     ["/api/eval/token", "/api/demo"],
     rateLimit({ limit: 120, windowMs: 60000 }),
@@ -190,11 +185,17 @@ export function app(db: DB, local = false) {
     },
   );
   api.get("/api/restaurants", async (req, res) => {
-    const city = z.enum(Object.keys(cities)).parse(req.query.city);
+    const city = z.enum(cities).parse(req.query.city);
     const search = z.string().max(80).default("").parse(req.query.q);
     res.json(
       await q(
-        "select id,name,cuisine,is_open,rating,open_hours from twiggy.restaurants where city=$1 and strpos(lower(name||' '||cuisine), lower($2))>0 order by is_open desc,rating desc,id",
+        `select r.id,r.name,r.cuisine,r.is_open,r.rating,r.open_hours,
+          min(d.price) as min_price,
+          count(distinct split_part(d.name,' (',1)) filter (where d.veg_type='veg')::int as veg_count
+         from twiggy.restaurants r left join twiggy.dishes d on d.restaurant_id=r.id
+         where r.city=$1 and strpos(lower(r.name||' '||r.cuisine),lower($2))>0
+         group by r.id,r.name,r.cuisine,r.is_open,r.rating,r.open_hours
+         order by r.is_open desc,r.rating desc,r.id`,
         [city, search],
       ),
     );

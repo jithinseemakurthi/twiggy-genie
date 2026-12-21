@@ -359,12 +359,28 @@ test("denied microphone leaves typing available and cart questions never buy", a
   await page.getByText("Try Genie free").click();
   await page.getByLabel("Voice input").click();
   await expect(page.getByRole("alert")).toContainText("microphone access");
+  await page.evaluate(() => {
+    const bad = () => {
+      if (
+        document
+          .querySelector(".trace summary")
+          ?.textContent?.match(/\b1 steps/)
+      )
+        document.body.dataset.badSteps = "yes";
+    };
+    new MutationObserver(bad).observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+  });
   await page.getByLabel("Message Genie").fill("What is in my basket?");
   await page.getByLabel("Send message").click();
   await expect(page.locator(".bot").last()).toContainText("cart is empty", {
     timeout: 20000,
   });
   await expect(page.locator(".trace")).toContainText("view cart");
+  expect(await page.locator("body").getAttribute("data-bad-steps")).toBeNull();
   await expect(page.getByText("Yes, confirm")).toHaveCount(0);
   await expect(page.locator(".track")).toHaveCount(0);
 });

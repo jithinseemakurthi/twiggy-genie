@@ -1,0 +1,293 @@
+.genieMark {
+  display: inline-block;
+  object-fit: contain;
+  flex: none;
+  vertical-align: middle;
+}
+.conversation .author {
+  align-items: center;
+  gap: 5px;
+}
+
+/* Only the landing page uses the discovery layout. */
+body:has(.discoveryHeader) { background: #fff; }
+#root:has(> .discoveryHeader) { overflow-x: clip; }
+.discoveryHeader .links a { background: transparent; }
+.discoveryHeader .account { border-radius: 12px; }
+.discovery { --orange: #ce3c10; --ink: #202724; }
+.landingHero {
+  position: relative;
+  isolation: isolate;
+  background: var(--orange);
+  box-shadow: 0 0 0 100vmax var(--orange);
+  clip-path: inset(0 -100vmax);
+  color: white;
+  padding: 38px 0 31px;
+}
+.landingCopy { position: relative; max-width: 56%; }
+.landingTitle small { display: block; margin-bottom: 12px; color: white; }
+.landingHero h1 {
+  font: 850 clamp(48px,5.3vw,76px)/1.01 "DM Sans Variable", sans-serif;
+  margin: 0;
+  color: white;
+  letter-spacing: -.052em;
+}
+.landingHero h1 em { display: block; color: #ffe8a6; font-style: normal; }
+.landingHero .intro {
+  color: white;
+  font-weight: 500;
+  font-size: 17px;
+  line-height: 1.45;
+  max-width: none;
+  margin: 14px 0 0;
+}
+.landingHero .trial {
+  margin: 22px 0 8px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 8px;
+  background: #fffdf7;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  border-radius: 20px;
+  box-shadow: 0 12px 26px #001e183b;
+}
+.landingHero .trial .startDiet {
+  display: grid;
+  gap: 1px;
+  background: transparent;
+  padding: 4px 18px;
+  border: none;
+  border-radius: 0;
+  text-align: left;
+  color: #596961;
+  font-size: 12px;
+  font-weight: 600;
+  width: min(16vw,190px);
+  min-width: 0;
+  height: auto;
+}
+.landingHero .trial .demoMoney {
+  border-left: 1px solid #d4dbd6;
+  width: min(13vw,154px);
+}
+.landingHero .trial :is(select,input[type=number]) {
+  padding: 0;
+  background: none;
+  border: 0;
+  color: #13392f;
+  font-size: 16px;
+  font-weight: 750;
+  min-width: 0;
+  margin: 0;
+  width: 100%;
+  height: 24px;
+}
+.landingHero .trial .ink {
+  background: #142e26;
+  color: white;
+  border-radius: 14px;
+  min-height: 54px;
+  padding: 0 16px;
+  font-size: 16px;
+  justify-content: center;
+}
+.landingHero .trial .ink:hover { background: #284f40; }
+.landingHero .landingBrowse {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.landingHero .landingBrowse:focus-visible { outline-color: #ffcb68; }
+.landingHero .demoNote {
+  display: inline-block; margin: 0 0 0 22px;
+  color: white;
+  font-size: 13px;
+}
+
+.landingPhoto {
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  width: 39%;
+  aspect-ratio: 1.05;
+  right: 1%;
+  top: 53%;
+  transform: translateY(-50%) rotate(-12deg);
+}
+.landingPhoto .paneer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #fcb959 url(/genie.svg) center / 50% no-repeat;
+  box-shadow: -8px 20px 32px #62160070, 0 0 0 18px #ffbb6136, 0 0 0 19px #ffdd9477;
+}
+.landingPhoto img {
+  position: absolute;
+  width: 281%;
+  height: auto;
+  max-width: none;
+  left: -130.5%;
+  top: -4%;
+}
+.landingPhoto svg {
+  position: absolute;
+  width: 18%;
+  height: auto;
+  top: 1%;
+  left: 1%;
+  color: #ffe396;
+}
+.discovery .exploreArea .browseHead {
+  padding: 0;
+  border: 0;
+  margin: 34px 0 14px;
+  flex-wrap: wrap;
+}
+.discovery .browseHead h2 {
+  color: var(--ink);
+  font: 850 clamp(24px,2.25vw,32px)/1.15 "DM Sans Variable", sans-serif;
+  letter-spacing: -.045em;
+}
+.discovery .browseHead h2 span { color: #655c53; background: #f4f2ef; }
+.discovery .exploreArea .catalog { border: 1px solid transparent; background: #f5f5f6; border-radius: 12px; }
+.discovery .catalog:focus-within { border-color: #2363bd; }
+.discovery .sortControls > * { border-radius: 12px; min-height: 44px; }
+.discovery .exploreArea nav {
+  margin: 0 0 20px;
+  gap: 10px;
+  padding: 5px 4px;
+}
+.discovery nav button {
+  min-height: 44px;
+  padding: 5px 14px 5px 6px;
+  font-size: 14px;
+  border-radius: 24px;
+  border: 1px solid #e6e5e3;
+  color: #403f3c;
+}
+.discovery nav button:first-child { padding-inline: 16px; }
+.discovery nav button .foodPhoto { width: 32px; height: 32px; }
+.discovery nav button[aria-pressed=true], .discovery nav button:hover {
+  background: #fff2e9;
+  border-color: #eb672f;
+  color: #a83409;
+}
+.discovery .exploreArea article {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 32px 24px;
+}
+.discovery .exploreArea article .card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  background: transparent;
+  border: none;
+  padding: 0;
+  gap: 0;
+  box-shadow: none;
+  border-radius: 0;
+  text-align: left;
+  min-width: 0;
+}
+.discovery .exploreArea article .card > .foodPhoto {
+  height: auto;
+  width: 100%;
+  aspect-ratio: 1.58;
+  border-radius: 18px;
+}
+.discovery .exploreArea article .card > div {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 4px 0;
+  gap: 5px;
+}
+.discovery .exploreArea article .card strong {
+  color: var(--ink);
+  font-size: 19px;
+  line-height: 1.2;
+  letter-spacing: -.035em;
+  padding: 0;
+}
+.discovery .card:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.discovery .exploreArea article .card p { font-size: 14px; color: #66645f; margin: 0; }
+.discovery .exploreArea article .card b {
+  top: 10px;
+  left: 10px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  color: #fff;
+  background: #13382eef;
+  font-size: 13px;
+  gap: 4px;
+}
+.discovery .card b svg { color: #ffd37d; }
+.discovery .card b .availability {
+  background: transparent;
+  padding: 0 0 0 8px;
+  border-left: 1px solid #ffffff66;
+  border-radius: 0;
+  color: white;
+}
+.discovery .exploreArea article .card.closed b { background: #4a342cf5; }
+.discovery .card > svg { display:none; }
+.discovery .exploreArea article .card .menuStats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 0;
+  border: none;
+  font-size: 13px;
+  font-weight: 650;
+  color: #34332f;
+}
+.discovery .menuStats span + span { color: #196047; }
+@media (max-width: 1050px) {
+  .discovery .exploreArea article { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 24px 16px; }
+  .landingHero .trial .startDiet { padding-inline: 8px; }
+  .landingHero .trial .startDiet:not(.demoMoney) { min-width: 138px; }
+  .landingHero .trial .ink { padding: 0 12px; font-size: 14px; }
+  .landingHero .demoNote { display: block; margin: 0; }
+  .landingHero .intro { max-width: 360px; }
+}
+@media (max-width: 830px) {
+  .landingPhoto svg { display: none; }
+  .landingHero .trial {
+    display: grid;
+    grid-template-columns: minmax(0,1.45fr) minmax(0,1fr);
+    width: min(100%,390px);
+    row-gap: 8px;
+    border-radius: 17px;
+  }
+  .landingHero .trial .startDiet { width: 100%; padding: 2px 7px; }
+  .landingHero .trial .ink { grid-column: 1/-1; min-height: 46px; border-radius: 11px; font-size: 16px; }
+}
+@media (max-width: 700px) {
+  .landingHero { padding: 25px 4px 16px; }
+  .landingCopy { max-width: none; }
+  .landingTitle { width: 62%; }
+  .landingHero h1 { font-size: clamp(31px,9.6vw,55px); }
+  .landingHero .intro { font-size: 14px; margin-top: 10px; max-width: 245px; }
+  .landingPhoto { width: min(43%,235px); right: -11%; top: 21%; }
+  .landingHero .trial { width: 100%; margin: 16px 0 0; }
+  .landingActions { text-align: center; }
+  .landingHero .demoNote { font-size: 12px; }
+  .discovery .exploreArea .browseHead { margin: 24px 0 8px; gap: 10px; }
+  .discovery .exploreArea nav { margin-bottom: 12px; }
+  .discovery .exploreArea article { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 22px 12px; }
+  .discovery .exploreArea article .card > .foodPhoto { aspect-ratio: 1.25; border-radius: 14px; }
+  .discovery .exploreArea article .card > div { padding: 9px 1px 0; gap: 4px; }
+  .discovery .exploreArea article .card strong { font-size: 16px; }
+  .discovery .exploreArea article .card b { left: 7px; top: 7px; font-size: 12px; padding: 4px 6px; }
+  .discovery .exploreArea article .card p { font-size: 13px; }
+}

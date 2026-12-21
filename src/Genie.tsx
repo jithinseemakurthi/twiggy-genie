@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import {
   MessageSquarePlus,
-  Sparkles,
   ArrowRight,
   SlidersHorizontal,
   Trash2,
@@ -22,6 +21,7 @@ import {
 import "./genie.css";
 import "./chat.css";
 import { FoodPhoto, DishArt } from "./FoodPhoto";
+import { GenieMark } from "./GenieMark";
 type Api = (path: string, body?: any) => Promise<any>;
 export function Genie({
   refresh,
@@ -374,7 +374,7 @@ export function Genie({
             <div className="welcome">
               <div className="chatCover">
                 <small>
-                  <Sparkles size={16} /> {profile.city} ·{" "}
+                  <GenieMark size={20} /> {profile.city} ·{" "}
                   {profile.diet === "nonveg"
                     ? "Non-veg"
                     : profile.diet === "veg"
@@ -391,7 +391,9 @@ export function Genie({
                   "Suggest a meal",
                   "Spicy veg under ₹300",
                   "Bhai, kuch halka chahiye",
-                  "Suggest non-veg under ₹300",
+                  profile.diet === "nonveg"
+                    ? "Suggest non-veg under ₹300"
+                    : "Suggest a veg snack",
                 ].map((s, i) => {
                   return (
                     <button
@@ -400,8 +402,8 @@ export function Genie({
                       onClick={() => send(s)}
                     >
                       <FoodPhoto
-                        index={[1, 0, 5, 2][i]}
-                        variant={i === 3 ? 1 : 0}
+                        index={[1, 4, 5, profile.diet === "nonveg" ? 2 : 3][i]}
+                        variant={i === 3 && profile.diet === "nonveg" ? 1 : 0}
                       />
                       <span>{s}</span>
                       <ChevronRight size={17} />
@@ -416,7 +418,7 @@ export function Genie({
               <div className="mine">{t.message}</div>
               {t.reply && (
                 <div className="author">
-                  <Sparkles size={13} /> Genie
+                  <GenieMark size={22} /> Genie
                 </div>
               )}
               {t.reply && (
@@ -453,7 +455,10 @@ export function Genie({
           )}
           {trace.length > 0 && (
             <details className="trace" open={busy}>
-              <summary>Tool activity · {trace.length} steps</summary>
+              <summary>
+                Tool activity · {trace.length}{" "}
+                {trace.length === 1 ? "step" : "steps"}
+              </summary>
               {trace.map((t, i) => (
                 <code
                   key={i}
@@ -636,7 +641,7 @@ export function Genie({
                 ? "Listening…"
                 : dialog.retryDiet
                   ? "Type yes or no…"
-                  : "What would you like to eat?"
+                  : "Ask Genie…"
             }
             onChange={(e) => type(e.target.value)}
           />
@@ -676,10 +681,8 @@ export function Genie({
                 <path fill="#ffca63" d="M53 36l54 4 2 59-64 -5z" />
                 <path d="M66 47V32a14 14 0 0 1 28 0v16" fill="none" />
                 <path d="M66 63v4m20-4v4m-16 8q6 7 12 0" fill="none" />
-                <path
-                  d="M26 27q1 10 10 11-9 2-10 11-2-9-10-11 9-1 10-11zm115 27q1 7 8 8-7 1-8 9-1-8-8-9 7-1 8-8z"
-                  fill="#ffca63"
-                />
+                <circle cx="26" cy="38" r="4" fill="#ffca63" />
+                <circle cx="141" cy="62" r="3" fill="#ffca63" />
               </g>
             </svg>
             <strong>Your cart is empty</strong>

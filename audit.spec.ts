@@ -75,6 +75,31 @@ test("failed initial catalog load is recoverable in place", async ({
   await page.getByText("Retry restaurants").click();
   await expect(page.locator(".card")).toHaveCount(20);
 });
+for (const [description, response] of [
+  [
+    "Vite's HTML response",
+    { contentType: "text/html", body: "<!doctype html>" },
+  ],
+  [
+    "a null catalog response",
+    { contentType: "application/json", body: "null" },
+  ],
+] as const) {
+  test("keeps the landing usable after " + description, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.route(
+      "**/api/restaurants?*",
+      (route) => route.fulfill({ status: 200, ...response }),
+      { times: 1 },
+    );
+    await page.goto(process.env.TEST_URL || local);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.getByRole("button", { name: "Retry restaurants" }).click();
+    await expect(page.locator(".card")).toHaveCount(20);
+    expect(errors).toEqual([]);
+  });
+}
 test("a review cannot be submitted after the five minute approval expires", async ({
   page,
 }) => {
@@ -201,14 +226,15 @@ test("delivery city and menu stay consistent after changing city", async ({
   page,
 }) => {
   await demo(page);
-  await page.getByLabel("Browse city").selectOption("Mumbai");
+  await page.getByRole("button", { name: /^Browse city/ }).click();
+  await page.getByRole("button", { name: "Mumbai", exact: true }).click();
   await expect(page.locator(".profilePanel")).toBeVisible();
   await expect(page.locator("[name=city]")).toHaveValue("Mumbai");
   await page.getByText("Save preferences").click();
   await expect(page.locator(".conversation .genieHeading")).toContainText(
     "Mumbai",
   );
-  await expect(page.getByLabel("Browse city")).toHaveValue("Mumbai");
+  await expect(page.getByRole("button", { name: "Browse city, current city Mumbai" })).toBeVisible();
   expect((await get(page, "me")).profile.city).toBe("Mumbai");
 });
 test("failed menu request replaces loading indicator and can be retried", async ({

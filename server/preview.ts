@@ -19,7 +19,23 @@ if (!process.env.DATABASE_URL) {
     );
   const dishes = read("dishes");
   mkdirSync("dist/catalog", { recursive: true });
-  writeFileSync("dist/catalog/index.json", JSON.stringify(restaurants));
+  writeFileSync(
+    "dist/catalog/index.json",
+    JSON.stringify(
+      restaurants.map((r) => {
+        const menu = dishes.filter((d) => d.restaurant_id === r.id);
+        return {
+          ...r,
+          min_price: menu.length ? Math.min(...menu.map((d) => d.price)) : null,
+          veg_count: new Set(
+            menu
+              .filter((d) => d.veg_type === "veg")
+              .map((d) => d.name.split(" (")[0]),
+          ).size,
+        };
+      }),
+    ),
+  );
   for (const r of restaurants)
     writeFileSync(
       "dist/catalog/" + r.id + ".json",

@@ -53,6 +53,8 @@ Use Node 24 with npm. No cloud account is required. On Linux CPU machines set ON
 
 Open http://127.0.0.1:4317 and create a test account. Use fictional information. No shared credentials. Stop the server before reseeding the embedded database. Rebuild after frontend changes.
 
+For frontend hot reload, keep the local backend running on port 4317 and run `node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 45317` in a second terminal. Open http://127.0.0.1:45317. Vite forwards API and MCP requests to the local backend.
+
 The seed command downloads the organizer's [official v1 archive](https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797832421911-twiggy_genie_v1.zip) if missing, verifies the archive SHA-256 and upserts the JSON files. It checks 6 cities, 120 restaurants, 25 dishes each and 40 sample intents. Keep data/ and .local/ private. Local mode uses PGlite and scrypt passwords for development only.
 
 ## Supabase
@@ -197,3 +199,19 @@ Day 2 — Codex implemented transaction handling, cart and checkout rules, filte
 Day 1 deployment — Codex configured the hosted database, restricted runtime permissions, TLS and Vercel integration and exercised the live endpoints and mobile login flow.
 
 Day 1 — OpenAI Codex assisted with requirements analysis, dataset inspection, SQL, the TypeScript API, UI, tests and documentation. Review the implementation and record later changes before submission.
+### Optional Google sign-in
+
+Google sign-in uses the hosted Supabase project and the existing Twiggy
+session. Local database mode continues to support email sign-in and demos.
+Set `GOOGLE_AUTH_ORIGIN` to the exact site origin that initiates sign-in. Use
+that origin for both the browser URL and the application configuration.
+
+When configuring the provider, enable Google in Supabase Auth with a Google
+OAuth web client. Register the callback shown by Supabase in the Google
+client, typically `https://<project-ref>.supabase.co/auth/v1/callback`. Add
+`<GOOGLE_AUTH_ORIGIN>/api/auth/google/callback` to the Supabase redirect
+allowlist. Keep the Google client secret in the provider configuration.
+
+The city picker lists the six cities in the supplied dataset. An alternate
+spelling such as Bangalore resolves to the catalog name Bengaluru. Searching
+for a city outside the catalog leaves the current selection intact.

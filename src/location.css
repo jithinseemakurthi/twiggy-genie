@@ -1,0 +1,14 @@
+header .cityTrigger {
+  min-height: 44px;
+  padding: 4px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  white-space: nowrap;
+}
+.cityTrigger:hover { text-decoration: underline; }
+.cityPicker label { display: grid; gap: 6px; font-weight: 650; }
+.cityPicker input { width: 100%; min-height: 44px; }
+.cityPicker p { margin-block: 16px 10px; }
+.cityChoices { display: flex; flex-wrap: wrap; gap: 8px; }
+.cityChoices button { min-height: 44px; }

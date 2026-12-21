@@ -17,50 +17,80 @@ const tiles = [
   "chocolate brownie",
   "fruit custard",
 ];
-const classic = [
-  /dosa/i,
-  /paneer butter|kadai paneer/i,
-  /veg dum biryani/i,
-  /pani puri/i,
-  /noodles/i,
-  /quinoa salad/i,
-  /prawn curry/i,
-  /gulab jamun/i,
-  /idli/i,
-  /medu vada/i,
-  /thali/i,
-  /chicken biryani/i,
-  /pav bhaji/i,
-  /manchurian/i,
-  /paneer tikka salad/i,
-  /fish fry/i,
-  /rasmalai/i,
-  /butter chicken|chettinad chicken/i,
+const market = [
+  "Kadai Paneer",
+  "Mysore Masala Dosa",
+  "Chettinad Chicken",
+  "Rogan Josh",
+  "Crab Masala",
+  "Egg Biryani",
+  "Grilled Chicken Bowl",
+  "Millet Khichdi",
+  "Mutton Biryani",
+  "Paneer Biryani",
+  "Peanut Chikki",
+  "Sprouts Chaat",
+  "Masala Dosa",
+  "Paneer Butter Masala",
+  "Butter Chicken",
+  "Hyderabadi Chicken Biryani",
 ];
+const classic = [
+  "",
+  "",
+  "Veg Dum Biryani",
+  "Pani Puri",
+  "Veg Hakka Noodles",
+  "Quinoa Salad",
+  "Prawn Curry",
+  "Gulab Jamun",
+  "Idli Sambar",
+  "Medu Vada",
+  "Veg Thali",
+  "",
+  "Pav Bhaji",
+  "Veg Manchurian",
+  "Paneer Tikka Salad",
+  "Fish Fry",
+  "Rasmalai",
+];
+export function photoKey(name: string) {
+  const base = name.split(" (")[0].trim().toLowerCase();
+  const key = market.findIndex((n) => n.toLowerCase() === base);
+  if (key >= 0) return { file: "market.webp", tile: key };
+  const tile = tiles.indexOf(base);
+  if (tile >= 0) return { file: "menu.webp", tile };
+  const i = classic.findIndex((n) => n && n.toLowerCase() === base);
+  return i < 0
+    ? null
+    : { file: i < 9 ? "sheet.webp" : "second.webp", tile: i % 9 };
+}
 export function DishArt({ name }: { name: string }) {
-  const tile = tiles.findIndex((t) => name.toLowerCase().startsWith(t));
-  const i = classic.findIndex((re) => re.test(name));
-  if (tile < 0 && i < 0) return null;
-  const pos = (v: number) => 0.48 + v * 33.01 + "%";
   return (
     <div className="dishArt" title="Illustrative food photo">
-      {tile >= 0 ? (
-        <span className="foodPhoto" aria-hidden="true">
-          <span
-            style={{
-              width: "max(100cqh,100cqw)",
-              height: "max(100cqh,100cqw)",
-              backgroundImage: "url(/food/menu.webp)",
-              backgroundSize: "406% 406%",
-              backgroundPosition:
-                pos(tile % 4) + " " + pos(Math.floor(tile / 4)),
-            }}
-          />
-        </span>
-      ) : (
-        <FoodPhoto index={i % 9} variant={Math.floor(i / 9)} />
-      )}
+      <CatalogPhoto name={name} />
     </div>
+  );
+}
+export function CatalogPhoto({ name }: { name: string }) {
+  const key = photoKey(name);
+  if (!key) return null;
+  const { tile, file } = key;
+  if (file === "sheet.webp" || file === "second.webp")
+    return <FoodPhoto index={tile} variant={Number(file === "second.webp")} />;
+  const pos = (v: number) => 0.48 + v * 33.01 + "%";
+  return (
+    <span className="foodPhoto" aria-hidden="true">
+      <span
+        style={{
+          width: "max(100cqh,100cqw)",
+          height: "max(100cqh,100cqw)",
+          backgroundImage: "url(/food/" + file + ")",
+          backgroundSize: "406% 406%",
+          backgroundPosition: pos(tile % 4) + " " + pos(Math.floor(tile / 4)),
+        }}
+      />
+    </span>
   );
 }
 export function FoodPhoto({

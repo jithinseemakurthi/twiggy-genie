@@ -4,7 +4,6 @@ import {
   MapPin,
   ShoppingBag,
   Compass,
-  Sparkles,
   Search,
   Star,
   ArrowUpRight,
@@ -17,7 +16,9 @@ import { AssistantAccess } from "./AssistantAccess";
 import { Genie, Group } from "./Genie";
 import { useCommerce } from "./Commerce";
 import "./polish.css";
-const cities = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
+import { cities } from "../shared/locations.js";
+import { LocationPicker } from "./LocationPicker";
+import "./location.css";
 const cuisines = [
   "South Indian",
   "North Indian",
@@ -34,6 +35,29 @@ import "./dining.css";
 import { RestaurantMenu } from "./RestaurantMenu";
 import { FoodPhoto } from "./FoodPhoto";
 import "./kitchen.css";
+import "./market.css";
+import "./landing.css";
+import { GenieMark } from "./GenieMark";
+import covers from "./covers.json";
+import { CatalogPhoto } from "./FoodPhoto";
+
+async function readList(
+  load: Promise<unknown>,
+  message: string,
+): Promise<any[]> {
+  const result = await load;
+  if (!Array.isArray(result)) throw Error(message);
+  return result;
+}
+
+async function previewJson(path: string): Promise<unknown> {
+  const response = await fetch(path);
+  if (!response.ok) throw Error("Catalog unavailable. Please retry.");
+  return response.json().catch(() => {
+    throw Error("Catalog unavailable. Please retry.");
+  });
+}
+
 async function api(path: string, body?: any) {
   const r = await fetch(
     "/api/" + path,
@@ -46,7 +70,9 @@ async function api(path: string, body?: any) {
       : { cache: "no-store" },
   );
   if (r.status === 401 && path === "me") return null;
-  const json = await r.json().catch(() => null);
+  const json = await r.json().catch(() => {
+    throw Error("Service unavailable. Please retry.");
+  });
   if (!r.ok) throw Error(json?.error || "Please retry or sign in again.");
   return json;
 }
@@ -92,9 +118,12 @@ function App() {
     setMenuFailed(false);
     open("menu");
     try {
-      const items = preview
-        ? await fetch("/catalog/" + r.id + ".json").then((res) => res.json())
-        : await api("menu/" + r.id);
+      const items = await readList(
+        preview
+          ? previewJson("/catalog/" + r.id + ".json")
+          : api("menu/" + r.id),
+        "Menu unavailable. Please retry.",
+      );
       if (ticket === menuRequest.current) setMenu(items);
     } catch (e: any) {
       if (ticket === menuRequest.current) {
@@ -123,20 +152,41 @@ function App() {
     return u;
   }
   useEffect(() => {
-    if (!preview) refresh().catch((e) => warn(e.message));
+    if (preview) return;
+    const url = new URL(location.href);
+    const google = url.searchParams.get("google");
+    if (google) {
+      url.searchParams.delete("google");
+      history.replaceState(history.state, "", url);
+    }
+    refresh().then((account) => {
+      if (!google) return;
+      if (google === "ok" && account) {
+        if (!account.profile.city) open("profile");
+        return;
+      }
+      open("login");
+      warn(
+        google === "cancelled"
+          ? "Google sign-in didn't finish. You can try again or use email."
+          : google === "conflict"
+            ? "This email belongs to an existing account. Sign in with your original method."
+            : "Google sign-in is unavailable or the attempt expired. Please try again or use email.",
+      );
+    }).catch((e) => warn(e.message));
   }, []);
   useEffect(() => {
     let live = true;
     setRows([]);
     catalogFailed("");
-    (preview
-      ? fetch("/catalog/index.json")
-          .then((r) => r.json())
-          .then((rs) => rs.filter((r: any) => r.city === city))
-      : api("restaurants?city=" + city)
+    readList(
+      preview
+        ? previewJson("/catalog/index.json")
+        : api("restaurants?city=" + city),
+      "Restaurant list unavailable. Please retry.",
     )
       .then((r) => {
-        if (live) setRows(r);
+        if (live) setRows(preview ? r.filter((row) => row.city === city) : r);
       })
       .catch((e) => {
         if (live) catalogFailed(e.message);
@@ -208,16 +258,42 @@ function App() {
   const p = user?.profile || {};
   const [browsing, setBrowsing] = useState(false);
   useEffect(() => {
-    const target = document.getElementById("explore");
+    const target = document.querySelector(".desk .compose");
     if (!target) return;
     const observer = new IntersectionObserver(
-      ([entry]) => setBrowsing(entry.boundingClientRect.top < 0),
+      ([entry]) => setBrowsing(entry.boundingClientRect.bottom <= 0),
       { threshold: 0 },
     );
-    observer.observe(target.querySelector(".browseHead") ?? target);
+    observer.observe(target);
     return () => observer.disconnect();
   }, [p.city]);
   const shop = useCommerce(api, user, panel, open, warn);
+  async function signInWithGoogle() {
+    wait(true);
+    warn("");
+    try {
+      const result = await api("auth/google", {
+        city,
+        group: location.hash.startsWith("#group=") ? location.hash : "",
+      });
+      location.assign(result.url);
+    } catch (e: any) {
+      warn(e.message);
+      wait(false);
+    }
+  }
+  function selectCity(name: string) {
+    if (name === city) {
+      open("");
+    } else if (user) {
+      open("profile");
+      chooseDelivery(name);
+    } else {
+      setCity(name);
+      resetSearch();
+      open("");
+    }
+  }
   useEffect(() => {
     if (user?.profile.city && location.hash.startsWith("#group="))
       open("group");
@@ -240,7 +316,7 @@ function App() {
   }
   return (
     <>
-      <header id="top" tabIndex={-1}>
+      <header className={!p.city ? "discoveryHeader" : undefined} id="top" tabIndex={-1}>
         <a className="brand" href="#top" aria-label="Twiggy Genie home">
           <img src="/genie.svg" width="52" height="52" alt="" />
           <span>
@@ -253,26 +329,16 @@ function App() {
           </a>
           {p.city && <button onClick={() => open("orders")}>My orders</button>}
         </div>
-        <label className="location">
-          <MapPin size={17} />
-          <select
-            aria-label="Browse city"
-            value={city}
-            onChange={(e) => {
-              if (p.city) {
-                open("profile");
-                chooseDelivery(e.target.value);
-                return;
-              }
-              setCity(e.target.value);
-              resetSearch();
-            }}
-          >
-            {cities.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-        </label>
+        <button
+          type="button"
+          className="location cityTrigger"
+          aria-label={"Browse city, current city " + city}
+          aria-haspopup="dialog"
+          onClick={() => open("location")}
+        >
+          <MapPin size={17} aria-hidden="true" />
+          {city}
+        </button>
         <button
           className="ink account"
           aria-label={preview ? "Preview" : user ? "Profile" : "Sign in"}
@@ -298,7 +364,7 @@ function App() {
           </button>
         )}
       </header>
-      <main>
+      <main className={!p.city ? "discovery" : undefined}>
         {p.city && (
           <Genie
             refresh={refresh}
@@ -310,76 +376,89 @@ function App() {
           />
         )}
         {!p.city && (
-          <section className="hero">
-            <div>
-              <small>
-                <Sparkles size={15} />
-                {location.hash.startsWith("#group=")
-                  ? "YOU’RE INVITED TO A GROUP ORDER"
-                  : "TWIGGY GENIE  ·  AI FOOD ASSISTANT"}
-              </small>
-              <h1>
-                A taste of
-                <br />
-                <em>{city}.</em>
-              </h1>
-              <p className="intro">
-                Tell Genie what you’re craving. Get a pick that fits your taste,
-                budget and delivery time.
-              </p>
-              {!preview && (
-                <form
-                  className="trial"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (user) open("profile");
-                    else demo();
-                  }}
-                >
-                  {!user && (
-                    <label className="startDiet">
-                      Diet
-                      <select
-                        aria-label="Demo diet"
-                        value={demoDiet}
-                        onChange={(e) => setDemoDiet(e.target.value)}
-                      >
-                        <option value="veg">Vegetarian</option>
-                        <option value="nonveg">Non-veg</option>
-                        <option value="jain">Jain</option>
-                        <option value="eggetarian">Eggetarian</option>
-                      </select>
-                    </label>
-                  )}
-                  {!user && (
-                    <label className="startDiet demoMoney">
-                      Budget (₹)
-                      <input
-                        aria-label="Demo budget"
-                        type="number"
-                        min="1"
-                        max="1000000"
-                        required
-                        value={demoBudget}
-                        onChange={(e) => setDemoBudget(e.target.value)}
-                      />
-                    </label>
-                  )}
-                  <button className="ink" disabled={busy}>
-                    {user
-                      ? "Finish profile"
-                      : location.hash.startsWith("#group=")
-                        ? "Join with demo profile"
-                        : "Try Genie free"}{" "}
-                    <ArrowUpRight size={17} />
-                  </button>
-                </form>
-              )}
-              {!preview && !user && (
-                <p className="demoNote">
-                  1-hour demo · Simulated orders · No payment
+          <section className="landingHero">
+            <div className="landingCopy">
+              <div className="landingTitle">
+                {location.hash.startsWith("#group=") && (
+                  <small>You're invited to a group order</small>
+                )}
+                <h1>Hungry, <em>{city}?</em></h1>
+                <p className="intro">
+                  Tell Genie your diet and budget. Discover your next meal.
                 </p>
-              )}
+              </div>
+              <div className="landingActions">
+                {!preview && (
+                  <form
+                    className="trial"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (user) open("profile");
+                      else demo();
+                    }}
+                  >
+                    {!user && (
+                      <label className="startDiet">
+                        Diet
+                        <select
+                          aria-label="Demo diet"
+                          value={demoDiet}
+                          onChange={(e) => setDemoDiet(e.target.value)}
+                        >
+                          <option value="veg">Vegetarian</option>
+                          <option value="nonveg">Non-veg</option>
+                          <option value="jain">Jain</option>
+                          <option value="eggetarian">Eggetarian</option>
+                        </select>
+                      </label>
+                    )}
+                    {!user && (
+                      <label className="startDiet demoMoney">
+                        Budget (₹)
+                        <input
+                          aria-label="Demo budget"
+                          type="number"
+                          min="1"
+                          max="1000000"
+                          required
+                          value={demoBudget}
+                          onChange={(e) => setDemoBudget(e.target.value)}
+                        />
+                      </label>
+                    )}
+                    <button className="ink" disabled={busy}>
+                      {user
+                        ? "Finish profile"
+                        : location.hash.startsWith("#group=")
+                          ? "Join with demo profile"
+                          : "Try Genie free"}{" "}
+                      <ArrowUpRight size={17} />
+                    </button>
+                  </form>
+                )}
+                <a className="landingBrowse" href="#explore">
+                  Browse restaurant menus{" "}
+                  <ArrowUpRight size={16} aria-hidden="true" />
+                </a>
+                {!preview && !user && (
+                  <p className="demoNote">
+                    1-hour demo · Simulated orders · No payment
+                  </p>
+                )}
+              </div>
+            </div>
+            <div className="landingPhoto" aria-hidden="true">
+              <div className="paneer">
+                <img
+                  src="/food/hero.webp"
+                  alt=""
+                  fetchPriority="high"
+                  onError={(event) => { event.currentTarget.hidden = true; }}
+                />
+              </div>
+              <svg width="0" height="0" viewBox="0 0 90 70" fill="none" stroke="currentColor" strokeWidth="7" strokeLinecap="round">
+                <path d="M13 55l31 4M24 20l30 19M64 5l8 21" />
+              </svg>
             </div>
           </section>
         )}
@@ -466,20 +545,34 @@ function App() {
           )}
           <article>
             {results.map((r) => {
-              const i = cuisines.indexOf(r.cuisine);
-              const variant = rows
-                .filter((x) => x.cuisine === r.cuisine)
-                .indexOf(r);
               return (
                 <button
                   className={r.is_open ? "card" : "card closed"}
                   key={r.id}
                   onClick={() => loadMenu(r)}
                 >
-                  <FoodPhoto index={i} variant={variant} />
+                  {r.id === "R112" ? (
+                    <span className="foodPhoto seafoodPair">
+                      <CatalogPhoto name="Prawn Curry" />
+                      <CatalogPhoto name="Fish Fry" />
+                    </span>
+                  ) : (
+                    <CatalogPhoto name={covers[r.id as keyof typeof covers]} />
+                  )}
                   <div>
                     <strong>{r.name}</strong>
-                    <p>{r.cuisine}</p>
+                    <p>{r.cuisine} menu</p>
+                    {Number.isFinite(r.min_price) && (
+                      <span className="menuStats">
+                        <span>From ₹{r.min_price}</span>
+                        {Number.isInteger(r.veg_count) && (
+                          <span>
+                            {r.veg_count} veg{" "}
+                            {r.veg_count === 1 ? "dish" : "dishes"}
+                          </span>
+                        )}
+                      </span>
+                    )}
                     <b>
                       <Star size={14} fill="currentColor" /> {r.rating}
                       <span className="availability">
@@ -507,14 +600,18 @@ function App() {
           )}
         </section>
         {browsing && p.city && !panel && (
-          <div className="returnBar">
+          <div
+            className="returnBar"
+            role="navigation"
+            aria-label="Ordering shortcuts"
+          >
             <button
               onClick={() => {
                 location.hash = "top";
                 document.getElementById("top")?.focus();
               }}
             >
-              <Sparkles size={17} /> Ask Genie
+              <GenieMark size={23} /> Back to Genie
             </button>
             <button onClick={() => open("cart")}>
               <ShoppingBag size={17} /> Cart · ₹{shop.cart?.total ?? 0}
@@ -535,6 +632,7 @@ function App() {
       </main>
       {panel && (
         <dialog
+          aria-labelledby="app-dialog-title"
           className={panel === "menu" ? "restaurantMenu" : panel + "Panel"}
           ref={(d) => {
             if (d && !d.open) d.showModal();
@@ -549,7 +647,7 @@ function App() {
             >
               <X />
             </button>
-            <h2>
+            <h2 id="app-dialog-title">
               {
                 {
                   profile: "Your preferences",
@@ -562,6 +660,7 @@ function App() {
                   menu: selected?.name,
                   signup: "Create account",
                   login: "Welcome back",
+                  location: "Choose a city",
                 }[panel]
               }
             </h2>
@@ -573,7 +672,9 @@ function App() {
             ) : (
               shop.content
             )) ??
-              (panel === "menu" ? (
+              (panel === "location" ? (
+                <LocationPicker city={city} onChoose={selectCity} />
+              ) : panel === "menu" ? (
                 menuFailed ? (
                   <button onClick={() => loadMenu(selected)}>Retry menu</button>
                 ) : (
@@ -780,6 +881,11 @@ function App() {
                           ? "Sign in"
                           : "Create account"}
                   </button>
+                  {(panel === "login" || panel === "signup") && (
+                    <button type="button" disabled={busy} onClick={signInWithGoogle}>
+                      Continue with Google
+                    </button>
+                  )}
                   {panel === "budget" ? (
                     <button type="button" onClick={() => open("")}>
                       Cancel

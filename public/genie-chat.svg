@@ -12,6 +12,4 @@
     <path d="M49 44Q53 37 58 44M35 48Q40 55 45 48" stroke="#391622" stroke-width="4" stroke-linecap="round" fill="none"/>
     <path d="M22 51h5m27 0h5" stroke="#ff9869" stroke-width="3" stroke-linecap="round"/>
   </g>
-  <path fill="#ffad13" d="M68 3Q69 13 79 14Q69 16 68 26Q66 16 57 14Q66 13 68 3Z"/>
-  <path fill="#f75922" d="M12 8Q13 15 20 16Q13 17 12 24Q11 17 4 16Q11 15 12 8Z"/>
 </svg>
