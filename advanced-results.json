@@ -1,6 +1,6 @@
 {
   "host": "https://twiggy-genie-weld.vercel.app",
-  "date": "2026-12-21T09:50:22.886Z",
+  "date": "2026-12-21T10:08:31.163Z",
   "passed": 15,
   "results": [
     {
@@ -92,7 +92,7 @@
       "turns": [
         "suggest a dessert | suggest | For lunch in Bengaluru: 1 × Fruit Custard (Regular) from Biryani Express 31 · ₹124 · 28 min. Say “add it” to review.",
         "start over | cleared | Cart cleared. Your profile restrictions still apply.",
-        "add it | clarify | Which dish or cuisine are you in the mood for?"
+        "add it | clarify | Which dish should I add?"
       ]
     },
     {
@@ -116,7 +116,7 @@
         "yes | refuse | Preview changed, expired or already used. Review the cart again.",
         "review order | preview | 3 × Idli Sambar from Chaat Hub 1 · ₹858 · 50 min (city centre). Place this simulated order?",
         "haan ji | placed | Order ho gaya! 3 × Idli Sambar from Chaat Hub 1 · ₹858 · 50 min (city centre).",
-        "cancel order | status | Your order is cancelled."
+        "cancel order | status | Aapka order cancelled."
       ]
     }
   ]

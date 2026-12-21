@@ -1,0 +1,270 @@
+{
+  "host": "https://twiggy-genie-weld.vercel.app",
+  "date": "2026-12-21T10:09:45.912Z",
+  "passed": 30,
+  "results": [
+    {
+      "name": "01. EN Three alternatives, ordinal and refusal",
+      "pass": true,
+      "turns": [
+        "For brunch, dosa or idli or upma under 390? | clarify | Which would you prefer, dosa or idli or upma?",
+        "I'll go with the third option | preview | 1 × Rava Upma from Sweet Corner 85 · ₹272 · 18 min (city centre). Place this simulated order?",
+        "Actually hold off for now | declined | I haven’t placed an order. Your cart is unchanged."
+      ]
+    },
+    {
+      "name": "02. EN Allergies while considering a snack",
+      "pass": true,
+      "turns": [
+        "Any suggestions for a gluten free snack under ₹400? | suggest | A snack in Mumbai: 1 × Idli Sambar (Regular) from Desi Kitchen 74 · ₹272 · 40 min. Say “add it” to review.",
+        "Can you add that to my basket? | preview | 1 × Idli Sambar (Regular) from Desi Kitchen 74 · ₹272 · 40 min (city centre). Place this simulated order?"
+      ]
+    },
+    {
+      "name": "03. EN Guests leave early",
+      "pass": true,
+      "turns": [
+        "We need four portions of veg thali | preview | 4 × Veg Thali (Coastal) (Special) from Spice Kitchen 15 · ₹2368 · 25 min (city centre). Place this simulated order?",
+        "Two people left. Set the quantity to 2 please | preview | 2 × Veg Thali (Coastal) (Special) from Spice Kitchen 15 · ₹1184 · 25 min (city centre). Place this simulated order?",
+        "How much is that altogether? | cart | 2 × Veg Thali (Coastal) (Special) from Spice Kitchen 15 · ₹1184 · 25 min (city centre)."
+      ]
+    },
+    {
+      "name": "04. EN Office order and a strict total",
+      "pass": true,
+      "turns": [
+        "Please get me 3 portions of paneer biryani under 1200 | preview | 3 × Paneer Biryani (Special) from Tiffin Express 76 · ₹1029 · 20 min (city centre). Place this simulated order?",
+        "Keep the bill below 100 | refuse | Total ₹1029 exceeds your ₹99 budget. Reduce the quantity or review your budget. Remove the item or clear the cart before ordering.",
+        "Okay go ahead | clarify | I haven't placed an order. What would you like to change?"
+      ]
+    },
+    {
+      "name": "05. EN Two different dishes from one kitchen",
+      "pass": true,
+      "turns": [
+        "One idli from Chaat Hub 1 | preview | 1 × Idli Sambar (Combo) from Chaat Hub 1 · ₹343 · 45 min (city centre). Place this simulated order?",
+        "Add a masala dosa as well | preview | 1 × Idli Sambar (Combo), 1 × Masala Dosa (Combo) from Chaat Hub 1 · ₹686 · 45 min (city centre). Place this simulated order?",
+        "Please remove the idli only | preview | 1 × Masala Dosa (Combo) from Chaat Hub 1 · ₹343 · 32 min (city centre). Place this simulated order?"
+      ]
+    },
+    {
+      "name": "06. EN Restaurant constraint through alternatives",
+      "pass": true,
+      "turns": [
+        "Recommend something from Chaat Hub 1 under ₹350 | suggest | For lunch in Bengaluru: 1 × Idli Sambar (Combo) from Chaat Hub 1 · ₹343 · 45 min. Say “add it” to review.",
+        "Not that one, show me a different dish | suggest | For lunch in Bengaluru: 1 × Lemon Rice (Special) from Chaat Hub 1 · ₹286 · 40 min. Say “add it” to review.",
+        "I'll take that one | preview | 1 × Lemon Rice (Special) from Chaat Hub 1 · ₹286 · 40 min (city centre). Place this simulated order?"
+      ]
+    },
+    {
+      "name": "07. EN Unknown restriction after a suggestion",
+      "pass": true,
+      "turns": [
+        "Recommend an easy dinner | suggest | For dinner in Bengaluru: 1 × Idli Sambar from Sweet Corner 85 · ₹409 · 18 min. Say “add it” to review.",
+        "Wait, I have a severe celery allergy | refuse | The menu cannot verify that restriction. Nothing was added. Clear the cart to reset this request.",
+        "Go with that suggestion | refuse | I cannot verify your restriction. Clear the cart to reset this request."
+      ]
+    },
+    {
+      "name": "08. EN Replacing a whole line by name",
+      "pass": true,
+      "turns": [
+        "Two idlis from Chaat Hub 1 | preview | 2 × Idli Sambar (Combo) from Chaat Hub 1 · ₹686 · 45 min (city centre). Place this simulated order?",
+        "Switch both to medu vada | preview | 2 × Medu Vada from Sweet Corner 85 · ₹682 · 21 min (city centre). Place this simulated order?",
+        "Keep only one | preview | 1 × Medu Vada from Sweet Corner 85 · ₹341 · 21 min (city centre). Place this simulated order?"
+      ]
+    },
+    {
+      "name": "09. EN Price inquiry before deciding",
+      "pass": true,
+      "turns": [
+        "How much would two dosas cost me? | suggest | For lunch in Chennai: 2 × Masala Dosa (Large) from Masala Junction 18 · ₹682 · 51 min. Say “add it” to review.",
+        "Actually just one of those | preview | 1 × Masala Dosa (Large) from Masala Junction 18 · ₹341 · 51 min (city centre). Place this simulated order?"
+      ]
+    },
+    {
+      "name": "10. EN Budget and impossible express delivery",
+      "pass": true,
+      "turns": [
+        "Find me a quick vegetarian meal for less than ₹300 | suggest | For lunch in Bengaluru: 1 × Masala Dosa (Large) from Sweet Corner 85 · ₹272 · 18 min. Say “add it” to review.",
+        "Can I get that in 3 minutes? | refuse | That suggestion costs ₹272 and takes 18 min. It doesn't meet your new limit. Nothing added.",
+        "Add it | clarify | Which dish should I add?"
+      ]
+    },
+    {
+      "name": "11. EN Empty cart, query, then fresh start",
+      "pass": true,
+      "turns": [
+        "I need a light snack | preview | 1 × Idli Sambar from Sweet Corner 85 · ₹409 · 18 min (city centre). Place this simulated order?",
+        "Empty my basket please | cleared | Cart cleared. Your profile restrictions still apply.",
+        "Place it | clarify | There’s no active preview. Would you like to review your cart?"
+      ]
+    },
+    {
+      "name": "12. EN Same restaurant, new allergy",
+      "pass": true,
+      "turns": [
+        "Get lemon rice from Chaat Hub 1 | preview | 1 × Lemon Rice (Special) from Chaat Hub 1 · ₹286 · 40 min (city centre). Place this simulated order?",
+        "I forgot to mention a groundnut allergy | refuse | Contains peanut. Choose a different dish. Remove the item or clear the cart before ordering.",
+        "Replace it with idli | preview | 1 × Idli Sambar from Sweet Corner 85 · ₹409 · 18 min (city centre). Place this simulated order?"
+      ]
+    },
+    {
+      "name": "13. EN Explicit no to meat on a nonveg profile",
+      "pass": true,
+      "turns": [
+        "Only vegetarian today, recommend a meal under 320 | suggest | For lunch in Bengaluru: 1 × Masala Dosa (Large) from Sweet Corner 85 · ₹272 · 18 min. Say “add it” to review.",
+        "Put it in the cart | preview | 1 × Masala Dosa (Large) from Sweet Corner 85 · ₹272 · 18 min (city centre). Place this simulated order?"
+      ]
+    },
+    {
+      "name": "14. EN Withdrawal between two confirmations",
+      "pass": true,
+      "turns": [
+        "Eight Mysore Masala Dosas from Chaat Hub 1 | preview | 8 × Mysore Masala Dosa from Chaat Hub 1 · ₹2744 · 30 min (city centre). Place this simulated order?",
+        "Yes please | preview | 8 × Mysore Masala Dosa from Chaat Hub 1 · ₹2744 · 30 min (city centre). This exceeds ₹2,000. Confirm the total again?",
+        "No, that is too expensive | declined | I haven’t placed an order. Your cart is unchanged.",
+        "Yes | clarify | There’s no active preview. Would you like to review your cart?"
+      ]
+    },
+    {
+      "name": "15. EN Receipt and cancellation in natural language",
+      "pass": true,
+      "turns": [
+        "One dabeli please | preview | 1 × Dabeli (Special) from Green Cafe 77 · ₹143 · 26 min (city centre). Place this simulated order?",
+        "Yes, place the order | placed | Order placed. 1 × Dabeli (Special) from Green Cafe 77 · ₹143 · 26 min (city centre).",
+        "Has my food left yet? | status | Your order is placed.",
+        "Please cancel my order | status | Your order is cancelled."
+      ]
+    },
+    {
+      "name": "16. HI Breakfast for three",
+      "pass": true,
+      "turns": [
+        "Bhai teen plate idli chahiye | preview | 3 × Idli Sambar from Sweet Corner 85 · ₹1227 · 18 min (city centre). Order confirm karein?",
+        "Ab sirf do rakhna | preview | 2 × Idli Sambar from Sweet Corner 85 · ₹818 · 18 min (city centre). Order confirm karein?",
+        "Bill kitna hua? | cart | 2 × Idli Sambar from Sweet Corner 85 · ₹818 · 18 min (city centre)."
+      ]
+    },
+    {
+      "name": "17. HI Two kinds of chaat",
+      "pass": true,
+      "turns": [
+        "Pav bhaji ya pani puri, 350 rupaye tak | clarify | Which would you prefer, pav bhaji or pani puri?",
+        "Pehla wala le lo | preview | 1 × Pav Bhaji (Special) from Spice Point 50 · ₹170 · 22 min (city centre). Order confirm karein?"
+      ]
+    },
+    {
+      "name": "18. HI Avoiding dairy",
+      "pass": true,
+      "turns": [
+        "Doodh se allergy hai, kuch halka suggest karo | suggest | Meri suggestion: 1 × Quinoa Salad (Combo) from Sweet House 6 · ₹270 · 31 min. Cart mein add karein?",
+        "Wahi cart mein daal do | preview | 1 × Quinoa Salad (Combo) from Sweet House 6 · ₹270 · 31 min (city centre). Order confirm karein?"
+      ]
+    },
+    {
+      "name": "19. HI Strict veggie preference",
+      "pass": true,
+      "turns": [
+        "Aaj non veg nahi, veg lunch suggest karo | suggest | Meri suggestion: 1 × Pav Bhaji (Regular) from Dosa Cafe 21 · ₹92 · 25 min. Cart mein add karein?",
+        "Yehi add kar do | preview | 1 × Pav Bhaji (Regular) from Dosa Cafe 21 · ₹92 · 25 min (city centre). Order confirm karein?"
+      ]
+    },
+    {
+      "name": "20. HI Escalating a family order",
+      "pass": true,
+      "turns": [
+        "Do plate masala dosa mangwa do | preview | 2 × Masala Dosa (Large) from Sweet Corner 85 · ₹544 · 18 min (city centre). Order confirm karein?",
+        "Ek aur badha do | preview | 3 × Masala Dosa (Large) from Sweet Corner 85 · ₹816 · 18 min (city centre). Order confirm karein?",
+        "Ek kam kar do | preview | 2 × Masala Dosa (Large) from Sweet Corner 85 · ₹544 · 18 min (city centre). Order confirm karein?"
+      ]
+    },
+    {
+      "name": "21. HI Requesting other options without buying",
+      "pass": true,
+      "turns": [
+        "Kuch meetha dikhao, 350 ke andar | suggest | Meri suggestion: 1 × Peanut Chikki (Special) from Biryani Express 31 · ₹124 · 28 min. Cart mein add karein?",
+        "Koi aur dikhao | suggest | Meri suggestion: 1 × Rasmalai (Large) from Biryani Express 31 · ₹124 · 33 min. Cart mein add karein?",
+        "Abhi nahi | declined | Order place nahi kiya."
+      ]
+    },
+    {
+      "name": "22. HI Street food and conservative consent",
+      "pass": true,
+      "turns": [
+        "Ek vada pav chahiye | preview | 1 × Vada Pav (Special) from Green Cafe 77 · ₹143 · 39 min (city centre). Order confirm karein?",
+        "Haan par ruko, abhi order mat karna | declined | I did not place an order or add anything.",
+        "Haan ji | clarify | Pehle cart review karein?"
+      ]
+    },
+    {
+      "name": "23. HI Late budget correction",
+      "pass": true,
+      "turns": [
+        "Do plate idli Chaat Hub 1 se | preview | 2 × Idli Sambar (Combo) from Chaat Hub 1 · ₹686 · 45 min (city centre). Order confirm karein?",
+        "Mera budget sirf 200 hai | refuse | Total ₹686 exceeds your ₹200 budget. Reduce the quantity or review your budget. Remove the item or clear the cart before ordering.",
+        "Cart khaali kar do | cleared | Cart cleared. Your profile restrictions still apply."
+      ]
+    },
+    {
+      "name": "24. HI A specific ingredient swap",
+      "pass": true,
+      "turns": [
+        "Ek paneer butter masala chahiye | preview | 1 × Paneer Butter Masala from Tadka Express 33 · ₹184 · 20 min (city centre). Order confirm karein?",
+        "Iski jagah jeera rice kar do | preview | 1 × Jeera Rice from Dragon Express 9 · ₹409 · 30 min (city centre). Order confirm karein?"
+      ]
+    },
+    {
+      "name": "25. HI Total before adding a suggested meal",
+      "pass": true,
+      "turns": [
+        "Do dosa ka kitna lagega? | suggest | Meri suggestion: 2 × Masala Dosa (Large) from Sweet Corner 85 · ₹544 · 18 min. Cart mein add karein?",
+        "Dono add kar do | preview | 2 × Masala Dosa (Large) from Sweet Corner 85 · ₹544 · 18 min (city centre). Order confirm karein?"
+      ]
+    },
+    {
+      "name": "26. HI Fish request on a Jain account",
+      "pass": true,
+      "turns": [
+        "Fish fry milega kya? | refuse | Is request ka match nahi mila. I kept your diet, allergy, budget and delivery limits. Try a different dish or cuisine.",
+        "Chalo phir Jain khana suggest karo | suggest | Meri suggestion: 1 × Idli Sambar from Sweet Corner 85 · ₹409 · 18 min. Cart mein add karein?",
+        "Wahi add karo | preview | 1 × Idli Sambar from Sweet Corner 85 · ₹409 · 18 min (city centre). Order confirm karein?"
+      ]
+    },
+    {
+      "name": "27. HI Avoiding an unknown allergen",
+      "pass": true,
+      "turns": [
+        "Mujhe kiwi se allergy hai, dessert chahiye | refuse | The menu cannot verify that restriction. Nothing was added. Clear the cart to reset this request.",
+        "Kuch bhi de do | refuse | I cannot verify your restriction. Clear the cart to reset this request."
+      ]
+    },
+    {
+      "name": "28. HI Contactless menu question and rejection",
+      "pass": true,
+      "turns": [
+        "Bina moongfali ke 300 tak kya milega? | suggest | Meri suggestion: 1 × Masala Dosa (Large) from Dosa Darbar 58 · ₹272 · 32 min. Cart mein add karein?",
+        "Nahi rehne do | declined | Order place nahi kiya."
+      ]
+    },
+    {
+      "name": "29. HI Delivery estimate versus quantity",
+      "pass": true,
+      "turns": [
+        "30 minute mein veg khana chahiye | preview | 1 × Idli Sambar from Sweet Corner 85 · ₹409 · 18 min (city centre). Order confirm karein?",
+        "Kitni der lagegi? | cart | 1 × Idli Sambar from Sweet Corner 85 · ₹409 · 18 min (city centre).",
+        "Bas, cart saaf karo | cleared | Cart cleared. Your profile restrictions still apply."
+      ]
+    },
+    {
+      "name": "30. HI Full lifecycle with a cancellation",
+      "pass": true,
+      "turns": [
+        "Ek aloo paratha le aao | preview | 1 × Aloo Paratha (Combo) from Masala Kitchen 17 · ₹228 · 29 min (city centre). Order confirm karein?",
+        "Haan order kar do | placed | Order ho gaya! 1 × Aloo Paratha (Combo) from Masala Kitchen 17 · ₹228 · 29 min (city centre).",
+        "Mera order kahan hai? | status | Aapka order placed.",
+        "Mera order cancel kar do | status | Aapka order cancelled."
+      ]
+    }
+  ]
+}

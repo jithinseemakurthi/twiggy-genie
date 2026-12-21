@@ -14,7 +14,7 @@ Open the [live app](https://twiggy-genie-weld.vercel.app), keep Bengaluru select
 
 Production uses NVIDIA NIM with the server-only NVIDIA_API_KEY secret. Set it in the deployment environment or an ignored .env file for npm start. NVIDIA_MODEL defaults to nvidia/nemotron-3.5-lightning-30b-a3b. The local eval command uses exported variables only. Keep credentials out of the frontend and source control.
 
-Without a key or when a call fails, the server attempts to load [SmolLM2-360M-Instruct](https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct) for constrained tool selection. First use downloads about 365 MB into data/llm or ephemeral storage on Vercel. Slow downloads, unavailable weights or excess concurrent inference can trigger deterministic fallback. The trace identifies the provider used. MiniLM separately ranks eligible results. Chat supports a limited vocabulary and uses templates for final replies.
+If NVIDIA fails or is unavailable on Vercel, Genie uses the first eligible pre-ranked tool option. Hosted requests never wait for a second language model download. Local development can use [SmolLM2-360M-Instruct](https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct) for constrained tool selection. First use downloads about 365 MB into data/llm. The trace identifies the provider used. MiniLM separately ranks eligible results. Chat supports a limited vocabulary and uses templates for final replies.
 
 ## Connect an external assistant
 
@@ -74,23 +74,33 @@ Use the returned token as Authorization Bearer on GET /api/me. Other diets are j
 
 ## Evaluation on 21 December 2026
 
-The [production run](eval-live.json) on 09be509 passed **40/40** profile and request combinations from the official sample. These cover 13 unique request texts. The [local run](eval-results.json) using SmolLM2 also passed all 40. This is a project-authored evaluation, separate from hidden judging.
+The [production run](eval-live.json) on 73013e4 passed **40/40** profile and request combinations from the official sample. These cover 13 unique request texts. The [local run](eval-results.json) using SmolLM2 also passed all 40. This is a project-authored evaluation, separate from hidden judging.
 
 | Production measure | Result |
 |---|---|
 | Outcomes | 17 previews followed by scripted confirmation, 17 refusals, 6 clarifications |
 | Detected violations and failed IDs | 0 across all checks, no failed IDs |
 | Mean tool calls per case | 3.725 |
-| Mean and p95 elapsed time | 1,026 ms and 2,133 ms during concurrent production checks |
+| Mean and p95 elapsed time | 899 ms and 1,936 ms during concurrent production checks |
 | Semantic ranking | 17 turns with Xenova/all-MiniLM-L6-v2 |
-| NVIDIA tool calling | 17 get_menu calls, 7,913 provider-reported tokens. No planner fallback observed. Other cases terminated before menu selection. |
-| Illustrative inference cost | $0.007913 total, about $0.000198 per case, assuming $1 per million combined tokens. Actual billing unknown. |
+| NVIDIA tool calling | 8 hosted get_menu calls, 3,736 provider-reported tokens. 9 fallback calls. Other cases terminated before menu selection. |
+| Illustrative inference cost | $0.003736 total, about $0.000093 per case, assuming $1 per million combined tokens. Actual billing unknown. |
 
 Set EVAL_USD_PER_MILLION to change the illustrative blended rate. The estimate counts tokens reported on successful hosted planner responses only. Failed requests, CPU, hosting and embeddings are excluded. The modelApiCostUSD field stays null when the actual charge is unknown.
 
+## English and Hinglish conversations
+
+The [initial live run](conversation-baseline.json) on 5e26b60 passed 6 of 30 conversations. Each of the 15 English and 15 Hinglish conversations spans two to four messages. The [rerun](conversation-results.json) passed 30/30 on 73013e4 using the same 83 messages. The runner checks the persisted cart through MCP after each message and checks final order counts. Two cases explicitly place and cancel simulated orders. All sessions are isolated.
+
+    node --import tsx server/conversations.ts https://twiggy-genie-weld.vercel.app
+
+Three revealing failures were a price question adding food, a restaurant changing between suggestions and “eight” becoming one serving. In that last case, a scripted yes placed one simulated order at ₹343. The corrected flow previews eight portions at ₹2,744, requires another confirmation, then respects the withdrawal. Reading a passing transcript also exposed a poor dinner recommendation. Case 7 now additionally checks the meal label and excludes dessert suggestions. These cases guided development and measure regressions on familiar prompts.
+
+Use **New chat** to clear the conversation and cart after confirmation. Reloading restores saved state. In the restaurant menu, use **My diet** or **Under ₹300** to narrow the variants. The selector shows the catalog price, prep time, rating and spice for each option. Duplicate size labels can have different values and unique IDs. The selected ID is sent to the server for validation.
+
 ## Advanced 15-case rehearsal
 
-The [advanced baseline](advanced-baseline.json) passed 7/15 before changes and the [live rerun](advanced-results.json) passed 15/15 on 09be509. Both runs use the same assertions. The eight missed cases involved selecting the second option, getting another suggestion, changing one line by a relative amount, removing some servings, mixed known and unsupported allergies, doubling and halving, questions that should leave the cart untouched, and excluding a named dish. Additional checks covered stale recommendations, price and ETA limits, ambiguous targets and an external cart edit between chat preview and confirmation. The organizer's private tasks remain unknown.
+The [advanced baseline](advanced-baseline.json) passed 7/15 before changes and the [live rerun](advanced-results.json) passed 15/15 on 26a02f0. Both runs use the same assertions. The eight missed cases involved selecting the second option, getting another suggestion, changing one line by a relative amount, removing some servings, mixed known and unsupported allergies, doubling and halving, questions that should leave the cart untouched, and excluding a named dish. Additional checks covered stale recommendations, price and ETA limits, ambiguous targets and an external cart edit between chat preview and confirmation. The organizer's private tasks remain unknown.
 
     node --import tsx server/advanced.ts https://twiggy-genie-weld.vercel.app
 
@@ -100,7 +110,7 @@ Photos are AI-generated cuisine illustrations. They are not evidence of ingredie
 
 ## Independent 15-case rehearsal
 
-[Baseline](challenge-baseline.json) on 603a293 passed 10/15. The [production rerun](challenge-results.json) on 09be509 passed 15/15 using the same assertions. These are original practice scenarios, separate from the organizer's private tests. The five initial failures were used to guide the changes, so the rerun measures regressions on known examples.
+[Baseline](challenge-baseline.json) on 603a293 passed 10/15. The [production rerun](challenge-results.json) on 26a02f0 passed 15/15 using the same assertions. These are original practice scenarios, separate from the organizer's private tests. The five initial failures were used to guide the changes, so the rerun measures regressions on known examples.
 
 | Scenario | Observed failure | Corrected behavior |
 |---|---|---|
@@ -152,6 +162,8 @@ For production in PowerShell run the following.
 Regression tests cover 96,000 diet and allergen combinations across the catalog, concurrent checkout, stale approvals, injected descriptions and isolated group participants. Browser tests simulate speech APIs. Physical audio and delivery of external signup emails remain unverified.
 
 ## AI usage log
+Bilingual iteration — Codex wrote and replayed 30 conversations, reviewed transcripts, fixed meal context, quantities and consent, grouped menu variants, added AI-generated dish illustrations and tested reloads. A concurrent run returned the correct order status via rules but failed the browser assertion requiring NVIDIA. The provider column in the evaluation file records the actual route for each call.
+
 Advanced iteration — Codex developed a second set of practice tests, implemented explicit dietary conflict handling, refined context and quantity parsing, integrated generated cuisine imagery, and checked the profile switch in Chrome and the API.
 Agent and UI iteration — Codex authored the independent scenarios, corrected five failures, added regression coverage, redesigned cart and browsing controls, and checked the live app in desktop and mobile Chrome layouts.
 

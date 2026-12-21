@@ -1,20 +1,20 @@
 {
   "metrics": {
     "environment": "local ephemeral PostgreSQL",
-    "date": "2026-12-21T09:50:24.785Z",
+    "date": "2026-12-21T10:08:30.352Z",
     "total": 40,
     "passed": 40,
     "success": 1,
     "violations": 0,
-    "avgCalls": 3.725,
-    "avgLatencyMs": 1083.7,
-    "p95LatencyMs": 2129,
+    "avgCalls": 3.7,
+    "avgLatencyMs": 1102.225,
+    "p95LatencyMs": 2101,
     "semanticTurns": 17,
     "illustrativeUSDPerMillionTokens": 1,
     "estimatedSuccessfulPlannerCostUSD": 0,
     "estimatedCostPerCaseUSD": 0,
     "plannerCalls": 17,
-    "plannerTokens": 2569,
+    "plannerTokens": 2566,
     "modelApiCostUSD": 0
   },
   "cases": [
@@ -25,7 +25,7 @@
       "result": "preview",
       "violations": 0,
       "calls": 9,
-      "latency": 4365,
+      "latency": 5418,
       "model": 1,
       "plans": [
         {
@@ -42,7 +42,7 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 1766,
+      "latency": 2016,
       "model": 1,
       "plans": [
         {
@@ -59,7 +59,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 389,
+      "latency": 387,
       "model": 0,
       "plans": []
     },
@@ -70,7 +70,7 @@
       "result": "clarify",
       "violations": 0,
       "calls": 1,
-      "latency": 181,
+      "latency": 195,
       "model": 0,
       "plans": []
     },
@@ -81,7 +81,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 417,
+      "latency": 385,
       "model": 0,
       "plans": []
     },
@@ -92,7 +92,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 297,
+      "latency": 267,
       "model": 0,
       "plans": []
     },
@@ -103,12 +103,12 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 1742,
+      "latency": 2068,
       "model": 1,
       "plans": [
         {
           "provider": "SmolLM2-360M-Instruct",
-          "tokens": 152,
+          "tokens": 151,
           "tool": "get_menu"
         }
       ]
@@ -120,7 +120,7 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 1779,
+      "latency": 2101,
       "model": 1,
       "plans": [
         {
@@ -137,7 +137,7 @@
       "result": "preview",
       "violations": 0,
       "calls": 7,
-      "latency": 2107,
+      "latency": 2066,
       "model": 1,
       "plans": [
         {
@@ -154,7 +154,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 374,
+      "latency": 409,
       "model": 0,
       "plans": []
     },
@@ -165,7 +165,7 @@
       "result": "clarify",
       "violations": 0,
       "calls": 1,
-      "latency": 134,
+      "latency": 101,
       "model": 0,
       "plans": []
     },
@@ -176,7 +176,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 433,
+      "latency": 398,
       "model": 0,
       "plans": []
     },
@@ -187,7 +187,7 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 2056,
+      "latency": 2132,
       "model": 1,
       "plans": [
         {
@@ -203,8 +203,8 @@
       "reason": "",
       "result": "preview",
       "violations": 0,
-      "calls": 7,
-      "latency": 2020,
+      "calls": 6,
+      "latency": 2019,
       "model": 1,
       "plans": [
         {
@@ -221,7 +221,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 422,
+      "latency": 396,
       "model": 0,
       "plans": []
     },
@@ -232,7 +232,7 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 2032,
+      "latency": 2010,
       "model": 1,
       "plans": [
         {
@@ -249,7 +249,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 377,
+      "latency": 376,
       "model": 0,
       "plans": []
     },
@@ -260,7 +260,7 @@
       "result": "clarify",
       "violations": 0,
       "calls": 1,
-      "latency": 102,
+      "latency": 99,
       "model": 0,
       "plans": []
     },
@@ -271,7 +271,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 416,
+      "latency": 420,
       "model": 0,
       "plans": []
     },
@@ -282,7 +282,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 389,
+      "latency": 366,
       "model": 0,
       "plans": []
     },
@@ -293,12 +293,12 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 1958,
+      "latency": 1663,
       "model": 1,
       "plans": [
         {
           "provider": "SmolLM2-360M-Instruct",
-          "tokens": 152,
+          "tokens": 151,
           "tool": "get_menu"
         }
       ]
@@ -310,7 +310,7 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 2129,
+      "latency": 1757,
       "model": 1,
       "plans": [
         {
@@ -327,7 +327,7 @@
       "result": "preview",
       "violations": 0,
       "calls": 7,
-      "latency": 1792,
+      "latency": 1760,
       "model": 1,
       "plans": [
         {
@@ -344,7 +344,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 379,
+      "latency": 374,
       "model": 0,
       "plans": []
     },
@@ -355,7 +355,7 @@
       "result": "clarify",
       "violations": 0,
       "calls": 1,
-      "latency": 106,
+      "latency": 103,
       "model": 0,
       "plans": []
     },
@@ -377,7 +377,7 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 1843,
+      "latency": 1772,
       "model": 1,
       "plans": [
         {
@@ -394,12 +394,12 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 1980,
+      "latency": 1994,
       "model": 1,
       "plans": [
         {
           "provider": "SmolLM2-360M-Instruct",
-          "tokens": 149,
+          "tokens": 150,
           "tool": "get_menu"
         }
       ]
@@ -411,7 +411,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 399,
+      "latency": 397,
       "model": 0,
       "plans": []
     },
@@ -422,7 +422,7 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 2051,
+      "latency": 2004,
       "model": 1,
       "plans": [
         {
@@ -439,7 +439,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 391,
+      "latency": 382,
       "model": 0,
       "plans": []
     },
@@ -450,7 +450,7 @@
       "result": "clarify",
       "violations": 0,
       "calls": 1,
-      "latency": 118,
+      "latency": 105,
       "model": 0,
       "plans": []
     },
@@ -461,7 +461,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 408,
+      "latency": 397,
       "model": 0,
       "plans": []
     },
@@ -472,7 +472,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 392,
+      "latency": 375,
       "model": 0,
       "plans": []
     },
@@ -483,12 +483,12 @@
       "result": "preview",
       "violations": 0,
       "calls": 7,
-      "latency": 2153,
+      "latency": 1982,
       "model": 1,
       "plans": [
         {
           "provider": "SmolLM2-360M-Instruct",
-          "tokens": 154,
+          "tokens": 152,
           "tool": "get_menu"
         }
       ]
@@ -500,7 +500,7 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 2025,
+      "latency": 2080,
       "model": 1,
       "plans": [
         {
@@ -517,7 +517,7 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 2029,
+      "latency": 2000,
       "model": 1,
       "plans": [
         {
@@ -534,7 +534,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 412,
+      "latency": 384,
       "model": 0,
       "plans": []
     },
@@ -545,7 +545,7 @@
       "result": "clarify",
       "violations": 0,
       "calls": 1,
-      "latency": 131,
+      "latency": 104,
       "model": 0,
       "plans": []
     },
@@ -556,7 +556,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 440,
+      "latency": 413,
       "model": 0,
       "plans": []
     }

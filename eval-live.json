@@ -1,20 +1,20 @@
 {
   "metrics": {
     "environment": "https://twiggy-genie-weld.vercel.app",
-    "date": "2026-12-21T09:51:02.489Z",
+    "date": "2026-12-21T10:10:12.980Z",
     "total": 40,
     "passed": 40,
     "success": 1,
     "violations": 0,
     "avgCalls": 3.725,
-    "avgLatencyMs": 1026.15,
-    "p95LatencyMs": 2133,
+    "avgLatencyMs": 899.1,
+    "p95LatencyMs": 1936,
     "semanticTurns": 17,
     "illustrativeUSDPerMillionTokens": 1,
-    "estimatedSuccessfulPlannerCostUSD": 0.007913,
-    "estimatedCostPerCaseUSD": 0.000197825,
+    "estimatedSuccessfulPlannerCostUSD": 0.003736,
+    "estimatedCostPerCaseUSD": 0.00009340000000000001,
     "plannerCalls": 17,
-    "plannerTokens": 7913,
+    "plannerTokens": 3736,
     "modelApiCostUSD": null
   },
   "cases": [
@@ -25,7 +25,7 @@
       "result": "preview",
       "violations": 0,
       "calls": 9,
-      "latency": 2411,
+      "latency": 1841,
       "model": 1,
       "plans": [
         {
@@ -42,7 +42,7 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 1990,
+      "latency": 3203,
       "model": 1,
       "plans": [
         {
@@ -59,7 +59,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 566,
+      "latency": 535,
       "model": 0,
       "plans": []
     },
@@ -70,7 +70,7 @@
       "result": "clarify",
       "violations": 0,
       "calls": 1,
-      "latency": 374,
+      "latency": 347,
       "model": 0,
       "plans": []
     },
@@ -81,7 +81,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 584,
+      "latency": 514,
       "model": 0,
       "plans": []
     },
@@ -92,7 +92,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 520,
+      "latency": 469,
       "model": 0,
       "plans": []
     },
@@ -103,7 +103,7 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 2240,
+      "latency": 1453,
       "model": 1,
       "plans": [
         {
@@ -120,12 +120,12 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 1639,
+      "latency": 930,
       "model": 1,
       "plans": [
         {
-          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
-          "tokens": 475,
+          "provider": "rules",
+          "tokens": 0,
           "tool": "get_menu"
         }
       ]
@@ -137,12 +137,12 @@
       "result": "preview",
       "violations": 0,
       "calls": 7,
-      "latency": 1697,
+      "latency": 923,
       "model": 1,
       "plans": [
         {
-          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
-          "tokens": 467,
+          "provider": "rules",
+          "tokens": 0,
           "tool": "get_menu"
         }
       ]
@@ -154,7 +154,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 537,
+      "latency": 523,
       "model": 0,
       "plans": []
     },
@@ -165,7 +165,7 @@
       "result": "clarify",
       "violations": 0,
       "calls": 1,
-      "latency": 319,
+      "latency": 325,
       "model": 0,
       "plans": []
     },
@@ -176,7 +176,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 530,
+      "latency": 536,
       "model": 0,
       "plans": []
     },
@@ -187,12 +187,12 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 1636,
+      "latency": 949,
       "model": 1,
       "plans": [
         {
-          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
-          "tokens": 466,
+          "provider": "rules",
+          "tokens": 0,
           "tool": "get_menu"
         }
       ]
@@ -203,13 +203,13 @@
       "reason": "",
       "result": "preview",
       "violations": 0,
-      "calls": 7,
-      "latency": 1440,
+      "calls": 6,
+      "latency": 943,
       "model": 1,
       "plans": [
         {
-          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
-          "tokens": 462,
+          "provider": "rules",
+          "tokens": 0,
           "tool": "get_menu"
         }
       ]
@@ -221,7 +221,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 511,
+      "latency": 561,
       "model": 0,
       "plans": []
     },
@@ -232,12 +232,12 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 1501,
+      "latency": 959,
       "model": 1,
       "plans": [
         {
-          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
-          "tokens": 465,
+          "provider": "rules",
+          "tokens": 0,
           "tool": "get_menu"
         }
       ]
@@ -249,7 +249,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 516,
+      "latency": 503,
       "model": 0,
       "plans": []
     },
@@ -260,7 +260,7 @@
       "result": "clarify",
       "violations": 0,
       "calls": 1,
-      "latency": 307,
+      "latency": 323,
       "model": 0,
       "plans": []
     },
@@ -271,7 +271,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 490,
+      "latency": 653,
       "model": 0,
       "plans": []
     },
@@ -282,7 +282,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 514,
+      "latency": 533,
       "model": 0,
       "plans": []
     },
@@ -292,13 +292,13 @@
       "reason": "",
       "result": "preview",
       "violations": 0,
-      "calls": 6,
-      "latency": 1683,
+      "calls": 7,
+      "latency": 935,
       "model": 1,
       "plans": [
         {
-          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
-          "tokens": 466,
+          "provider": "rules",
+          "tokens": 0,
           "tool": "get_menu"
         }
       ]
@@ -310,12 +310,12 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 1484,
+      "latency": 1126,
       "model": 1,
       "plans": [
         {
-          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
-          "tokens": 475,
+          "provider": "rules",
+          "tokens": 0,
           "tool": "get_menu"
         }
       ]
@@ -327,12 +327,12 @@
       "result": "preview",
       "violations": 0,
       "calls": 7,
-      "latency": 2034,
+      "latency": 987,
       "model": 1,
       "plans": [
         {
-          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
-          "tokens": 465,
+          "provider": "rules",
+          "tokens": 0,
           "tool": "get_menu"
         }
       ]
@@ -344,7 +344,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 509,
+      "latency": 504,
       "model": 0,
       "plans": []
     },
@@ -355,7 +355,7 @@
       "result": "clarify",
       "violations": 0,
       "calls": 1,
-      "latency": 348,
+      "latency": 674,
       "model": 0,
       "plans": []
     },
@@ -366,7 +366,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 547,
+      "latency": 550,
       "model": 0,
       "plans": []
     },
@@ -377,12 +377,12 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 1587,
+      "latency": 951,
       "model": 1,
       "plans": [
         {
-          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
-          "tokens": 437,
+          "provider": "rules",
+          "tokens": 0,
           "tool": "get_menu"
         }
       ]
@@ -394,12 +394,12 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 1577,
+      "latency": 1434,
       "model": 1,
       "plans": [
         {
           "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
-          "tokens": 464,
+          "tokens": 465,
           "tool": "get_menu"
         }
       ]
@@ -411,7 +411,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 566,
+      "latency": 532,
       "model": 0,
       "plans": []
     },
@@ -422,7 +422,7 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 1637,
+      "latency": 1581,
       "model": 1,
       "plans": [
         {
@@ -439,7 +439,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 502,
+      "latency": 516,
       "model": 0,
       "plans": []
     },
@@ -450,7 +450,7 @@
       "result": "clarify",
       "violations": 0,
       "calls": 1,
-      "latency": 304,
+      "latency": 377,
       "model": 0,
       "plans": []
     },
@@ -461,7 +461,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 524,
+      "latency": 633,
       "model": 0,
       "plans": []
     },
@@ -472,7 +472,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 506,
+      "latency": 520,
       "model": 0,
       "plans": []
     },
@@ -483,7 +483,7 @@
       "result": "preview",
       "violations": 0,
       "calls": 7,
-      "latency": 1646,
+      "latency": 1936,
       "model": 1,
       "plans": [
         {
@@ -500,7 +500,7 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 1669,
+      "latency": 2494,
       "model": 1,
       "plans": [
         {
@@ -517,7 +517,7 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 2133,
+      "latency": 1694,
       "model": 1,
       "plans": [
         {
@@ -534,7 +534,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 519,
+      "latency": 478,
       "model": 0,
       "plans": []
     },
@@ -545,7 +545,7 @@
       "result": "clarify",
       "violations": 0,
       "calls": 1,
-      "latency": 335,
+      "latency": 429,
       "model": 0,
       "plans": []
     },
@@ -556,7 +556,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 614,
+      "latency": 590,
       "model": 0,
       "plans": []
     }
