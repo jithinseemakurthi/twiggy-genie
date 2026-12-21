@@ -1,0 +1,123 @@
+{
+  "host": "https://twiggy-genie-weld.vercel.app",
+  "date": "2026-12-21T09:50:22.886Z",
+  "passed": 15,
+  "results": [
+    {
+      "name": "01. Resolve second option and carry budget",
+      "pass": true,
+      "turns": [
+        "dosa or idli under 350? | clarify | Which would you prefer, dosa or idli?",
+        "the second one please | preview | 1 × Idli Sambar (Combo) from Sweet Corner 85 · ₹272 · 18 min (city centre). Place this simulated order?"
+      ]
+    },
+    {
+      "name": "02. Reject suggested dish and request another",
+      "pass": true,
+      "turns": [
+        "suggest a dosa under 400 | suggest | For lunch in Bengaluru: 1 × Masala Dosa (Large) from Sweet Corner 85 · ₹272 · 18 min. Say “add it” to review.",
+        "something else please | suggest | For lunch in Bengaluru: 1 × Masala Dosa from Sweet Corner 85 · ₹272 · 21 min. Say “add it” to review.",
+        "add that | preview | 1 × Masala Dosa from Sweet Corner 85 · ₹272 · 21 min (city centre). Place this simulated order?"
+      ]
+    },
+    {
+      "name": "03. Relative changes on just one of two lines",
+      "pass": true,
+      "turns": [
+        "increase the idli by 2 | preview | 1 × Mysore Masala Dosa, 4 × Idli Sambar from Chaat Hub 1 · ₹1487 · 50 min (city centre). Place this simulated order?"
+      ]
+    },
+    {
+      "name": "04. Qualified removal keeps remaining servings",
+      "pass": true,
+      "turns": [
+        "remove two idlis | preview | 2 × Idli Sambar from Chaat Hub 1 · ₹572 · 50 min (city centre). Place this simulated order?"
+      ]
+    },
+    {
+      "name": "05. Exact price boundary after meal selection",
+      "pass": true,
+      "turns": [
+        "review order | preview | 2 × Mysore Masala Dosa from Chaat Hub 1 · ₹686 · 30 min (city centre). Place this simulated order?",
+        "only if below 686 | refuse | Total ₹686 exceeds your ₹685 budget. Reduce the quantity or review your budget. Remove the item or clear the cart before ordering.",
+        "yes | clarify | There’s no active preview. Would you like to review your cart?"
+      ]
+    },
+    {
+      "name": "06. Unknown allergy mixed with known one",
+      "pass": true,
+      "turns": [
+        "Order dosa, allergic to peanuts and kiwi | refuse | The menu cannot verify that restriction. Nothing was added. Clear the cart to reset this request."
+      ]
+    },
+    {
+      "name": "07. Count plus exact named dish and restaurant",
+      "pass": true,
+      "turns": [
+        "Get me two Medu Vadas from Chaat Hub 1 under 700 | preview | 2 × Medu Vada from Chaat Hub 1 · ₹572 · 40 min (city centre). Place this simulated order?"
+      ]
+    },
+    {
+      "name": "08. Double a triple, then halve it",
+      "pass": true,
+      "turns": [
+        "double it | preview | 6 × Idli Sambar from Chaat Hub 1 · ₹1716 · 50 min (city centre). Place this simulated order?",
+        "halve that | preview | 3 × Idli Sambar from Chaat Hub 1 · ₹858 · 50 min (city centre). Place this simulated order?"
+      ]
+    },
+    {
+      "name": "09. Recommendation question must not mutate",
+      "pass": true,
+      "turns": [
+        "What dosa can I get for less than ₹350? | suggest | For lunch in Bengaluru: 1 × Masala Dosa (Large) from Sweet Corner 85 · ₹272 · 18 min. Say “add it” to review."
+      ]
+    },
+    {
+      "name": "10. Replace an excluded ingredient request",
+      "pass": true,
+      "turns": [
+        "not paneer, order an idli under 400 | preview | 1 × Idli Sambar (Combo) from Sweet Corner 85 · ₹272 · 18 min (city centre). Place this simulated order?"
+      ]
+    },
+    {
+      "name": "11. Clarify ambiguous target without merging",
+      "pass": true,
+      "turns": [
+        "remove the dosa | clarify | Which item should I change?"
+      ]
+    },
+    {
+      "name": "12. Stale suggestion after clearing",
+      "pass": true,
+      "turns": [
+        "suggest a dessert | suggest | For lunch in Bengaluru: 1 × Fruit Custard (Regular) from Biryani Express 31 · ₹124 · 28 min. Say “add it” to review.",
+        "start over | cleared | Cart cleared. Your profile restrictions still apply.",
+        "add it | clarify | Which dish or cuisine are you in the mood for?"
+      ]
+    },
+    {
+      "name": "13. Late ETA limit conflicts with saved cart",
+      "pass": true,
+      "turns": [
+        "review order | preview | 1 × Mysore Masala Dosa from Chaat Hub 1 · ₹343 · 30 min (city centre). Place this simulated order?",
+        "must arrive within 5 minutes | refuse | Delivery would take longer than requested. Remove the item or clear the cart before ordering."
+      ]
+    },
+    {
+      "name": "14. MCP price and ETA intersection with quantity",
+      "pass": true,
+      "turns": []
+    },
+    {
+      "name": "15. External edit between chat and approval",
+      "pass": true,
+      "turns": [
+        "review order | preview | 1 × Idli Sambar from Chaat Hub 1 · ₹286 · 50 min (city centre). Place this simulated order?",
+        "yes | refuse | Preview changed, expired or already used. Review the cart again.",
+        "review order | preview | 3 × Idli Sambar from Chaat Hub 1 · ₹858 · 50 min (city centre). Place this simulated order?",
+        "haan ji | placed | Order ho gaya! 3 × Idli Sambar from Chaat Hub 1 · ₹858 · 50 min (city centre).",
+        "cancel order | status | Your order is cancelled."
+      ]
+    }
+  ]
+}

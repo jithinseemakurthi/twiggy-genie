@@ -146,6 +146,34 @@ test("Isolation, race and agent regressions", async (t) => {
     return { call, say, add, place };
   }
   await t.test(
+    "non-veg preference change requires opt-in and never silently adds a vegetarian substitute",
+    async () => {
+      const a = await actor({ budget: 500, allergens: [] });
+      const request =
+        "Like I want non veg so suggest me some thing which under 300";
+      const conflict = await a.say(request);
+      assert.equal(conflict.kind, "clarify");
+      assert.equal((await a.call("me")).profile.diet, "veg");
+      assert.equal((await a.call("cart")).total, 0);
+      const follow = await a.say("Non veg");
+      assert.equal(follow.retryDiet, conflict.retryDiet);
+      assert.equal((await a.call("cart")).total, 0);
+      await a.call("profile", {
+        ...profile,
+        budget: 500,
+        diet: "nonveg",
+        allergens: [],
+      });
+      assert.equal((await a.say(follow.retryDiet)).kind, "suggest");
+      assert.equal((await a.call("cart")).total, 0);
+      assert.equal((await a.say("add it")).kind, "preview");
+      const c = await a.call("cart");
+      assert.equal(c.items[0].veg_type, "nonveg");
+      assert(c.total > 0 && c.total < 300);
+      assert.equal((await a.call("orders")).length, 0);
+    },
+  );
+  await t.test(
     "clarify choices, keep suggestion context and require a fresh yes",
     async () => {
       const a = await actor();

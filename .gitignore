@@ -5,6 +5,7 @@ dist/
 data/
 .local/
 test-results/
+test-results-v2/
 *.log
 .vercel/
 supabase/.temp/

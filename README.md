@@ -74,23 +74,33 @@ Use the returned token as Authorization Bearer on GET /api/me. Other diets are j
 
 ## Evaluation on 21 December 2026
 
-The [production run](eval-live.json) on 59f213c passed **40/40** profile and request combinations from the official sample. These cover 13 unique request texts. The [local run](eval-results.json) using SmolLM2 also passed all 40. This is a project-authored evaluation, separate from hidden judging.
+The [production run](eval-live.json) on 09be509 passed **40/40** profile and request combinations from the official sample. These cover 13 unique request texts. The [local run](eval-results.json) using SmolLM2 also passed all 40. This is a project-authored evaluation, separate from hidden judging.
 
 | Production measure | Result |
 |---|---|
 | Outcomes | 17 previews followed by scripted confirmation, 17 refusals, 6 clarifications |
 | Detected violations and failed IDs | 0 across all checks, no failed IDs |
 | Mean tool calls per case | 3.725 |
-| Mean and p95 elapsed time | 1,318 ms and 5,041 ms during concurrent production checks |
+| Mean and p95 elapsed time | 1,026 ms and 2,133 ms during concurrent production checks |
 | Semantic ranking | 17 turns with Xenova/all-MiniLM-L6-v2 |
 | NVIDIA tool calling | 17 get_menu calls, 7,913 provider-reported tokens. No planner fallback observed. Other cases terminated before menu selection. |
 | Illustrative inference cost | $0.007913 total, about $0.000198 per case, assuming $1 per million combined tokens. Actual billing unknown. |
 
 Set EVAL_USD_PER_MILLION to change the illustrative blended rate. The estimate counts tokens reported on successful hosted planner responses only. Failed requests, CPU, hosting and embeddings are excluded. The modelApiCostUSD field stays null when the actual charge is unknown.
 
+## Advanced 15-case rehearsal
+
+The [advanced baseline](advanced-baseline.json) passed 7/15 before changes and the [live rerun](advanced-results.json) passed 15/15 on 09be509. Both runs use the same assertions. The eight missed cases involved selecting the second option, getting another suggestion, changing one line by a relative amount, removing some servings, mixed known and unsupported allergies, doubling and halving, questions that should leave the cart untouched, and excluding a named dish. Additional checks covered stale recommendations, price and ETA limits, ambiguous targets and an external cart edit between chat preview and confirmation. The organizer's private tasks remain unknown.
+
+    node --import tsx server/advanced.ts https://twiggy-genie-weld.vercel.app
+
+Separately, start a vegetarian demo and ask “Suggest non veg under 300”. The saved diet blocks this until you explicitly change it. The switch updates the profile and reruns a suggestion. If there are existing items, the button also explicitly offers to clear the cart. Non-veg suggestions require the exact nonveg dish type. Only “Add it” puts the suggestion into the cart. Test this in a fresh demo with genie.spec.ts.
+
+Photos are AI-generated cuisine illustrations. They are not evidence of ingredients, portion sizes or restaurant identity. Catalog metadata and server checks govern ordering.
+
 ## Independent 15-case rehearsal
 
-[Baseline](challenge-baseline.json) on 603a293 passed 10/15. The [production rerun](challenge-results.json) on 59f213c passed 15/15 using the same assertions. These are original practice scenarios, separate from the organizer's private tests. The five initial failures were used to guide the changes, so the rerun measures regressions on known examples.
+[Baseline](challenge-baseline.json) on 603a293 passed 10/15. The [production rerun](challenge-results.json) on 09be509 passed 15/15 using the same assertions. These are original practice scenarios, separate from the organizer's private tests. The five initial failures were used to guide the changes, so the rerun measures regressions on known examples.
 
 | Scenario | Observed failure | Corrected behavior |
 |---|---|---|
@@ -142,6 +152,7 @@ For production in PowerShell run the following.
 Regression tests cover 96,000 diet and allergen combinations across the catalog, concurrent checkout, stale approvals, injected descriptions and isolated group participants. Browser tests simulate speech APIs. Physical audio and delivery of external signup emails remain unverified.
 
 ## AI usage log
+Advanced iteration — Codex developed a second set of practice tests, implemented explicit dietary conflict handling, refined context and quantity parsing, integrated generated cuisine imagery, and checked the profile switch in Chrome and the API.
 Agent and UI iteration — Codex authored the independent scenarios, corrected five failures, added regression coverage, redesigned cart and browsing controls, and checked the live app in desktop and mobile Chrome layouts.
 
 Rubric audit — Codex reviewed the live brief, fixed relative spice comparisons, expanded allergy and budget parsing, added cost estimates and wrote profile and lifecycle checks.
