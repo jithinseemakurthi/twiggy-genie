@@ -1,0 +1,23 @@
+create schema if not exists twiggy;
+revoke all on schema twiggy from public;
+create table if not exists twiggy.users(
+ id uuid primary key, email text unique, password_hash text, kind text not null check(kind in ('local','supabase','eval')),
+ profile jsonb not null default '{}', created_at timestamptz default now()
+);
+create table if not exists twiggy.sessions(
+ digest text primary key, owner uuid references twiggy.users on delete cascade not null, expires timestamptz not null
+);
+create table if not exists twiggy.restaurants(
+ id text primary key,name text not null,city text not null,cuisine text not null,description text,
+ lat float8,lng float8,rating float8,open_hours text,is_open boolean,price_band integer
+);
+create table if not exists twiggy.dishes(
+ id text primary key,restaurant_id text references twiggy.restaurants not null,name text not null,
+ veg_type text,jain_friendly boolean,spice_level integer,allergens text[],price integer check(price>0),prep_minutes integer,rating float8
+);
+create index if not exists menu_lookup on twiggy.dishes(restaurant_id);
+create table if not exists twiggy.intents(id int primary key,profile jsonb,text text,expect jsonb);
+create table if not exists twiggy.carts(id uuid primary key,owner uuid not null references twiggy.users,version integer default 1);
+create table if not exists twiggy.cart_items(cart uuid references twiggy.carts,dish text references twiggy.dishes,quantity int check(quantity>0),primary key(cart,dish));
+create table if not exists twiggy.orders(id uuid primary key,owner uuid not null references twiggy.users,status text not null,total integer not null,created_at timestamptz default now());
+create table if not exists twiggy.order_items(order_id uuid references twiggy.orders,dish text references twiggy.dishes,quantity int check(quantity>0),price int not null,primary key(order_id,dish));

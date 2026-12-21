@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env*
+!.env.example
+data/
+.local/
+test-results/
+*.log
+.vercel/
+supabase/.temp/
