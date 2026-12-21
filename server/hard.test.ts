@@ -7,7 +7,7 @@ import { connect } from "./db.js";
 import { seed } from "./import.js";
 import { stage, issue, estimate } from "./rules.js";
 import { interpret } from "./intent.js";
-import { validateCall, decide } from "./llm.js";
+import { validateCall, decide, retryDelay } from "./llm.js";
 test("LLM output cannot introduce actions, unknown IDs or new constraints", () => {
   const menu = {
     name: "get_menu" as const,
@@ -56,6 +56,18 @@ test("planner handles valid, forged and unavailable NVIDIA responses", async (t)
   const ok = await decide("cart", choices);
   assert.equal(ok.tokens, 40);
   assert.equal(ok.choice.name, "view_cart");
+  assert.equal(retryDelay("2"), 2000);
+  assert.equal(retryDelay("Thu, 01 Jan 1970 00:00:03 GMT", 1000), 2000);
+  assert.equal(retryDelay("bad header"), 0);
+  stub.mock.mockImplementationOnce(
+    async () => new Response(null, { status: 429 }),
+  );
+  const recovered = await decide("cart", choices);
+  assert.equal(recovered.attempts, 2);
+  assert.equal(recovered.provider, ok.provider);
+  assert(
+    "recoveredFrom" in recovered && recovered.recoveredFrom === "http_429",
+  );
   stub.mock.mockImplementation(async () =>
     Response.json({
       choices: [
@@ -72,13 +84,18 @@ test("planner handles valid, forged and unavailable NVIDIA responses", async (t)
   const fallback = await decide("cart", choices);
   assert.equal(fallback.choice.name, "view_cart");
   assert.notEqual(fallback.provider, ok.provider);
-  stub.mock.mockImplementation(async () => new Response(null, { status: 429 }));
+  stub.mock.mockImplementation(
+    async () =>
+      new Response(null, { status: 429, headers: { "Retry-After": "60" } }),
+  );
   assert.equal((await decide("cart", choices)).choice.name, "view_cart");
   const status = await decide("delivery status", [
     { name: "track_order", args: {}, label: "delivery" },
   ]);
   assert.equal(status.choice.name, "track_order");
   assert.equal(status.provider, "rules");
+  assert.equal(status.attempts, 1);
+  assert("reason" in status && status.reason === "http_429");
   const deployed = process.env.VERCEL;
   try {
     process.env.VERCEL = "1";
@@ -162,6 +179,21 @@ test("Isolation, race and agent regressions", async (t) => {
       );
     return { call, say, add, place };
   }
+  await t.test(
+    "repricing a suggestion never writes a cart until accepted",
+    async () => {
+      const a = await actor({ allergens: [] });
+      await a.say("How much for two regular idlis from Chaat Hub 1 tonight?");
+      const quote = await a.say("What's the price for three instead?");
+      assert.equal(quote.kind, "suggest");
+      assert.match(quote.message, /₹858/);
+      assert.equal((await a.call("cart")).total, 0);
+      await a.say("I'll take those");
+      assert.equal((await a.call("cart")).total, 858);
+      await a.say("Take one idli out");
+      assert.equal((await a.call("cart")).total, 572);
+    },
+  );
   await t.test(
     "dinner recommendations exclude dessert-only restaurants",
     async () => {

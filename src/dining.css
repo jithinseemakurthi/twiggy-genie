@@ -534,3 +534,130 @@ article {
     transition: none;
   }
 }
+
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+dialog[open],
+dialog.restaurantMenu[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+.dialogTitle {
+  position: relative;
+  flex: none;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid #eee2dc;
+}
+.dialogTitle h2 {
+  margin: 0 42px 0 0;
+  overflow-wrap: anywhere;
+}
+.dialogTitle .close {
+  top: 12px;
+  right: 14px;
+  z-index: 2;
+}
+.dialogScroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+  padding: 16px 20px 22px;
+  scrollbar-gutter: stable;
+}
+.dialogScroll .menuTools {
+  top: -16px;
+}
+.transcript {
+  min-height: 0;
+  scrollbar-gutter: stable;
+  overflow-x: hidden;
+}
+.conversation .compose {
+  flex: none;
+}
+.conversation .quickEdits {
+  flex-wrap: wrap;
+}
+.desk .conversation {
+  height: clamp(300px, calc(100dvh - 96px), 820px);
+}
+@media (max-width: 940px) {
+  .desk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 700px) {
+  .desk .conversation {
+    height: clamp(300px, calc(100dvh - 80px), 720px);
+  }
+  .dialogScroll {
+    padding: 12px;
+    scrollbar-gutter: auto;
+  }
+  .dialogScroll .menuTools {
+    top: -12px;
+  }
+  .dialogTitle h2 {
+    font-size: 22px;
+  }
+}
+@media (max-height: 500px) {
+  body header {
+    height: 52px;
+  }
+  .desk .conversation {
+    padding: 6px 12px;
+    height: max(252px, calc(100dvh - 58px));
+    border-radius: 15px;
+  }
+  .conversation .genieHeading {
+    padding-bottom: 4px;
+    gap: 6px;
+  }
+  .conversation .genieHeading strong,
+  .conversation .spark {
+    display: none;
+  }
+  .conversation .genieHeading p {
+    font-size: 12px;
+  }
+  .conversation .genieHeading button,
+  .conversation .compose button {
+    padding: 5px 8px;
+  }
+  .conversation .quickEdits,
+  .conversation .compose {
+    margin-top: 3px;
+  }
+  .conversation .compose {
+    padding: 3px;
+  }
+  .conversation .actions button,
+  .conversation .quickEdits button {
+    min-height: 30px;
+    padding: 4px 9px;
+  }
+  .conversation .transcript {
+    padding: 4px;
+  }
+  .conversation .bot,
+  .conversation .mine {
+    padding: 7px 12px;
+    margin: 4px 0;
+  }
+  .conversation .dishArt {
+    float: left;
+    width: 72px;
+    margin-right: 10px;
+  }
+  .conversation .dishArt .foodPhoto {
+    height: 54px;
+    margin: 0;
+  }
+  .dialogScroll .menuTools {
+    position: static;
+  }
+}

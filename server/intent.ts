@@ -42,9 +42,9 @@ const servingCount = new RegExp(
     "\\s+(?:servings?|portions?|plates?|pieces?|dosas?|idlis?|parathas?|thalis?|biryanis?|vada pav|samosas?|bowl[s]?|meals?)\\b",
 );
 const absoluteCount = new RegExp(
-  "\\b(?:set (?:the |my )?quantity to|make(?: it| that)?|change (?:it )?to|just|only|sirf|bas|keep|quantity|for|need|bring|get me|order|add|would)\\s+" +
+  "\\b(?:set (?:the |my )?quantity to|make(?: it| that)?|down to|isko|change (?:it )?to|just|only|sirf|bas|keep|quantity|for|need|bring|get me|order|add|would)\\s+" +
     numberToken +
-    "\\b(?!\\s*(?:min|rs|ke|rupees|rupaye|tak|kar|not))",
+    "\\b(?!\\s*(?:min|rs|ke|rupees|rupaye|tak|not))",
 );
 const leadingCount = new RegExp(
   "^" +
@@ -71,6 +71,12 @@ export function interpret(raw: string) {
     .replace(/[’]/g, "'")
     .replace(/\b(?:budget|limit) (?:is |hai )?(?:sirf|bas|only) /g, "budget ")
     .replace(/\bnon ?veg(?:etarian)? (?:nahi|nahin|mat)\b/g, "pure veg")
+    .replace(/\b(?:iski|uski|iske|uske) badle\b/g, "replace it with")
+    .replace(
+      /^take (one|two|three|\d+) (.+?) (?:out|off)[.! ]*$/,
+      "remove $1 $2",
+    )
+    .replace(/\bek (?:plate|piece|portion) (kam|aur)\b/g, "ek $1")
     .replace(/\bchili paneer\b/g, "chilli paneer")
     .replace(/\bmeetha\b/g, "dessert")
     .replace(/\b(?:iski|uski|iske|uske) jagah\b/g, "replace it with")

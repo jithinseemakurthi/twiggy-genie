@@ -8,6 +8,7 @@ const results: {
   name: string;
   pass: boolean;
   turns: string[];
+  plans?: object[];
   error?: string;
 }[] = [];
 type Fixture = {
@@ -26,6 +27,7 @@ export async function scenario(
   let token = "",
     revision = 0;
   const turns: string[] = [];
+  const plans: object[] = [];
   async function request(path: string, body?: object) {
     const res = await fetch(host + "/api/" + path, {
       method: body ? "POST" : "GET",
@@ -71,6 +73,7 @@ export async function scenario(
       const r = events.at(-1);
       assert.equal(r.type, "done");
       revision = r.revision;
+      if (r.planner) plans.push({ turn: turns.length + 1, ...r.planner });
       turns.push(message + " | " + r.kind + " | " + r.message);
       return r;
     };
@@ -81,9 +84,15 @@ export async function scenario(
       expectedOrders,
       "unexpected order count",
     );
-    results.push({ name, pass: true, turns });
+    results.push({ name, pass: true, turns, plans });
   } catch (e: any) {
-    results.push({ name, pass: false, turns, error: e.message.slice(0, 140) });
+    results.push({
+      name,
+      pass: false,
+      turns,
+      plans,
+      error: e.message.slice(0, 240),
+    });
   } finally {
     await client.close();
     if (token) await request("logout", {}).catch(() => {});

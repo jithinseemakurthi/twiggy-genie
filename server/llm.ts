@@ -81,7 +81,23 @@ export function validateCall(value: unknown, choices: Choice[]) {
   if (!match) throw Error("unavailable call");
   return match;
 }
-async function nvidia(goal: string, choices: Choice[]) {
+class ProviderFailure extends Error {
+  constructor(
+    readonly status: number,
+    readonly retryAfter: number,
+  ) {
+    super("provider " + status);
+  }
+}
+export function retryDelay(value: string | null, now = Date.now()) {
+  if (!value) return 0;
+  const ms = Number.isFinite(Number(value))
+    ? Number(value) * 1000
+    : Date.parse(value) - now;
+  return Number.isFinite(ms) ? Math.max(0, Math.ceil(ms)) : 0;
+}
+let nextSlot = 0;
+async function nvidia(goal: string, choices: Choice[], timeout: number) {
   const tools = [...new Set(choices.map((c) => c.name))].map((name) => ({
     type: "function",
     function: {
@@ -111,7 +127,7 @@ async function nvidia(goal: string, choices: Choice[]) {
     {
       method: "POST",
       redirect: "error",
-      signal: AbortSignal.timeout(choices[0].name === "get_menu" ? 5500 : 4000),
+      signal: AbortSignal.timeout(timeout),
       headers: {
         Authorization: "Bearer " + process.env.NVIDIA_API_KEY,
         "Content-Type": "application/json",
@@ -141,7 +157,13 @@ async function nvidia(goal: string, choices: Choice[]) {
       }),
     },
   );
-  if (!response.ok) throw Error("provider " + response.status);
+  if (!response.ok) {
+    await response.body?.cancel().catch(() => {});
+    throw new ProviderFailure(
+      response.status,
+      retryDelay(response.headers.get("retry-after")),
+    );
+  }
   const data = await response.json();
   const calls = data.choices?.[0]?.message?.tool_calls;
   if (calls?.length !== 1) throw Error("missing call");
@@ -204,33 +226,80 @@ async function local(goal: string, choices: Choice[]) {
 }
 export async function decide(goal: string, choices: Choice[]) {
   if (!choices.length || choices.length > 4) throw Error("invalid options");
+  let attempts = 0,
+    reason = "unconfigured";
+  const deadline = Date.now() + 6500;
   if (process.env.NVIDIA_API_KEY) {
-    try {
-      return await nvidia(goal, choices);
-    } catch (e) {
-      console.warn(
-        "NVIDIA unavailable",
-        String(e).match(/provider \d+/)?.[0] ?? "no valid response",
-      );
+    while (attempts < 2) {
+      const now = Date.now();
+      const slot = Math.max(now, nextSlot);
+      if (slot > deadline - 800) {
+        reason = "cooldown";
+        break;
+      }
+      if (process.env.NODE_ENV !== "test") nextSlot = slot + 1450;
+      if (slot > now)
+        await new Promise((resolve) => setTimeout(resolve, slot - now));
+      if (Date.now() >= deadline) {
+        reason = "timeout";
+        break;
+      }
+      attempts++;
+      try {
+        const result = await nvidia(
+          goal,
+          choices,
+          Math.max(1, deadline - Date.now()),
+        );
+        return {
+          ...result,
+          attempts,
+          ...(attempts > 1 ? { recoveredFrom: reason } : {}),
+        };
+      } catch (e) {
+        const failure = e instanceof ProviderFailure ? e : null;
+        reason = failure
+          ? "http_" + failure.status
+          : e instanceof Error && e.name === "TimeoutError"
+            ? "timeout"
+            : e instanceof TypeError
+              ? "network"
+              : "invalid_response";
+        const transient = failure
+          ? [429, 500, 502, 503, 504].includes(failure.status)
+          : reason === "network";
+        if (!transient || attempts === 2) break;
+        const delay = Math.max(
+          failure?.retryAfter ?? 0,
+          (failure?.status === 429 ? 1600 : 350) +
+            Math.floor(Math.random() * 300),
+        );
+        if (process.env.NODE_ENV !== "test" && failure?.status === 429)
+          nextSlot = Math.max(nextSlot, Date.now() + Math.min(delay, 60000));
+        if (Date.now() + delay > deadline - 800) break;
+        await new Promise((resolve) => setTimeout(resolve, delay));
+      }
     }
+    console.warn("NVIDIA fallback", reason, attempts);
   }
+  const fallback = { attempts, reason };
   // Never fetch hundreds of MB inside a serverless chat request.
   // Menu choices arrive pre-ranked and all eligible calls are read-only.
   if (process.env.VERCEL)
-    return { choice: choices[0], provider: "rules", tokens: 0 };
+    return { choice: choices[0], provider: "rules", tokens: 0, ...fallback };
   // Avoid a cold model download for an unambiguous read.
   if (
     choices.length === 1 &&
     ["track_order", "view_cart"].includes(choices[0].name)
   )
-    return { choice: choices[0], provider: "rules", tokens: 0 };
+    return { choice: choices[0], provider: "rules", tokens: 0, ...fallback };
   try {
-    return await local(goal, choices);
+    return { ...(await local(goal, choices)), ...fallback };
   } catch (e) {
     console.warn(
       "Local planner unavailable",
       e instanceof Error ? e.name : "error",
     );
-    return { choice: choices[0], provider: "rules", tokens: 0 };
+    return { choice: choices[0], provider: "rules", tokens: 0, ...fallback };
   }
 }

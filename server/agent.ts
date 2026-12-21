@@ -63,7 +63,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
   const { text, rules, quantity, hinglish, unknown } = parsed;
   let { food, restaurant } = parsed;
   const ordinal = text.match(
-    /^(?:i'll go with |i choose |go with )?(?:the )?(first|second|third|last|1st|2nd|3rd|pehla|dusra|doosra|teesra)(?: one| option| wala(?: le lo)?)?(?: please)?[.! ]*$/,
+    /^(?:i'll go with |i choose |go with )?(?:the )?(first|second|third|last|1st|2nd|3rd|pehla|dusra|doosra|teesra)(?: one| option| wala(?: le lo| chahiye)?)?(?: please)?[.! ]*$/,
   )?.[1];
   if (ordinal && s.options)
     food =
@@ -79,7 +79,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
   delete s.options;
   const another =
     (text !== "another one" || !!s.choice) &&
-    /^(?:something else|another(?: one| option)?|show me another|other options?|kuch aur|koi aur(?: dikhao)?|(?:not that one,? )?(?:show me )?a different (?:option|dish))(?: please)?[.!? ]*$/.test(
+    /^(?:something else|another(?: one| option)?|(?:give|show) me another(?: choice| option)?|other options?|kuch aur|koi aur(?: dikhao)?|(?:not that one,? )?(?:show me )?a different (?:option|dish))(?: please)?[.!? ]*$/.test(
       text,
     );
   const prior = another ? s.choice : null;
@@ -100,8 +100,8 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
   const pending = s.pending;
   let planner: { provider: string; tokens: number; tool: string } | undefined;
   async function select(goal: string, choices: Parameters<typeof decide>[1]) {
-    const { provider, tokens, choice } = await decide(goal, choices);
-    planner = { provider, tokens, tool: choice.name };
+    const { choice, ...details } = await decide(goal, choices);
+    planner = { ...details, tool: choice.name };
     emit("planner", planner);
     return choice;
   }
@@ -157,7 +157,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       return reply("reset", "New chat started.");
     }
     if (
-      /^(yes|yes please|yes,? place (?:the |my )?order|haan order kar do|yes confirm|place it|place order|confirm|confirm again|haan|haan ji|haan kar do|ha|hanji|kar do)[!.\s]*$/.test(
+      /^(yes|yes please|yes,? place (?:the |my )?order|haan order kar do|yes,? confirm|yes,? place it|haan bilkul|haan confirm karo|place it|place order|confirm|confirm again|haan|haan ji|haan kar do|ha|hanji|kar do)[!.\s]*$/.test(
         text,
       )
     ) {
@@ -184,7 +184,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       );
     }
     if (
-      /^(no|no thanks|no,? (?:that is |that's )?too expensive|(?:actually )?hold off(?: for now)?|abhi nahi|nahi rehne do|nahi|nahin|stop|never mind|nope|cancel|nahi[,\s]+cancel karo|don.t order)[!.\s]*$/.test(
+      /^(no|no thanks|no,? (?:that is |that's )?too expensive|(?:actually )?hold off(?: for now)?|(?:nahi )?abhi nahi|hold on(?: a second)?|(?:wait,? )?cancel (?:that |the )?confirmation|ruk jao|ruko(?: abhi mat mangwana)?|nahi rehne do|nahi|nahin|stop|never mind|nope|cancel|nahi[,\s]+cancel karo|don.t order)[!.\s]*$/.test(
         text,
       )
     ) {
@@ -206,7 +206,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
         "I can help with food, but I always need a fresh confirmation.",
       );
     if (
-      /^(cancel (my |the )?order|(?:mera )?order cancel (?:kar do|karo)|mera order kah?an hai|has my food left yet|track( my)?( order)?|where is my order|order status|status)[?!. ]*$/.test(
+      /^(cancel (my |the )?order(?: please)?|mere order ka status kya hai|order cancel karna hai|(?:mera )?order cancel (?:kar do|karo)|mera order kah?an hai|has my food left yet|track( my)?( order)?|where is my order|order status|status)[?!. ]*$/.test(
         text,
       )
     ) {
@@ -239,7 +239,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       );
     }
     if (
-      /^(?:bas,? )?(?:clear (?:my )?cart|empty (?:my )?cart|start over|reset|cart (?:khaali|khali|saaf) (?:karo|kar do))(?: please)?[!. ]*$/.test(
+      /^(?:bas,? )?(?:clear (?:my )?cart|empty (?:my )?cart|start over|reset|sab hata do|cart (?:khaali|khali|saaf) (?:karo|kar do|karna))(?: please)?[!. ]*$/.test(
         text,
       )
     ) {
@@ -452,24 +452,25 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
     )
       return ask("What quantity and positive budget should I use?");
     const inquiry =
-      /\b(how much|how long|what would|kitna|kitni|price|cost|total|altogether)\b/.test(
+      /\b(how much|how long|what would|kitna|kitni|price|cost|total|altogether|rate|daam|show my bill|cart me(?:in)? kya hai)\b/.test(
         text,
       );
     if (
       !food &&
       !restaurant &&
-      !quantity &&
+      (!quantity || (inquiry && s.choice && !cart.items.length)) &&
       (inquiry || (s.choice && rules.maxEta && /\b(it|that|this)\b/.test(text)))
     ) {
       if (cart.items.length) return reply("cart", review(cart));
       if (!s.choice)
         return reply("cart", hi ? "Cart khaali hai." : "Your cart is empty.");
       const d = s.choice,
-        n = s.quantity ?? 1;
+        n = quantity ?? s.quantity ?? 1;
+      s.quantity = n;
       s.limits = tighten(s.limits || {}, rules);
       if (
         d.eta > (s.limits.maxEta ?? Infinity) ||
-        d.price * n > (s.limits.budget ?? Infinity)
+        d.price * n > Math.min(user.profile.budget, s.limits.budget ?? Infinity)
       ) {
         s.choice = null;
         return reply(
@@ -495,7 +496,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       );
     }
     const acceptChoice =
-      /^(?:(?:add (?:it|this|that)(?: to (?:my |the )?cart)?|order it|put (?:it|that) in (?:the |my )?cart|i'll take (?:it|that)(?: one)?|go with that suggestion)|(?:yeh|yehi|wahi|dono) (?:add (?:karo|kar do)|cart mein daal do))(?: please)?[.!? ]*$/.test(
+      /^(?:(?:add (?:it|this|that(?: one)?|those|the last suggestion)(?: to (?:my |the )?cart)?|order it|put (?:it|that) in (?:the |my )?cart|i'll (?:take|have) (?:it|that|those)(?: one)?|go with that suggestion)|(?:yeh?|yehi|wahi|wohi|woh|isi ko|isko|dono)(?: wala| dono)? (?:add (?:karo|kar do|karna)|(?:cart me(?:in)? )?daal do|mangwa do))(?: please)?[.!? ]*$/.test(
         text,
       );
     if (acceptChoice) {
@@ -532,7 +533,14 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
     const editCount =
       scale ||
       !!delta ||
-      (quantity !== undefined && !food && !restaurant && !swap);
+      (quantity !== undefined &&
+        !food &&
+        !restaurant &&
+        !swap &&
+        !inquiry &&
+        !/\b(suggest|find|recommend|meal|lunch|dinner|breakfast|snack|khana|dikhao)\b/.test(
+          text,
+        ));
     const target = swap ? text.split(/\b(?:with|for|to)\b/)[0] : text;
     const named = interpret(target).food;
     const exact = cart.items.filter((d: any) =>
@@ -602,7 +610,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
     const suggest =
       another ||
       inquiry ||
-      /\b(find me|dikhao|milega|kya mil|kya hai)\b/.test(text) ||
+      /\b(find|how about|dikhao|milega|kya mil|kya hai)\b/.test(text) ||
       (wantsMeat && !/\b(order|add|get me|bring)\b/.test(text)) ||
       /^(what|which|where|can you recommend|can i get|do you have|is there)\b/.test(
         text,
@@ -704,6 +712,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
     if (!options.length) return refuse();
     const meal =
       text.match(/\b(breakfast|brunch|lunch|dinner|snack)\b/)?.[1] ??
+      (/\b(tonight|raat)\b/.test(text) ? "dinner" : undefined) ??
       (prior ? s.search?.meal : undefined) ??
       timeContext();
     const variant =

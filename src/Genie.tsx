@@ -47,6 +47,7 @@ export function Genie({
   const profile = user.profile;
   const cart = shop.cart;
   const sequence = useRef(0);
+  const followLatest = useRef(true);
   async function sync() {
     const id = ++sequence.current;
     const [chat, basket] = await Promise.all([api("chat"), api("cart")]);
@@ -80,8 +81,9 @@ export function Genie({
     return () => document.removeEventListener("visibilitychange", resume);
   }, [busy, user.id]);
   useEffect(() => {
-    if (log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [dialog, stream, trace]);
+    if (log.current && followLatest.current)
+      log.current.scrollTop = log.current.scrollHeight;
+  }, [dialog, stream, trace, busy, status, cart?.version]);
   useEffect(() => {
     if (!dialog.order) return;
     setStatus("");
@@ -151,6 +153,7 @@ export function Genie({
     const message = input.trim();
     if (!ready || !message || busy) return;
     sequence.current++;
+    followLatest.current = true;
     wait(true);
     warn("");
     type("");
@@ -160,6 +163,7 @@ export function Genie({
     setDialog({ ...dialog, history, pending: false, choice: false });
     try {
       const r = await fetch("/api/chat", {
+        signal: AbortSignal.timeout(45000),
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message, revision: dialog.revision }),
@@ -286,7 +290,16 @@ export function Genie({
             {voice ? <Volume2 size={18} /> : <VolumeX size={18} />}
           </button>
         </div>
-        <div className="transcript" ref={log} aria-live="polite">
+        <div
+          className="transcript"
+          ref={log}
+          aria-live="polite"
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            followLatest.current =
+              el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+          }}
+        >
           {!dialog.history.length && (
             <div className="welcome">
               <div className="chatCover">
