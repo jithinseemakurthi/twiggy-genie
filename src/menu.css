@@ -1,0 +1,215 @@
+dialog.restaurantMenu {
+  width: min(610px, 96%);
+  padding: 24px;
+  background: #fffaf4;
+  color: #311c20;
+  scrollbar-width: thin;
+}
+.restaurantMenu h2 {
+  margin: 0 36px 5px 0;
+  font:
+    750 29px "Fraunces Variable",
+    serif;
+  letter-spacing: -1px;
+}
+.menuMeta,
+.menuMeta b,
+.menuTools label,
+.menuTools div,
+.dishFacts,
+.dishBuy button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.menuMeta {
+  font-size: 14px;
+  color: #6d5a54;
+  flex-wrap: wrap;
+}
+.menuMeta b {
+  background: #10654b;
+  color: white;
+  padding: 3px 7px;
+  border-radius: 8px;
+}
+.menuTools {
+  position: sticky;
+  top: -24px;
+  background: #fffaf4;
+  z-index: 3;
+  padding: 16px 0 10px;
+}
+.menuTools label {
+  border: 1px solid #eadbd1;
+  background: white;
+  padding: 10px 13px;
+  border-radius: 14px;
+  color: #806963;
+}
+.menuTools input {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  border: 0;
+  outline: 0;
+  background: none;
+}
+.menuTools label:focus-within {
+  outline: 2px solid #ad4218;
+}
+.menuTools div {
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.menuTools button {
+  padding: 7px 12px;
+  font-size: 13px;
+  background: white;
+}
+.menuTools button[aria-pressed="true"] {
+  background: #351820;
+  color: white;
+  border-color: #351820;
+}
+.restaurantMenu .menuNote {
+  letter-spacing: normal;
+  font-weight: 500;
+  display: block;
+  color: #78605a;
+  font-size: 12px;
+  margin: 2px 0 14px;
+}
+.menuItem {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 90px;
+  gap: 12px;
+  align-items: center;
+  background: white;
+  border: 1px solid #efdfd5;
+  border-radius: 20px;
+  padding: 15px;
+  margin-bottom: 12px;
+  box-shadow: 0 5px 14px #60382006;
+}
+.menuItem:has(.dishArt) {
+  grid-template-columns: 108px minmax(0, 1fr) 90px;
+}
+.menuItem .dishArt .foodPhoto {
+  height: 108px;
+  margin: 0;
+  border-radius: 15px;
+}
+.menuItem h3 {
+  font-size: 19px;
+  letter-spacing: -0.5px;
+  line-height: 1.16;
+  margin: 5px 0 8px;
+}
+.menuItem p,
+.dishFacts {
+  color: #715e56;
+  font-size: 12px;
+  margin: 4px 0;
+  line-height: 1.4;
+  flex-wrap: wrap;
+}
+.dishFacts {
+  gap: 4px;
+}
+.dishFacts svg + svg {
+  margin-left: 5px;
+  color: #d24612;
+}
+.dietTag {
+  font-weight: 750;
+  color: #a53120;
+  font-size: 11px;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+.dietTag.veg {
+  color: #126047;
+}
+.dietTag.egg {
+  color: #8e520c;
+}
+.dishBuy {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  font-size: 19px;
+}
+.dishBuy small {
+  text-align: center;
+  font-size: 12px;
+  color: #96371b;
+}
+.dishBuy button {
+  background: #fc511a;
+  border: 0;
+  color: white;
+  padding: 10px 16px;
+  font-weight: 750;
+  font-size: 15px;
+  border-radius: 12px;
+}
+.dishBuy button:hover {
+  background: #c2360b;
+}
+.menuItem select,
+.singleOption {
+  grid-column: 1/-1;
+  min-width: 0;
+  width: 100%;
+  border: 1px solid #eee0d5;
+  background: #fff9f2;
+  padding: 10px;
+  border-radius: 11px;
+  color: #54392f;
+  font:
+    600 13px "DM Sans Variable",
+    sans-serif;
+}
+@media (max-width: 515px) {
+  dialog.restaurantMenu {
+    padding: 14px;
+  }
+  .menuTools {
+    top: -14px;
+  }
+  .menuItem,
+  .menuItem:has(.dishArt) {
+    padding: 12px;
+    grid-template-columns: minmax(0, 1fr) 92px;
+    gap: 9px;
+  }
+  .menuItem .dishArt {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .menuItem .dishArt .foodPhoto {
+    height: 92px;
+  }
+  .menuItem .dishCopy {
+    grid-row: 1;
+    grid-column: 1;
+  }
+  .menuItem h3 {
+    font-size: 17px;
+  }
+  .dishBuy {
+    grid-column: 1/-1;
+    display: flex;
+    justify-content: space-between;
+    font-size: 17px;
+  }
+  .menuItem select {
+    grid-row: 2;
+    font-size: 12px;
+    padding: 9px 4px;
+  }
+  .menuTools button {
+    padding: 7px 9px;
+  }
+}

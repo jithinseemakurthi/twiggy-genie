@@ -2,6 +2,88 @@ import { test, expect } from "@playwright/test";
 test.use({ launchOptions: { executablePath: process.env.CHROME_PATH } });
 const base = process.env.TEST_URL || "http://127.0.0.1:4317";
 test.setTimeout(60000);
+test("mobile menu groups identical names and adds the exact variant", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto(base);
+  await page.getByText("Try Genie free").click();
+  await expect(page.getByLabel("New chat")).toBeEnabled();
+  await page.locator(".card").filter({ hasText: "Royal Co 19" }).click();
+  const item = page.locator(".menuItem").filter({ hasText: "Chilli Paneer" });
+  await expect(item).toHaveCount(1);
+  const options = item.locator("select");
+  await expect(options.locator("option")).toHaveCount(4);
+  const egg = page.getByLabel("Egg Fried Rice options");
+  await expect(egg.locator("option").filter({ hasText: "Large" })).toHaveCount(
+    2,
+  );
+  await page.getByRole("button", { name: "My diet", exact: true }).click();
+  await expect(egg).toHaveCount(0);
+  await page.getByLabel("Search this menu").fill("chilli");
+  await expect(page.locator(".menuItem")).toHaveCount(1);
+  const id = await options
+    .locator("option")
+    .filter({ hasText: "Regular" })
+    .getAttribute("value");
+  await options.selectOption(id!);
+  await expect(item.locator("strong")).toHaveText("₹343");
+  expect(
+    await page
+      .locator("dialog")
+      .evaluate((d) => d.scrollWidth <= d.clientWidth),
+  ).toBeTruthy();
+  await page.screenshot({ path: "test-results/menu-mobile.png" });
+  await item.getByRole("button", { name: "Add" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Your cart", exact: true }).last(),
+  ).toBeVisible();
+  const c = await (await page.request.get(base + "/api/cart")).json();
+  expect(c.items[0].id).toBe(id);
+  expect(c.total).toBe(343);
+});
+test("saved lemon rice cart, diet correction, reload and confirmed fresh chat", async ({
+  page,
+}) => {
+  await page.goto(base);
+  await page.getByText("Try Genie free").click();
+  const send = async (message: string) => {
+    await page.getByLabel("Message Genie").fill(message);
+    await page.getByLabel("Send message").click();
+    await expect(page.getByLabel("New chat")).toBeEnabled({ timeout: 20000 });
+  };
+  await send("Get lemon rice from Chaat Hub 1");
+  await expect(page.locator(".basket")).toContainText("Lemon Rice");
+  const cart = async () => (await page.request.get(base + "/api/cart")).json();
+  const before = await cart();
+  for (const input of [
+    "Like I want non veg so suggest me some thing which under 300",
+    "Non veg",
+  ]) {
+    await send(input);
+    await expect(page.locator(".bot").last()).toContainText("vegetarian");
+    await expect(page.getByText("Yes, confirm")).toHaveCount(0);
+    expect((await cart()).items).toEqual(before.items);
+  }
+  await page.reload();
+  await expect(
+    page.getByText("Clear cart, switch to non-veg & suggest"),
+  ).toBeVisible();
+  page.once("dialog", (d) => d.dismiss());
+  await page.getByLabel("New chat").click();
+  await expect(page.locator(".basket")).toContainText("Lemon Rice");
+  page.once("dialog", (d) => d.accept());
+  await page.getByLabel("New chat").click();
+  await expect(page.locator(".emptyBag")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("New chat")).toBeEnabled();
+  await expect(page.locator(".mine")).toHaveCount(0);
+  await expect(page.locator(".emptyBag")).toBeVisible();
+  expect((await cart()).total).toBe(0);
+  expect(
+    (await (await page.request.get(base + "/api/orders")).json()).length,
+  ).toBe(0);
+});
 test("vegetarian demo requires explicit switch, then non-veg suggestion under 300 without adding", async ({
   page,
 }) => {

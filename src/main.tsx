@@ -28,6 +28,7 @@ const cuisines = [
 import "@fontsource-variable/dm-sans";
 import "@fontsource-variable/fraunces";
 import "./dining.css";
+import { RestaurantMenu } from "./RestaurantMenu";
 import { FoodPhoto } from "./FoodPhoto";
 async function api(path: string, body?: any) {
   const r = await fetch(
@@ -46,6 +47,7 @@ async function api(path: string, body?: any) {
   return json;
 }
 function App() {
+  const menuRequest = React.useRef(0);
   const preview = import.meta.env.VITE_CATALOG_ONLY === "true";
   const [user, setUser] = useState<any>(null),
     [demoDiet, setDemoDiet] = useState("veg"),
@@ -341,19 +343,19 @@ function App() {
                 className={r.is_open ? "card" : "card closed"}
                 key={r.id}
                 onClick={async () => {
+                  const ticket = ++menuRequest.current;
                   select(r);
                   setMenu([]);
                   open("menu");
                   try {
-                    setMenu(
-                      preview
-                        ? await fetch("/catalog/" + r.id + ".json").then((r) =>
-                            r.json(),
-                          )
-                        : await api("menu/" + r.id),
-                    );
+                    const items = preview
+                      ? await fetch("/catalog/" + r.id + ".json").then((r) =>
+                          r.json(),
+                        )
+                      : await api("menu/" + r.id);
+                    if (ticket === menuRequest.current) setMenu(items);
                   } catch (e: any) {
-                    warn(e.message);
+                    if (ticket === menuRequest.current) warn(e.message);
                   }
                 }}
               >
@@ -389,6 +391,7 @@ function App() {
       </main>
       {panel && (
         <dialog
+          className={panel === "menu" ? "restaurantMenu" : undefined}
           ref={(d) => {
             if (d && !d.open) d.showModal();
           }}
@@ -419,40 +422,14 @@ function App() {
             shop.content
           )) ??
             (panel === "menu" ? (
-              <>
-                <p>
-                  {selected.cuisine} · {selected.is_open ? "Open" : "Closed"} ·{" "}
-                  {selected.open_hours}
-                </p>
-                <div className="menuPhoto">
-                  <FoodPhoto index={cuisines.indexOf(selected.cuisine)} />
-                  <small>Illustrative cuisine photo</small>
-                </div>
-                {menu.map((d) => (
-                  <div className="dish" key={d.id}>
-                    <div>
-                      <strong>{d.name}</strong>
-                      <p>
-                        {d.veg_type} · {d.prep_minutes} min prep
-                        {d.allergens.length
-                          ? " · Contains " + d.allergens.join(", ")
-                          : ""}
-                      </p>
-                    </div>
-                    <div>
-                      ₹{d.price}
-                      {!preview && (
-                        <button
-                          disabled={shop.busy || !selected.is_open}
-                          onClick={() => shop.add(d)}
-                        >
-                          {selected.is_open ? "Add" : "Closed"}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </>
+              <RestaurantMenu
+                key={selected.id}
+                restaurant={selected}
+                dishes={menu.filter((d) => d.restaurant_id === selected.id)}
+                profile={user?.profile}
+                shop={shop}
+                preview={preview}
+              />
             ) : (
               <form key={panel} onSubmit={submit}>
                 {panel === "profile" ? (

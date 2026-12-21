@@ -17,7 +17,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import "./genie.css";
-import { FoodPhoto } from "./FoodPhoto";
+import { FoodPhoto, DishArt } from "./FoodPhoto";
 type Api = (path: string, body?: any) => Promise<any>;
 export function Genie({
   refresh,
@@ -542,34 +542,6 @@ export function Genie({
         </p>
       </aside>
     </section>
-  );
-}
-function DishArt({ name }: { name: string }) {
-  const photos = [
-    /dosa/i,
-    /paneer butter|kadai paneer/i,
-    /veg dum biryani/i,
-    /pani puri/i,
-    /noodles/i,
-    /quinoa salad/i,
-    /prawn curry/i,
-    /gulab jamun/i,
-    /idli/i,
-    /medu vada/i,
-    /thali/i,
-    /chicken biryani/i,
-    /pav bhaji/i,
-    /manchurian/i,
-    /paneer tikka salad/i,
-    /fish fry/i,
-    /rasmalai/i,
-    /butter chicken|chettinad chicken|rogan josh/i,
-  ];
-  const i = photos.findIndex((pattern) => pattern.test(name));
-  return i < 0 ? null : (
-    <div className="dishArt" title="Illustrative food photo">
-      <FoodPhoto index={i % 9} variant={Math.floor(i / 9)} />
-    </div>
   );
 }
 export function Group({ api, rows }: { api: Api; rows: any[] }) {

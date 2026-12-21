@@ -47,7 +47,9 @@ const absoluteCount = new RegExp(
     "\\b(?!\\s*(?:min|rs|ke|rupees|rupaye|tak|kar|not))",
 );
 const leadingCount = new RegExp(
-  "^" + numberToken + "\\b(?!\\s*(?:min|rs|ke|rupees|rupaye|tak|not|you|i |we |they |please))",
+  "^" +
+    numberToken +
+    "\\b(?!\\s*(?:min|rs|ke|rupees|rupaye|tak|not|you|i |we |they |please))",
 );
 function portions(text: string) {
   const phrase = text.replace(
@@ -69,6 +71,7 @@ export function interpret(raw: string) {
     .replace(/[’]/g, "'")
     .replace(/\b(?:budget|limit) (?:is |hai )?(?:sirf|bas|only) /g, "budget ")
     .replace(/\bnon ?veg(?:etarian)? (?:nahi|nahin|mat)\b/g, "pure veg")
+    .replace(/\bchili paneer\b/g, "chilli paneer")
     .replace(/\bmeetha\b/g, "dessert")
     .replace(/\b(?:iski|uski|iske|uske) jagah\b/g, "replace it with")
     .replace(/\bswitch (?:both|them|it|that) (?:to|for)\b/g, "replace it with")
@@ -162,7 +165,7 @@ export function interpret(raw: string) {
     : cleaned;
   const food =
     dishText.match(
-      /\b(medu vada|lemon rice|rava upma|mysore masala dosa|idli sambar|chettinad chicken|kung pao chicken|chilli paneer|kadai paneer|jeera rice|dabeli|bhel puri|sprouts chaat|rogan josh|fish fry|crab masala|paneer tikka salad|millet khichdi|veg hakka noodles|grilled chicken bowl|aloo paratha|quinoa salad|peanut chikki|fruit custard|chocolate brownie)\b/,
+      /\b(schezwan fried rice|veg manchurian|chicken kathi roll|medu vada|lemon rice|rava upma|mysore masala dosa|idli sambar|chettinad chicken|kung pao chicken|chilli paneer|kadai paneer|jeera rice|dabeli|bhel puri|sprouts chaat|rogan josh|fish fry|crab masala|paneer tikka salad|millet khichdi|veg hakka noodles|grilled chicken bowl|aloo paratha|quinoa salad|peanut chikki|fruit custard|chocolate brownie)\b/,
     )?.[1] ??
     dishText.match(
       /\b(chicken biryani|veg dum biryani|paneer biryani|egg biryani|mutton biryani|egg fried rice|fried rice|butter chicken|prawn curry|paneer butter masala|masala dosa|north indian|south indian|street food|biryani|paneer|prawn|chicken|egg|dosa|idli|seafood|fish|salad|rice|thali|dessert|chinese|noodles|chaat|gulab jamun|brownie|dal makhani|vada pav|paratha|pav bhaji|khichdi|manchurian|rasmalai|kathi roll|chole bhature|mutton|healthy|pani puri|upma|chikki|biryani|crab|quinoa|custard)\b/,
@@ -175,7 +178,7 @@ export function interpret(raw: string) {
     restaurant,
     unknown,
     hinglish:
-      /\b(bhai|kuch|chahiye|karo|kar do|haan|nahi|andar|mujhe|bina|rupaye|mangwa|teekha|kitna|kitni|milega|wala|dikhao|mein|wahi|rakhna|mera|kahan|dono)\b/.test(
+      /\b(bhai|kuch|chahiye|plate idli|plate dosa|khana|le aao|karo|kar do|haan|nahi|andar|mujhe|bina|rupaye|mangwa|teekha|kitna|kitni|milega|wala|dikhao|mein|wahi|rakhna|mera|kahan|dono)\b/.test(
         text,
       ),
   };

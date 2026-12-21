@@ -20,7 +20,13 @@ type State = {
   order?: string;
   choice?: any;
   options?: string[];
-  search?: { food?: string; restaurant?: string; meat: boolean };
+  search?: {
+    food?: string;
+    restaurant?: string;
+    meat: boolean;
+    variant?: string;
+    meal?: string;
+  };
   retryDiet?: string;
   quantity?: number;
   history?: any[];
@@ -679,7 +685,13 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
               : "I kept your diet, allergy, budget and delivery limits. Try a different dish or cuisine."),
       );
     if (!options.length) return refuse();
-    const meal = timeContext();
+    const meal =
+      text.match(/\b(breakfast|brunch|lunch|dinner|snack)\b/)?.[1] ??
+      (prior ? s.search?.meal : undefined) ??
+      timeContext();
+    const variant =
+      (query && text.match(/\b(large|regular|special|combo)\b/)?.[1]) ||
+      (prior ? s.search?.variant : undefined);
     const light = /\b(light|halka|halki)\b/.test(text);
     const preference = usual
       ? last.name
@@ -767,6 +779,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
                   d.restaurant_id !== prior.restaurant_id))) &&
             (!swap || d.id !== previous.id) &&
             (!usual || d.id === last.id) &&
+            (!variant || d.name.toLowerCase().endsWith("(" + variant + ")")) &&
             (!query ||
               [d.name, r.cuisine].some((label) =>
                 label.toLowerCase().includes(query),
@@ -809,7 +822,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
           b.score - a.score,
       )[0];
     if (suggest || usual) {
-      s.search = { food: query, restaurant, meat: wantsMeat };
+      s.search = { food: query, restaurant, meat: wantsMeat, variant, meal };
       s.choice = best;
       s.quantity = n;
       return reply(

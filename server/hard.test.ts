@@ -146,6 +146,52 @@ test("Isolation, race and agent regressions", async (t) => {
     return { call, say, add, place };
   }
   await t.test(
+    "explicit meal, dish and size survive a price question",
+    async () => {
+      const a = await actor({ allergens: [] });
+      const r = await a.say(
+        "How much is large chilli paneer from Royal Co 19 for dinner?",
+      );
+      assert.equal(r.kind, "suggest");
+      assert.match(r.message, /dinner.*Chilli Paneer \(Large\).*₹286/i);
+      assert.equal((await a.call("cart")).total, 0);
+      await a.say("add it");
+      assert.equal((await a.call("cart")).total, 286);
+    },
+  );
+  await t.test(
+    "a quote is read-only and refusal invalidates both approval stages",
+    async () => {
+      const a = await actor({ allergens: [] });
+      assert.equal(
+        (
+          await a.say(
+            "How much would eight Mysore masala dosas from Chaat Hub 1 cost?",
+          )
+        ).kind,
+        "suggest",
+      );
+      assert.equal((await a.call("cart")).total, 0);
+      assert.equal((await a.say("Put it in the cart")).kind, "preview");
+      assert.equal((await a.call("cart")).items[0].quantity, 8);
+      assert.equal((await a.say("Yes please")).second, true);
+      assert.equal((await a.say("Abhi nahi")).kind, "declined");
+      assert.equal((await a.say("Haan ji")).kind, "clarify");
+      assert.equal((await a.call("orders")).length, 0);
+    },
+  );
+  await t.test("Hinglish serving counts and money stay distinct", () => {
+    for (const [phrase, n] of [
+      ["Do plate idli", 2],
+      ["Teen plate dosa", 3],
+      ["Ab sirf do rakhna", 2],
+      ["Mera budget sirf 200 hai", undefined],
+      ["Do not order", undefined],
+      ["30 minute mein", undefined],
+    ] as const)
+      assert.equal(interpret(phrase).quantity, n, phrase);
+  });
+  await t.test(
     "non-veg preference change requires opt-in and never silently adds a vegetarian substitute",
     async () => {
       const a = await actor({ budget: 500, allergens: [] });
