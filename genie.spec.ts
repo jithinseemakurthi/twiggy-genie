@@ -20,6 +20,10 @@ test("mobile demo streams tools, asks before ordering, tracks and cancels", asyn
   await click("Spicy veg under ₹300");
   await expect(page.getByText("Yes, confirm")).toBeEnabled({ timeout: 15000 });
   await expect(page.locator(".trace")).toContainText("preview order");
+  await expect(page.locator(".trace")).toContainText(/nemotron|SmolLM2/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    375,
+  );
   await click("No, thanks");
   await expect(page.locator(".bot").last()).toContainText("unchanged");
   await page.getByLabel("Message Genie").fill("review order");
@@ -35,6 +39,20 @@ test("mobile demo streams tools, asks before ordering, tracks and cancels", asyn
   });
   await page.reload();
   await expect(page.locator(".bot").last()).toContainText("cancelled");
+  if (process.env.REQUIRE_NVIDIA) {
+    for (const [question, tool, answer] of [
+      ["What is my delivery status?", "track order", "cancelled"],
+      ["What is in my basket?", "view cart", "cart is empty"],
+    ]) {
+      await page.getByLabel("Message Genie").fill(question);
+      await click("Send message");
+      await expect(page.locator(".trace")).toContainText("nemotron", {
+        timeout: 15000,
+      });
+      await expect(page.locator(".trace")).toContainText("✓ " + tool);
+      await expect(page.locator(".bot").last()).toContainText(answer);
+    }
+  }
 });
 test("two isolated sessions contribute to shared cart", async ({
   page,
@@ -111,4 +129,31 @@ test("voice transcript is editable, replies spoken and no automatic purchase", a
     .toContain("confirm");
   await expect(page.locator(".track")).toHaveCount(0);
   await page.screenshot({ path: "test-results/desktop.png" });
+});
+test("denied microphone leaves typing available and cart questions never buy", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    (window as any).SpeechRecognition = class {
+      start() {
+        setTimeout(() => {
+          (this as any).onerror({ error: "not-allowed" });
+          (this as any).onend();
+        }, 10);
+      }
+      abort() {}
+    };
+  });
+  await page.goto(base);
+  await page.getByText("Try Genie free").click();
+  await page.getByLabel("Voice input").click();
+  await expect(page.getByRole("alert")).toContainText("microphone access");
+  await page.getByLabel("Message Genie").fill("What is in my basket?");
+  await page.getByLabel("Send message").click();
+  await expect(page.locator(".bot").last()).toContainText("cart is empty", {
+    timeout: 20000,
+  });
+  await expect(page.locator(".trace")).toContainText("view cart");
+  await expect(page.getByText("Yes, confirm")).toHaveCount(0);
+  await expect(page.locator(".track")).toHaveCount(0);
 });

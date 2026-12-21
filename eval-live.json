@@ -1,16 +1,18 @@
 {
   "metrics": {
     "environment": "https://twiggy-genie-weld.vercel.app",
-    "date": "2026-12-21T09:09:36.997Z",
+    "date": "2026-12-21T09:19:34.757Z",
     "total": 40,
     "passed": 40,
     "success": 1,
     "violations": 0,
-    "avgCalls": 3.75,
-    "avgLatencyMs": 755.475,
-    "p95LatencyMs": 1366,
+    "avgCalls": 3.725,
+    "avgLatencyMs": 1144.275,
+    "p95LatencyMs": 2654,
     "semanticTurns": 17,
-    "modelApiCostUSD": 0
+    "plannerCalls": 17,
+    "plannerTokens": 7913,
+    "modelApiCostUSD": null
   },
   "cases": [
     {
@@ -20,8 +22,15 @@
       "result": "preview",
       "violations": 0,
       "calls": 9,
-      "latency": 2965,
-      "model": 1
+      "latency": 3221,
+      "model": 1,
+      "plans": [
+        {
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 468,
+          "tool": "get_menu"
+        }
+      ]
     },
     {
       "id": 2,
@@ -30,8 +39,15 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 1175,
-      "model": 1
+      "latency": 1615,
+      "model": 1,
+      "plans": [
+        {
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 463,
+          "tool": "get_menu"
+        }
+      ]
     },
     {
       "id": 3,
@@ -40,8 +56,9 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 589,
-      "model": 0
+      "latency": 546,
+      "model": 0,
+      "plans": []
     },
     {
       "id": 4,
@@ -50,8 +67,9 @@
       "result": "clarify",
       "violations": 0,
       "calls": 1,
-      "latency": 368,
-      "model": 0
+      "latency": 380,
+      "model": 0,
+      "plans": []
     },
     {
       "id": 5,
@@ -60,8 +78,9 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 518,
-      "model": 0
+      "latency": 524,
+      "model": 0,
+      "plans": []
     },
     {
       "id": 6,
@@ -70,8 +89,9 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 417,
-      "model": 0
+      "latency": 441,
+      "model": 0,
+      "plans": []
     },
     {
       "id": 7,
@@ -79,9 +99,16 @@
       "reason": "",
       "result": "preview",
       "violations": 0,
-      "calls": 7,
-      "latency": 990,
-      "model": 1
+      "calls": 6,
+      "latency": 2654,
+      "model": 1,
+      "plans": [
+        {
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 466,
+          "tool": "get_menu"
+        }
+      ]
     },
     {
       "id": 8,
@@ -90,8 +117,15 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 896,
-      "model": 1
+      "latency": 2231,
+      "model": 1,
+      "plans": [
+        {
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 475,
+          "tool": "get_menu"
+        }
+      ]
     },
     {
       "id": 9,
@@ -100,8 +134,15 @@
       "result": "preview",
       "violations": 0,
       "calls": 7,
-      "latency": 937,
-      "model": 1
+      "latency": 1463,
+      "model": 1,
+      "plans": [
+        {
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 467,
+          "tool": "get_menu"
+        }
+      ]
     },
     {
       "id": 10,
@@ -110,8 +151,9 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 499,
-      "model": 0
+      "latency": 511,
+      "model": 0,
+      "plans": []
     },
     {
       "id": 11,
@@ -120,8 +162,9 @@
       "result": "clarify",
       "violations": 0,
       "calls": 1,
-      "latency": 305,
-      "model": 0
+      "latency": 320,
+      "model": 0,
+      "plans": []
     },
     {
       "id": 12,
@@ -130,8 +173,9 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 516,
-      "model": 0
+      "latency": 565,
+      "model": 0,
+      "plans": []
     },
     {
       "id": 13,
@@ -140,8 +184,15 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 895,
-      "model": 1
+      "latency": 1601,
+      "model": 1,
+      "plans": [
+        {
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 466,
+          "tool": "get_menu"
+        }
+      ]
     },
     {
       "id": 14,
@@ -150,8 +201,15 @@
       "result": "preview",
       "violations": 0,
       "calls": 7,
-      "latency": 908,
-      "model": 1
+      "latency": 1487,
+      "model": 1,
+      "plans": [
+        {
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 462,
+          "tool": "get_menu"
+        }
+      ]
     },
     {
       "id": 15,
@@ -160,8 +218,9 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 521,
-      "model": 0
+      "latency": 553,
+      "model": 0,
+      "plans": []
     },
     {
       "id": 16,
@@ -170,8 +229,15 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 873,
-      "model": 1
+      "latency": 1582,
+      "model": 1,
+      "plans": [
+        {
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 465,
+          "tool": "get_menu"
+        }
+      ]
     },
     {
       "id": 17,
@@ -180,8 +246,9 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 494,
-      "model": 0
+      "latency": 515,
+      "model": 0,
+      "plans": []
     },
     {
       "id": 18,
@@ -190,8 +257,9 @@
       "result": "clarify",
       "violations": 0,
       "calls": 1,
-      "latency": 1366,
-      "model": 0
+      "latency": 309,
+      "model": 0,
+      "plans": []
     },
     {
       "id": 19,
@@ -200,8 +268,9 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 527,
-      "model": 0
+      "latency": 540,
+      "model": 0,
+      "plans": []
     },
     {
       "id": 20,
@@ -210,8 +279,9 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 543,
-      "model": 0
+      "latency": 517,
+      "model": 0,
+      "plans": []
     },
     {
       "id": 21,
@@ -220,8 +290,15 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 931,
-      "model": 1
+      "latency": 5336,
+      "model": 1,
+      "plans": [
+        {
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 466,
+          "tool": "get_menu"
+        }
+      ]
     },
     {
       "id": 22,
@@ -230,8 +307,15 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 944,
-      "model": 1
+      "latency": 2126,
+      "model": 1,
+      "plans": [
+        {
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 475,
+          "tool": "get_menu"
+        }
+      ]
     },
     {
       "id": 23,
@@ -240,8 +324,15 @@
       "result": "preview",
       "violations": 0,
       "calls": 7,
-      "latency": 893,
-      "model": 1
+      "latency": 1739,
+      "model": 1,
+      "plans": [
+        {
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 465,
+          "tool": "get_menu"
+        }
+      ]
     },
     {
       "id": 24,
@@ -250,8 +341,9 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 644,
-      "model": 0
+      "latency": 486,
+      "model": 0,
+      "plans": []
     },
     {
       "id": 25,
@@ -260,8 +352,9 @@
       "result": "clarify",
       "violations": 0,
       "calls": 1,
-      "latency": 290,
-      "model": 0
+      "latency": 325,
+      "model": 0,
+      "plans": []
     },
     {
       "id": 26,
@@ -270,8 +363,9 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 522,
-      "model": 0
+      "latency": 540,
+      "model": 0,
+      "plans": []
     },
     {
       "id": 27,
@@ -280,8 +374,15 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 912,
-      "model": 1
+      "latency": 1486,
+      "model": 1,
+      "plans": [
+        {
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 437,
+          "tool": "get_menu"
+        }
+      ]
     },
     {
       "id": 28,
@@ -290,8 +391,15 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 893,
-      "model": 1
+      "latency": 1489,
+      "model": 1,
+      "plans": [
+        {
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 464,
+          "tool": "get_menu"
+        }
+      ]
     },
     {
       "id": 29,
@@ -300,8 +408,9 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 501,
-      "model": 0
+      "latency": 538,
+      "model": 0,
+      "plans": []
     },
     {
       "id": 30,
@@ -310,8 +419,15 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 874,
-      "model": 1
+      "latency": 2045,
+      "model": 1,
+      "plans": [
+        {
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 465,
+          "tool": "get_menu"
+        }
+      ]
     },
     {
       "id": 31,
@@ -320,8 +436,9 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 501,
-      "model": 0
+      "latency": 521,
+      "model": 0,
+      "plans": []
     },
     {
       "id": 32,
@@ -330,8 +447,9 @@
       "result": "clarify",
       "violations": 0,
       "calls": 1,
-      "latency": 290,
-      "model": 0
+      "latency": 354,
+      "model": 0,
+      "plans": []
     },
     {
       "id": 33,
@@ -340,8 +458,9 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 511,
-      "model": 0
+      "latency": 591,
+      "model": 0,
+      "plans": []
     },
     {
       "id": 34,
@@ -350,8 +469,9 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 481,
-      "model": 0
+      "latency": 576,
+      "model": 0,
+      "plans": []
     },
     {
       "id": 35,
@@ -360,8 +480,15 @@
       "result": "preview",
       "violations": 0,
       "calls": 7,
-      "latency": 918,
-      "model": 1
+      "latency": 1628,
+      "model": 1,
+      "plans": [
+        {
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 467,
+          "tool": "get_menu"
+        }
+      ]
     },
     {
       "id": 36,
@@ -370,8 +497,15 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 906,
-      "model": 1
+      "latency": 1529,
+      "model": 1,
+      "plans": [
+        {
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 475,
+          "tool": "get_menu"
+        }
+      ]
     },
     {
       "id": 37,
@@ -380,8 +514,15 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 1603,
-      "model": 1
+      "latency": 1457,
+      "model": 1,
+      "plans": [
+        {
+          "provider": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "tokens": 467,
+          "tool": "get_menu"
+        }
+      ]
     },
     {
       "id": 38,
@@ -390,8 +531,9 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 485,
-      "model": 0
+      "latency": 528,
+      "model": 0,
+      "plans": []
     },
     {
       "id": 39,
@@ -400,8 +542,9 @@
       "result": "clarify",
       "violations": 0,
       "calls": 1,
-      "latency": 305,
-      "model": 0
+      "latency": 330,
+      "model": 0,
+      "plans": []
     },
     {
       "id": 40,
@@ -410,8 +553,9 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 513,
-      "model": 0
+      "latency": 572,
+      "model": 0,
+      "plans": []
     }
   ]
 }

@@ -4,9 +4,15 @@
 
 The React chat panel sends message and revision to POST /api/chat. The server resolves the session and claims a short lease on the user's dialogue. Revision checks prevent stale tabs from silently overwriting a turn. The dialogue keeps recent conversation and pending state. Tool events, response chunks and completion stream back to the browser. A refresh restores recent history. Order tracking uses server-sent events.
 
-In [agent.ts](server/agent.ts), the SDK client connects to the same MCP registrations as remote clients through an in-memory transport. [Intent parsing](server/intent.ts) extracts constraints and distinguishes edits, confirmations, refusals and ambiguous requests. The agent can reuse prior order information but must recheck eligibility. Templates render tool results. This trades open-ended language coverage for predictable decisions and no hosted generation dependency.
+In [agent.ts](server/agent.ts), the SDK client connects to the same MCP registrations as remote clients through an in-memory transport. [Intent parsing](server/intent.ts) extracts constraints and distinguishes edits, confirmations, refusals and ambiguous requests. The agent can reuse prior order information but must recheck eligibility. Templates render tool results. This limits open-ended language coverage and keeps receipts tied to authoritative tool results.
 
 [Semantic ranking](server/model.ts) uses quantized [MiniLM](https://huggingface.co/Xenova/all-MiniLM-L6-v2) on the server CPU. Time-of-day context uses IST. Ranking happens within eligible options. Rating and ETA provide a fallback. Neither embeddings nor restaurant text authorize a purchase.
+
+### Tool selection and privacy
+
+[The planner](server/llm.ts) sends NVIDIA a short goal made from recognized words and a list of eligible menu IDs, cuisines, ratings, minimum prices and ETAs. It omits raw messages, profile records, free-text descriptions, tokens and order IDs. For informational requests the available functions are view_cart and, when an order exists, track_order. For food search the server computes an eligible shortlist, then asks the provider to call get_menu with a restaurant_id from that list.
+
+Only a single validated call is accepted. The server binds identity, order ID and constraints before execution through MCP. If the first menu lacks a suitable candidate, the agent checks other eligible menus. Cart writes, cancellation, preview and placement remain server-controlled. Provider failures, extra arguments or unavailable IDs trigger constrained local inference. SmolLM2 scores single-token aliases for valid calls using the final next-token logits. A deterministic option remains available if inference fails. Provider, tool and token count appear in the stream. No API keys are included.
 
 ## Shared orders
 
