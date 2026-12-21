@@ -26,6 +26,7 @@
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@supabase/supabase-js": "^2.120.1",
     "adm-zip": "^0.6.1",
     "cookie-parser": "^1.4.7",

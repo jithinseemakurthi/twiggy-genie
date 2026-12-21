@@ -48,11 +48,10 @@ const requireProfile = (p: any) => {
   if (!p?.city || !p.diet || !p.budget)
     throw new RuleError("PROFILE", "Save your delivery profile first.");
 };
-export function commerce(api: Express, db: DB) {
-  api.post("/api/search", async (req, res) => {
-    const p = res.locals.user.profile;
+export function commerceService(db: DB) {
+  async function find(p: any, body: unknown) {
     requireProfile(p);
-    const f = search.parse(req.body),
+    const f = search.parse(body),
       l = tighten(p, f);
     const rows = await db.query(
       menu +
@@ -73,8 +72,8 @@ export function commerce(api: Express, db: DB) {
           d.price * f.quantity <= l.budget! &&
           !issue(d, p, l),
       );
-    res.json(matches);
-  });
+    return matches;
+  }
   // All checkout paths lock the profile first, then the single cart, then the pending preview.
   async function cart(
     owner: string,
@@ -241,6 +240,53 @@ export function commerce(api: Express, db: DB) {
       return { id: orderId, status: "PLACED", ...summary };
     });
   }
+  const orderSql =
+    "select id,summary,created_at,status,extract(epoch from clock_timestamp()-created_at)::float8 age from twiggy.orders where owner=$1 ";
+  const serialize = (o: any) => ({
+    ...o.summary,
+    id: o.id,
+    createdAt: o.created_at,
+    status: o.status === "CANCELLED" ? "CANCELLED" : stage(o.age),
+  });
+  async function list(owner: string) {
+    return (
+      await db.query(orderSql + "order by created_at desc limit 30", [owner])
+    ).map(serialize);
+  }
+  async function track(owner: string, id: string) {
+    const [o] = await db.query(orderSql + "and id=$2", [
+      owner,
+      z.uuid().parse(id),
+    ]);
+    if (!o) throw new RuleError("ORDER", "Order not found.", 404);
+    return serialize(o);
+  }
+  async function cancel(owner: string, id: string) {
+    const oid = z.uuid().parse(id);
+    return db.transaction(async (q) => {
+      const [o] = await q(orderSql + "and id=$2 for update", [owner, oid]);
+      if (!o) throw new RuleError("ORDER", "Order not found.", 404);
+      if (o.status !== "CANCELLED") {
+        const changed = await q(
+          "update twiggy.orders set status='CANCELLED' where owner=$1 and id=$2 and created_at>clock_timestamp()-interval '30 seconds' returning id",
+          [owner, oid],
+        );
+        if (!changed.length)
+          throw new RuleError(
+            "TOO_LATE",
+            "Preparation has started. Cancellation is closed.",
+          );
+      }
+      return { ...serialize(o), status: "CANCELLED" };
+    });
+  }
+  return { find, cart, list, track, cancel };
+}
+export function commerce(api: Express, db: DB) {
+  const { find, cart, list, track, cancel } = commerceService(db);
+  api.post("/api/search", async (req, res) =>
+    res.json(await find(res.locals.user.profile, req.body)),
+  );
   api.get("/api/cart", async (_, res) =>
     res.json(await cart(res.locals.user.id, "view", null)),
   );
@@ -252,51 +298,13 @@ export function commerce(api: Express, db: DB) {
     api.post("/api/" + path, async (req, res) =>
       res.json(await cart(res.locals.user.id, op, req.body)),
     );
-  const orderSql =
-    "select id,summary,created_at,status,extract(epoch from clock_timestamp()-created_at)::float8 age from twiggy.orders where owner=$1 ";
-  const serialize = (o: any) => ({
-    ...o.summary,
-    id: o.id,
-    createdAt: o.created_at,
-    status: o.status === "CANCELLED" ? "CANCELLED" : stage(o.age),
-  });
   api.get("/api/orders", async (_, res) =>
-    res.json(
-      (
-        await db.query(orderSql + "order by created_at desc limit 30", [
-          res.locals.user.id,
-        ])
-      ).map(serialize),
-    ),
+    res.json(await list(res.locals.user.id)),
   );
-  api.get("/api/orders/:id", async (req, res) => {
-    const [o] = await db.query(orderSql + "and id=$2", [
-      res.locals.user.id,
-      z.uuid().parse(req.params.id),
-    ]);
-    if (!o) throw new RuleError("ORDER", "Order not found.", 404);
-    res.json(serialize(o));
-  });
-  api.post("/api/orders/:id/cancel", async (req, res) => {
-    const owner = res.locals.user.id,
-      oid = z.uuid().parse(req.params.id);
-    res.json(
-      await db.transaction(async (q) => {
-        const [o] = await q(orderSql + "and id=$2 for update", [owner, oid]);
-        if (!o) throw new RuleError("ORDER", "Order not found.", 404);
-        if (o.status !== "CANCELLED") {
-          const changed = await q(
-            "update twiggy.orders set status='CANCELLED' where owner=$1 and id=$2 and created_at>clock_timestamp()-interval '30 seconds' returning id",
-            [owner, oid],
-          );
-          if (!changed.length)
-            throw new RuleError(
-              "TOO_LATE",
-              "Preparation has started. Cancellation is closed.",
-            );
-        }
-        return { ...serialize(o), status: "CANCELLED" };
-      }),
-    );
-  });
+  api.get("/api/orders/:id", async (req, res) =>
+    res.json(await track(res.locals.user.id, req.params.id)),
+  );
+  api.post("/api/orders/:id/cancel", async (req, res) =>
+    res.json(await cancel(res.locals.user.id, req.params.id)),
+  );
 }

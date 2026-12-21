@@ -2,6 +2,9 @@
   "framework": "vite",
   "functions": { "api/index.ts": { "includeFiles": "server/supabase.crt" } },
   "buildCommand": "npm run build && node --import tsx server/preview.ts",
-  "rewrites": [{ "source": "/api/(.*)", "destination": "/api" }],
+  "rewrites": [
+    { "source": "/mcp", "destination": "/api" },
+    { "source": "/api/(.*)", "destination": "/api" }
+  ],
   "regions": ["bom1"]
 }

@@ -17,6 +17,7 @@ import {
   Flame,
 } from "lucide-react";
 import "./style.css";
+import { AssistantAccess } from "./AssistantAccess";
 import { useCommerce } from "./Commerce";
 const cities = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
 const cuisines = [
@@ -458,6 +459,7 @@ function App() {
                     </label>
                   </>
                 )}
+                {panel === "profile" && p.city && <AssistantAccess api={api} />}
                 <button className="ink" disabled={busy}>
                   {panel === "profile"
                     ? "Save preferences"

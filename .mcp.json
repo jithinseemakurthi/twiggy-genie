@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "twiggy-genie": {
+      "type": "http",
+      "url": "https://twiggy-genie-weld.vercel.app/mcp",
+      "headers": { "Authorization": "Bearer ${TWIGGY_MCP_TOKEN}" }
+    }
+  }
+}

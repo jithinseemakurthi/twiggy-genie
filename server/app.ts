@@ -13,6 +13,7 @@ import {
 import { createClient } from "@supabase/supabase-js";
 import type { DB } from "./db.ts";
 import { commerce, RuleError } from "./commerce.js";
+import { handleMcp } from "./mcp.js";
 const cities = {
   Bengaluru: [12.972, 77.595],
   Mumbai: [19.076, 72.878],
@@ -88,7 +89,7 @@ export function app(db: DB, local = false) {
   const issue = async (id: string, minutes: number) => {
     const token = randomBytes(32).toString("hex");
     await q(
-      "insert into twiggy.sessions values($1,$2,now()+$3::int * interval '1 minute')",
+      "insert into twiggy.sessions(digest,owner,expires) values($1,$2,now()+$3::int * interval '1 minute')",
       [hash(token), id, minutes],
     );
     return token;
@@ -193,13 +194,42 @@ export function app(db: DB, local = false) {
       ),
     );
   });
+  api.all("/mcp", async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const origin = req.get("origin");
+    const allowed =
+      process.env.NODE_ENV === "production"
+        ? ["https://twiggy-genie-weld.vercel.app"]
+        : [
+            "http://localhost:" + (process.env.PORT || 4317),
+            "http://127.0.0.1:" + (process.env.PORT || 4317),
+          ];
+    if (origin && !allowed.includes(origin)) return res.sendStatus(403);
+    const token = req.headers.authorization?.match(
+      /^Bearer ([a-f0-9]{64})$/i,
+    )?.[1];
+    const [user] = token
+      ? await q(
+          "select u.id,u.profile from twiggy.sessions s join twiggy.users u on u.id=s.owner where s.digest=$1 and s.expires>now() and (u.kind='eval' or s.parent_digest is not null)",
+          [hash(token)],
+        )
+      : [];
+    if (!user)
+      return res
+        .set("WWW-Authenticate", 'Bearer realm="twiggy"')
+        .status(401)
+        .json({ error: "Valid MCP bearer token required." });
+    if (req.method !== "POST") return res.set("Allow", "POST").sendStatus(405);
+    if (!req.is("application/json")) return res.sendStatus(415);
+    await handleMcp(req, res, db, user);
+  });
   api.use("/api", async (req, res, next) => {
     const token = req.headers.authorization
       ? req.headers.authorization.match(/^Bearer (.+)$/i)?.[1]
       : req.cookies.sid;
     if (!token) return res.sendStatus(401);
     const [user] = await q(
-      "select u.id,u.email,u.profile,u.kind from twiggy.sessions s join twiggy.users u on s.owner=u.id where digest=$1 and expires>now()",
+      "select u.id,u.email,u.profile,u.kind from twiggy.sessions s join twiggy.users u on s.owner=u.id where digest=$1 and expires>now() and parent_digest is null",
       [hash(token)],
     );
     if (!user) return res.sendStatus(401);
@@ -207,6 +237,34 @@ export function app(db: DB, local = false) {
     next();
   });
   api.get("/api/me", (_, res) => res.json(res.locals.user));
+  api.post("/api/mcp/:action", async (req, res) => {
+    if (
+      !req.cookies.sid ||
+      req.headers.authorization ||
+      res.locals.user.kind === "eval"
+    )
+      return res.sendStatus(403);
+    const action = z.enum(["token", "revoke"]).parse(req.params.action);
+    const parent = res.locals.digest;
+    const result = await db.transaction(async (tx) => {
+      const [session] = await tx(
+        "select owner from twiggy.sessions where digest=$1 and expires>now()",
+        [parent],
+      );
+      if (!session) throw new RuleError("SESSION", "Sign in again.", 401);
+      await tx("delete from twiggy.sessions where parent_digest=$1", [parent]);
+      if (action === "revoke") return { revoked: true };
+      if (!res.locals.user.profile.city)
+        throw new RuleError("PROFILE", "Save preferences first.");
+      const token = randomBytes(32).toString("hex");
+      const [row] = await tx(
+        "insert into twiggy.sessions(digest,owner,expires,parent_digest) select $1,owner,least(expires,now()+interval '1 hour'),digest from twiggy.sessions where digest=$2 returning expires",
+        [hash(token), parent],
+      );
+      return { token, expires: row.expires };
+    });
+    res.json(result);
+  });
   commerce(api, db);
   api.post("/api/profile", async (req, res) => {
     const p = profile.parse(req.body);

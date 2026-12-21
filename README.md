@@ -1,7 +1,13 @@
 # Twiggy Genie
 India AI Open · AI Engineer · Build
 
-Day 2 adds simulated ordering to the hosted catalog. Sign in, save a profile and use **Find dishes** for profile-filtered results. Restaurant menus remain browsable in full. The server checks every cart edit and checkout. No payments or real deliveries occur. MCP, chat and the intent evaluation harness are pending.
+Twiggy Genie supports simulated ordering through the [web app](https://twiggy-genie-weld.vercel.app) and a remote MCP server. Sign in, save a profile and use **Find dishes** for profile-filtered results. Restaurant menus remain browsable in full. The server checks every cart edit and checkout. No payments or real deliveries occur. Native chat and the intent evaluation harness are pending.
+
+## Connect an external assistant
+
+Use Streamable HTTP at `https://twiggy-genie-weld.vercel.app/mcp`. This endpoint accepts authenticated MCP POSTs. Opening it in a browser without credentials returns 401. [Integration guide and example calls](MCP.md).
+
+For an existing account open **Profile → Connect an AI assistant → Create 1-hour token**. For judging, POST a fresh JSON profile to `/api/eval/token` as shown below and use the returned token in the same way. Keep tokens out of prompts, commits and screenshots.
 
 ## Commerce API
 
@@ -54,6 +60,7 @@ GET /api/health reports restaurant count and auth mode. POST /api/eval/token acc
 Use the returned token as Authorization Bearer on GET /api/me. Other diets are jain, eggetarian and nonveg. With no coordinates the profile uses approximate city-centre coordinates marked estimated. No MCP endpoint is available yet.
 
 ## AI usage log
+Day 3 — Codex extracted the shared commerce service, implemented MCP tools and assistant access, and verified the hosted service with the SDK and Inspector CLI.
 Day 2 — Codex implemented transaction handling, cart and checkout rules, filtered search, order tracking, UI and focused verification.
 Day 1 deployment — Codex configured the hosted database, restricted runtime permissions, TLS and Vercel integration and exercised the live endpoints and mobile login flow.
 

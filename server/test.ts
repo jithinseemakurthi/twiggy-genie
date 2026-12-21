@@ -4,14 +4,18 @@ import { once } from "node:events";
 import { connect } from "./db.ts";
 import { app } from "./app.ts";
 import { seed } from "./import.ts";
+import { checkMcp } from "./mcp-check.js";
 import { checkoutCheck } from "./checkout-check.js";
-test("Day 1 integration", async (t) => {
+test("Twiggy Genie integration", async (t) => {
   const db = await connect(true);
   t.after(() => db.close());
   await seed(db);
   await seed(db);
   const server = app(db, true).listen(0, "127.0.0.1");
   await once(server, "listening");
+  await t.test("Day 3 MCP", () =>
+    checkMcp("http://127.0.0.1:" + (server.address() as any).port),
+  );
   await t.test("Day 2 checkout", () =>
     checkoutCheck("http://127.0.0.1:" + (server.address() as any).port),
   );
@@ -73,7 +77,41 @@ test("Day 1 integration", async (t) => {
       const signup = await call("signup", creds);
       const cookie = signup.headers.get("set-cookie")!.split(";")[0];
       assert.equal((await call("profile", profile, "", cookie)).status, 200);
+      const mintAssistant = async () => {
+        const r = await call("mcp/token", {}, "", cookie);
+        assert.equal(r.status, 200);
+        return "Bearer " + (await r.json()).token;
+      };
+      const checkAssistant = async (authorization: string) => {
+        const r = await fetch(
+          "http://127.0.0.1:" + (server.address() as any).port + "/mcp",
+          {
+            method: "POST",
+            headers: {
+              authorization,
+              "Content-Type": "application/json",
+              Accept: "application/json, text/event-stream",
+            },
+            body: JSON.stringify({
+              jsonrpc: "2.0",
+              id: 1,
+              method: "tools/list",
+              params: {},
+            }),
+          },
+        );
+        return r.status;
+      };
+      const initial = await mintAssistant();
+      assert.equal(await checkAssistant(initial), 200);
+      assert.equal((await call("me", undefined, initial)).status, 401);
+      const rotated = await mintAssistant();
+      assert.equal(await checkAssistant(initial), 401);
+      await call("mcp/revoke", {}, "", cookie);
+      assert.equal(await checkAssistant(rotated), 401);
+      const last = await mintAssistant();
       await call("logout", {}, "", cookie);
+      assert.equal(await checkAssistant(last), 401);
       assert.equal((await call("me", undefined, "", cookie)).status, 401);
       assert.equal(
         (await call("login", { ...creds, password: "incorrect" })).status,

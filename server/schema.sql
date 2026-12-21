@@ -7,6 +7,8 @@ create table if not exists twiggy.users(
 create table if not exists twiggy.sessions(
  digest text primary key, owner uuid references twiggy.users on delete cascade not null, expires timestamptz not null
 );
+alter table twiggy.sessions add column if not exists parent_digest text references twiggy.sessions(digest) on delete cascade;
+create unique index if not exists one_assistant_per_session on twiggy.sessions(parent_digest);
 create table if not exists twiggy.restaurants(
  id text primary key,name text not null,city text not null,cuisine text not null,description text,
  lat float8,lng float8,rating float8,open_hours text,is_open boolean,price_band integer

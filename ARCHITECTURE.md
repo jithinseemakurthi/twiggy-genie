@@ -1,4 +1,16 @@
-# Day 1 architecture
+# Twiggy Genie architecture
+
+## Day 3 MCP interface
+
+    External client → POST /mcp → bearer session lookup → SDK tool handler
+                                                            ↓
+    Web application → /api routes → authenticated user → commerceService → PostgreSQL
+
+Each HTTP request has a fresh MCP server and stateless transport. No worker stores client identity between requests. SQL resolves the bearer token to one owner. An evaluator session or a child session created in Profile can use MCP. Browser session cookies alone cannot. A child session cannot access standard profile routes, expires after at most an hour and is removed when the parent is deleted. One child per session is enforced by a unique index.
+
+Zod validates inputs and projects outputs to the tool contract, excluding private addresses, raw coordinates and free-text descriptions. The tool responses include structuredContent and serialized text. Approved orders are simulated. The client must actually obtain consent before it passes confirmed=true. An MCP flag cannot independently demonstrate human consent.
+
+## Web app and database
 
     React UI → same-origin Express API → PostgreSQL in private schema twiggy
                       ↓                       (PGlite locally)
