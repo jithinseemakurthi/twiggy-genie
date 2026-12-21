@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, mkdirSync, writeFileSync, existsSync } from "node:fs";
 import type { DB } from "./db.ts";
 const tables = { restaurants: 120, dishes: 3000, intents: 40 };
-export async function seed(db: DB) {
+export async function download() {
   if (!Object.keys(tables).every((t) => existsSync("data/" + t + ".json"))) {
     const res = await fetch(
       "https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797832421911-twiggy_genie_v1.zip",
@@ -22,6 +22,9 @@ export async function seed(db: DB) {
         zip.readFile("twiggy_genie_v1/" + t + ".json")!,
       );
   }
+}
+export async function seed(db: DB) {
+  await download();
   const q = db.query;
   await q("begin");
   try {

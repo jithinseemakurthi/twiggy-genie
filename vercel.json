@@ -1,0 +1,6 @@
+{
+  "framework": "vite",
+  "buildCommand": "npm run build && node --import tsx server/preview.ts",
+  "rewrites": [{ "source": "/api/(.*)", "destination": "/api" }],
+  "regions": ["bom1"]
+}

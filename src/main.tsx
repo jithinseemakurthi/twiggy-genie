@@ -55,6 +55,7 @@ async function api(path: string, body?: any) {
   return json;
 }
 function App() {
+  const preview = import.meta.env.VITE_CATALOG_ONLY === "true";
   const [user, setUser] = useState<any>(null),
     [city, setCity] = useState(cities[0]),
     [rows, setRows] = useState<any[]>([]),
@@ -76,12 +77,17 @@ function App() {
     return u;
   }
   useEffect(() => {
-    refresh().catch((e) => warn(e.message));
+    if (!preview) refresh().catch((e) => warn(e.message));
   }, []);
   useEffect(() => {
     let live = true;
     setRows([]);
-    api("restaurants?city=" + city)
+    (preview
+      ? fetch("/catalog/index.json")
+          .then((r) => r.json())
+          .then((rs) => rs.filter((r: any) => r.city === city))
+      : api("restaurants?city=" + city)
+    )
       .then((r) => {
         if (live) setRows(r);
       })
@@ -160,10 +166,11 @@ function App() {
         </label>
         <button
           className="ink"
+          disabled={preview}
           onClick={() => open(user ? "profile" : "login")}
         >
           <UserRound size={17} />
-          {user ? "Profile" : "Sign in"}
+          {preview ? "Preview" : user ? "Profile" : "Sign in"}
         </button>
       </header>
       <main>
@@ -256,7 +263,13 @@ function App() {
                   setMenu([]);
                   open("menu");
                   try {
-                    setMenu(await api("menu/" + r.id));
+                    setMenu(
+                      preview
+                        ? await fetch("/catalog/" + r.id + ".json").then((r) =>
+                            r.json(),
+                          )
+                        : await api("menu/" + r.id),
+                    );
                   } catch (e: any) {
                     warn(e.message);
                   }

@@ -1,0 +1,6 @@
+.env*
+.local/
+data/
+test-results/
+*.log
+dist/
