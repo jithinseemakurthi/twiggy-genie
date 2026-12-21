@@ -306,13 +306,21 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
     )
       return ask("What quantity and positive budget should I use?");
     const swap =
-      /\b(swap|replace|instead|less spicy|milder|kam teekha)\b/.test(text) &&
-      cart.items.length > 0;
+      /\b(swap|replace|instead|less spicy|milder|kam teekha|kam spicy)\b/.test(
+        text,
+      ) && cart.items.length > 0;
     const editCount = quantity !== undefined && !food && !restaurant && !swap;
-    const previous =
-      cart.items.length === 1
-        ? cart.items[0]
-        : cart.items.find((d: any) => text.includes(d.name.toLowerCase()));
+    const target = swap ? text.split(/\b(?:with|for|to)\b/)[0] : text;
+    const named = interpret(target).food;
+    const exact = cart.items.filter((d: any) =>
+      target.includes(d.name.toLowerCase()),
+    );
+    const matching = exact.length
+      ? exact
+      : named
+        ? cart.items.filter((d: any) => d.name.toLowerCase().includes(named))
+        : cart.items;
+    const previous = matching.length === 1 ? matching[0] : undefined;
     if (editCount || /^(remove|delete)\b/.test(text)) {
       if (!previous)
         return ask(
@@ -376,6 +384,13 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       );
     }
     if (swap && !previous) return ask("Which cart item should I replace?");
+    if (swap && /\b(less spicy|milder|kam (?:teekha|spicy))\b/.test(text)) {
+      if (previous.spice_level === 0)
+        return ask(
+          "That item already has zero spice. Would you like a different dish?",
+        );
+      rules.maxSpice = Math.min(rules.maxSpice ?? 5, previous.spice_level - 1);
+    }
     const combined = tighten(s.limits || {}, rules);
     if (swap && rules.maxSpice != null) delete combined.minSpice;
     s.limits = combined;
@@ -558,15 +573,21 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
         { choice: true },
       );
     }
-    if (swap)
+    if (swap) {
+      // A request to replace one item must not impose its spice ceiling on other lines.
+      const replacementLimits = { ...combined };
+      if (cart.items.length > 1) {
+        delete replacementLimits.maxSpice;
+        delete replacementLimits.minSpice;
+      }
       await tool("add_to_cart", {
         action: "swap",
         dish_id: previous.id,
         replacement_id: best.id,
         quantity: n,
-        constraints: combined,
+        constraints: replacementLimits,
       });
-    else
+    } else
       await tool("add_to_cart", {
         dish_id: best.id,
         quantity: n,

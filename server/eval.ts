@@ -209,6 +209,12 @@ async function evaluate(i: any) {
 const cases: Awaited<ReturnType<typeof evaluate>>[] = [];
 for (const i of intents) cases.push(await evaluate(i));
 const sum = (k: string) => cases.reduce((n, c) => n + Number((c as any)[k]), 0);
+const rate = Number(process.env.EVAL_USD_PER_MILLION ?? 1);
+if (!Number.isFinite(rate) || rate < 0) throw Error("Invalid evaluation rate");
+const hostedTokens = cases
+  .flatMap((c) => c.plans)
+  .filter((p) => p.provider.includes("/"))
+  .reduce((n, p) => n + p.tokens, 0);
 const metrics = {
   environment: external || "local ephemeral PostgreSQL",
   date: new Date().toISOString(),
@@ -222,6 +228,9 @@ const metrics = {
     Math.ceil(0.95 * cases.length) - 1
   ],
   semanticTurns: sum("model"),
+  illustrativeUSDPerMillionTokens: rate,
+  estimatedSuccessfulPlannerCostUSD: (hostedTokens * rate) / 1e6,
+  estimatedCostPerCaseUSD: (hostedTokens * rate) / 1e6 / cases.length,
   plannerCalls: cases.flatMap((c) => c.plans).length,
   plannerTokens: cases
     .flatMap((c) => c.plans)

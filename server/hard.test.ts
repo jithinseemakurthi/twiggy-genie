@@ -146,6 +146,30 @@ test("Isolation, race and agent regressions", async (t) => {
     return { call, say, add, place };
   }
   await t.test(
+    "relative spice swaps keep quantity, identify paneer and respect zero",
+    async () => {
+      const a = await actor();
+      await a.add("D1816", 2);
+      await a.add("D1801");
+      assert.equal(
+        (await a.say("swap the paneer for something less spicy")).kind,
+        "preview",
+      );
+      const lines = (await a.call("cart")).items;
+      assert(lines.some((d: any) => d.id === "D1801" && d.quantity === 1));
+      assert(lines.some((d: any) => d.spice_level < 2 && d.quantity === 2));
+      const b = await actor();
+      await b.add("D1806");
+      assert.equal((await b.say("make it less spicy")).kind, "clarify");
+      assert.equal((await b.call("cart")).items[0].id, "D1806");
+      assert.deepEqual(
+        interpret("no peanuts, dairy or gluten").rules.allergens?.sort(),
+        ["dairy", "gluten", "peanut"],
+      );
+      assert.equal(interpret("at most 320").rules.budget, 320);
+    },
+  );
+  await t.test(
     "96,000 profile and menu combinations match an independent eligibility check",
     async () => {
       const all = await db.query(

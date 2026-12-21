@@ -27,8 +27,9 @@ export function interpret(raw: string) {
     .replace(/\s+/g, " ")
     .trim();
   const rules: Limits = { allergens: [] };
-  const allergy = /\b(allerg\w*|free|without|avoid|no|bina|mat|nahi|exclude)\b/;
-  for (const part of text.split(/[,;.]/))
+  const allergy =
+    /\b(allerg\w*|intolerant|free|without|avoid|no|bina|mat|nahi|exclude)\b/;
+  for (const part of text.split(/[;.]/))
     if (allergy.test(part)) {
       for (const [name, pattern] of Object.entries(allergyTerms))
         if (pattern.test(part)) rules.allergens!.push(name);
@@ -50,7 +51,7 @@ export function interpret(raw: string) {
     "",
   );
   const budget = money.match(
-    /(?:under|below|within|less than|max(?:imum)?|budget(?: of)?|up to|₹|rs\.?)\s*(?:₹|rs\.?)?\s*(\d+)|(\d+)\s*(?:rupees|rs|ke andar|se kam|tak|rupaye)/,
+    /(?:under|below|within|less than|no more than|at most|max(?:imum)?|budget(?: of| is)?|up to|₹|rs\.?)\s*(?:₹|rs\.?)?\s*(\d+)|(\d+)\s*(?:rupees|rs|ke andar|se kam|tak|rupaye)/,
   );
   if (budget)
     rules.budget =
