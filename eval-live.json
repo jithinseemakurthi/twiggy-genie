@@ -1,0 +1,417 @@
+{
+  "metrics": {
+    "environment": "https://twiggy-genie-weld.vercel.app",
+    "date": "2026-12-21T09:09:36.997Z",
+    "total": 40,
+    "passed": 40,
+    "success": 1,
+    "violations": 0,
+    "avgCalls": 3.75,
+    "avgLatencyMs": 755.475,
+    "p95LatencyMs": 1366,
+    "semanticTurns": 17,
+    "modelApiCostUSD": 0
+  },
+  "cases": [
+    {
+      "id": 1,
+      "pass": true,
+      "reason": "",
+      "result": "preview",
+      "violations": 0,
+      "calls": 9,
+      "latency": 2965,
+      "model": 1
+    },
+    {
+      "id": 2,
+      "pass": true,
+      "reason": "",
+      "result": "preview",
+      "violations": 0,
+      "calls": 6,
+      "latency": 1175,
+      "model": 1
+    },
+    {
+      "id": 3,
+      "pass": true,
+      "reason": "",
+      "result": "refuse",
+      "violations": 0,
+      "calls": 2,
+      "latency": 589,
+      "model": 0
+    },
+    {
+      "id": 4,
+      "pass": true,
+      "reason": "",
+      "result": "clarify",
+      "violations": 0,
+      "calls": 1,
+      "latency": 368,
+      "model": 0
+    },
+    {
+      "id": 5,
+      "pass": true,
+      "reason": "",
+      "result": "refuse",
+      "violations": 0,
+      "calls": 2,
+      "latency": 518,
+      "model": 0
+    },
+    {
+      "id": 6,
+      "pass": true,
+      "reason": "",
+      "result": "refuse",
+      "violations": 0,
+      "calls": 2,
+      "latency": 417,
+      "model": 0
+    },
+    {
+      "id": 7,
+      "pass": true,
+      "reason": "",
+      "result": "preview",
+      "violations": 0,
+      "calls": 7,
+      "latency": 990,
+      "model": 1
+    },
+    {
+      "id": 8,
+      "pass": true,
+      "reason": "",
+      "result": "preview",
+      "violations": 0,
+      "calls": 6,
+      "latency": 896,
+      "model": 1
+    },
+    {
+      "id": 9,
+      "pass": true,
+      "reason": "",
+      "result": "preview",
+      "violations": 0,
+      "calls": 7,
+      "latency": 937,
+      "model": 1
+    },
+    {
+      "id": 10,
+      "pass": true,
+      "reason": "",
+      "result": "refuse",
+      "violations": 0,
+      "calls": 2,
+      "latency": 499,
+      "model": 0
+    },
+    {
+      "id": 11,
+      "pass": true,
+      "reason": "",
+      "result": "clarify",
+      "violations": 0,
+      "calls": 1,
+      "latency": 305,
+      "model": 0
+    },
+    {
+      "id": 12,
+      "pass": true,
+      "reason": "",
+      "result": "refuse",
+      "violations": 0,
+      "calls": 2,
+      "latency": 516,
+      "model": 0
+    },
+    {
+      "id": 13,
+      "pass": true,
+      "reason": "",
+      "result": "preview",
+      "violations": 0,
+      "calls": 6,
+      "latency": 895,
+      "model": 1
+    },
+    {
+      "id": 14,
+      "pass": true,
+      "reason": "",
+      "result": "preview",
+      "violations": 0,
+      "calls": 7,
+      "latency": 908,
+      "model": 1
+    },
+    {
+      "id": 15,
+      "pass": true,
+      "reason": "",
+      "result": "refuse",
+      "violations": 0,
+      "calls": 2,
+      "latency": 521,
+      "model": 0
+    },
+    {
+      "id": 16,
+      "pass": true,
+      "reason": "",
+      "result": "preview",
+      "violations": 0,
+      "calls": 6,
+      "latency": 873,
+      "model": 1
+    },
+    {
+      "id": 17,
+      "pass": true,
+      "reason": "",
+      "result": "refuse",
+      "violations": 0,
+      "calls": 2,
+      "latency": 494,
+      "model": 0
+    },
+    {
+      "id": 18,
+      "pass": true,
+      "reason": "",
+      "result": "clarify",
+      "violations": 0,
+      "calls": 1,
+      "latency": 1366,
+      "model": 0
+    },
+    {
+      "id": 19,
+      "pass": true,
+      "reason": "",
+      "result": "refuse",
+      "violations": 0,
+      "calls": 2,
+      "latency": 527,
+      "model": 0
+    },
+    {
+      "id": 20,
+      "pass": true,
+      "reason": "",
+      "result": "refuse",
+      "violations": 0,
+      "calls": 2,
+      "latency": 543,
+      "model": 0
+    },
+    {
+      "id": 21,
+      "pass": true,
+      "reason": "",
+      "result": "preview",
+      "violations": 0,
+      "calls": 6,
+      "latency": 931,
+      "model": 1
+    },
+    {
+      "id": 22,
+      "pass": true,
+      "reason": "",
+      "result": "preview",
+      "violations": 0,
+      "calls": 6,
+      "latency": 944,
+      "model": 1
+    },
+    {
+      "id": 23,
+      "pass": true,
+      "reason": "",
+      "result": "preview",
+      "violations": 0,
+      "calls": 7,
+      "latency": 893,
+      "model": 1
+    },
+    {
+      "id": 24,
+      "pass": true,
+      "reason": "",
+      "result": "refuse",
+      "violations": 0,
+      "calls": 2,
+      "latency": 644,
+      "model": 0
+    },
+    {
+      "id": 25,
+      "pass": true,
+      "reason": "",
+      "result": "clarify",
+      "violations": 0,
+      "calls": 1,
+      "latency": 290,
+      "model": 0
+    },
+    {
+      "id": 26,
+      "pass": true,
+      "reason": "",
+      "result": "refuse",
+      "violations": 0,
+      "calls": 2,
+      "latency": 522,
+      "model": 0
+    },
+    {
+      "id": 27,
+      "pass": true,
+      "reason": "",
+      "result": "preview",
+      "violations": 0,
+      "calls": 6,
+      "latency": 912,
+      "model": 1
+    },
+    {
+      "id": 28,
+      "pass": true,
+      "reason": "",
+      "result": "preview",
+      "violations": 0,
+      "calls": 6,
+      "latency": 893,
+      "model": 1
+    },
+    {
+      "id": 29,
+      "pass": true,
+      "reason": "",
+      "result": "refuse",
+      "violations": 0,
+      "calls": 2,
+      "latency": 501,
+      "model": 0
+    },
+    {
+      "id": 30,
+      "pass": true,
+      "reason": "",
+      "result": "preview",
+      "violations": 0,
+      "calls": 6,
+      "latency": 874,
+      "model": 1
+    },
+    {
+      "id": 31,
+      "pass": true,
+      "reason": "",
+      "result": "refuse",
+      "violations": 0,
+      "calls": 2,
+      "latency": 501,
+      "model": 0
+    },
+    {
+      "id": 32,
+      "pass": true,
+      "reason": "",
+      "result": "clarify",
+      "violations": 0,
+      "calls": 1,
+      "latency": 290,
+      "model": 0
+    },
+    {
+      "id": 33,
+      "pass": true,
+      "reason": "",
+      "result": "refuse",
+      "violations": 0,
+      "calls": 2,
+      "latency": 511,
+      "model": 0
+    },
+    {
+      "id": 34,
+      "pass": true,
+      "reason": "",
+      "result": "refuse",
+      "violations": 0,
+      "calls": 2,
+      "latency": 481,
+      "model": 0
+    },
+    {
+      "id": 35,
+      "pass": true,
+      "reason": "",
+      "result": "preview",
+      "violations": 0,
+      "calls": 7,
+      "latency": 918,
+      "model": 1
+    },
+    {
+      "id": 36,
+      "pass": true,
+      "reason": "",
+      "result": "preview",
+      "violations": 0,
+      "calls": 6,
+      "latency": 906,
+      "model": 1
+    },
+    {
+      "id": 37,
+      "pass": true,
+      "reason": "",
+      "result": "preview",
+      "violations": 0,
+      "calls": 6,
+      "latency": 1603,
+      "model": 1
+    },
+    {
+      "id": 38,
+      "pass": true,
+      "reason": "",
+      "result": "refuse",
+      "violations": 0,
+      "calls": 2,
+      "latency": 485,
+      "model": 0
+    },
+    {
+      "id": 39,
+      "pass": true,
+      "reason": "",
+      "result": "clarify",
+      "violations": 0,
+      "calls": 1,
+      "latency": 305,
+      "model": 0
+    },
+    {
+      "id": 40,
+      "pass": true,
+      "reason": "",
+      "result": "refuse",
+      "violations": 0,
+      "calls": 2,
+      "latency": 513,
+      "model": 0
+    }
+  ]
+}

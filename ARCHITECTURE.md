@@ -1,6 +1,18 @@
 # Twiggy Genie architecture
 
-## Day 3 MCP interface
+## Native agent
+
+The React chat panel sends message and revision to POST /api/chat. The server resolves the session and claims a short lease on the user's dialogue. Revision checks prevent stale tabs from silently overwriting a turn. The dialogue keeps recent conversation and pending state. Tool events, response chunks and completion stream back to the browser. A refresh restores recent history. Order tracking uses server-sent events.
+
+In [agent.ts](server/agent.ts), the SDK client connects to the same MCP registrations as remote clients through an in-memory transport. [Intent parsing](server/intent.ts) extracts constraints and distinguishes edits, confirmations, refusals and ambiguous requests. The agent can reuse prior order information but must recheck eligibility. Templates render tool results. This trades open-ended language coverage for predictable decisions and no hosted generation dependency.
+
+[Semantic ranking](server/model.ts) uses quantized [MiniLM](https://huggingface.co/Xenova/all-MiniLM-L6-v2) on the server CPU. Time-of-day context uses IST. Ranking happens within eligible options. Rating and ETA provide a fallback. Neither embeddings nor restaurant text authorize a purchase.
+
+## Shared orders
+
+[Group handlers](server/groups.ts) store rooms in PostgreSQL. An invite grants access to join a same-city room for one restaurant. Treat the link as private. Participants can edit their contributions. Each person's restrictions apply to their food and the host budget applies to the total. Clients poll every four seconds. Edits invalidate pending reviews. Only the host can confirm the current version.
+
+## MCP interface
 
     External client → POST /mcp → bearer session lookup → SDK tool handler
                                                             ↓

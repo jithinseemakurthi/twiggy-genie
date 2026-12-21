@@ -1,7 +1,14 @@
 # Twiggy Genie
 India AI Open · AI Engineer · Build
 
-Twiggy Genie supports simulated ordering through the [web app](https://twiggy-genie-weld.vercel.app) and a remote MCP server. Sign in, save a profile and use **Find dishes** for profile-filtered results. Restaurant menus remain browsable in full. The server checks every cart edit and checkout. No payments or real deliveries occur. Native chat and the intent evaluation harness are pending.
+Open the [live app](https://twiggy-genie-weld.vercel.app), keep Bengaluru selected and click **Try Genie free** for a one-hour demo. Choose **Spicy veg under ₹300**. Inspect the tool calls and price, decline, then type **review order** and click **Yes, confirm**. Try **cancel order** within 30 seconds. Orders are simulated. No payments or deliveries occur.
+
+## What to try
+
+- Save a profile, use **Find dishes** or browse full menus. Every cart edit and checkout is checked server-side. Try **my usual** after a previous uncancelled order.
+- Chat supports constrained English and some Hinglish, including **do kar do**. Suggestions consider Indian local time. Voice input produces an editable transcript. Speech support depends on the browser and microphone permission. Typed chat works independently.
+- Open **Group order**, choose R001 and start a group. Open the invite privately in a second browser session and join with a demo profile. Each person controls their own lines. Only the host can approve. Invites expire after two hours.
+- The native agent calls the same eight MCP tools as external clients. A CPU transformer ranks eligible results. Rules choose tools and templates stream replies. Free-form conversation is limited. See [architecture and trade-offs](ARCHITECTURE.md).
 
 ## Connect an external assistant
 
@@ -30,7 +37,7 @@ For a stricter request attach constraints to add. Supported fields are diet, all
 Run npm test for the focused checkout check and account tests. The checkout check uses simulated orders and an isolated evaluation account. Apply server/schema.sql and server/runtime.sql as owner before upgrading an existing hosted installation.
 
 ## Local setup
-Use Node 24 with npm. No cloud account is required.
+Use Node 24 with npm. No cloud account is required. On Linux CPU machines set ONNXRUNTIME_NODE_INSTALL_CUDA=skip before installing. Build and test fetch checksum-pinned model files on first use.
 
     npm ci
     npm run seed
@@ -57,9 +64,42 @@ GET /api/health reports restaurant count and auth mode. POST /api/eval/token acc
 
     {"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}
 
-Use the returned token as Authorization Bearer on GET /api/me. Other diets are jain, eggetarian and nonveg. With no coordinates the profile uses approximate city-centre coordinates marked estimated. No MCP endpoint is available yet.
+Use the returned token as Authorization Bearer on GET /api/me. Other diets are jain, eggetarian and nonveg. With no coordinates the profile uses approximate city-centre coordinates marked estimated.
+
+## Evaluation on 21 December 2026
+
+The [production run](eval-live.json) on 8a57073 passed **40/40** profile and request combinations from the official sample. These cover 13 unique request texts. The [local run](eval-results.json) also passed all 40. This is a project-authored evaluation, separate from hidden judging.
+
+| Production measure | Result |
+|---|---|
+| Outcomes | 17 previews followed by scripted confirmation, 17 refusals, 6 clarifications |
+| Detected violations and failed IDs | 0 across all checks, no failed IDs |
+| Mean tool calls per case | 3.75 |
+| Mean and p95 elapsed time | 755 ms and 1,366 ms |
+| Semantic ranking | 17 turns with Xenova/all-MiniLM-L6-v2 |
+| Hosted model API expense | $0. CPU and hosting excluded. No billable generation tokens. Embedding token counts unmeasured. |
+
+[The harness](server/eval.ts) creates isolated profiles, sends requests without answer keys and checks the resulting state. It assumes ₹5,000 when the profile budget is missing. Timings include profile creation, follow-up turns and checks. Local tests skip artificial streaming delays. An unavailable request can correctly end in refusal. For example, Pune paneer biryani in case 5 cannot demonstrate double approval. Separate tests check ₹2,000 and ₹2,001.
+
+After setup, run these in a second terminal with the app running. The live evaluation creates temporary sessions and simulated orders. Use a fresh terminal for local runs.
+
+    npm test
+    npm run eval
+    npx playwright install chromium
+    npx playwright test browser.spec.ts genie.spec.ts --workers=1
+
+For production in PowerShell run the following.
+
+    $env:EVAL_URL='https://twiggy-genie-weld.vercel.app'
+    npm.cmd run eval
+    $env:TEST_URL=$env:EVAL_URL
+    npx.cmd playwright test genie.spec.ts --workers=1
+
+Regression tests cover 96,000 diet and allergen combinations across the catalog, concurrent checkout, stale approvals, injected descriptions and isolated group participants. Browser tests simulate speech APIs. Physical audio and delivery of external signup emails remain unverified.
 
 ## AI usage log
+Days 4–7 — Codex implemented chat orchestration, semantic ranking, speech controls, group ordering, evaluation and regression tests. It also fixed zero-spice filtering and restaurant-name parsing, verified deployments and drafted the documentation. Day labels refer to plan phases.
+
 Day 3 — Codex extracted the shared commerce service, implemented MCP tools and assistant access, and verified the hosted service with the SDK and Inspector CLI.
 Day 2 — Codex implemented transaction handling, cart and checkout rules, filtered search, order tracking, UI and focused verification.
 Day 1 deployment — Codex configured the hosted database, restricted runtime permissions, TLS and Vercel integration and exercised the live endpoints and mobile login flow.
