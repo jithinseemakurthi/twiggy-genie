@@ -74,19 +74,35 @@ Use the returned token as Authorization Bearer on GET /api/me. Other diets are j
 
 ## Evaluation on 21 December 2026
 
-The [production run](eval-live.json) on fb07c8d passed **40/40** profile and request combinations from the official sample. These cover 13 unique request texts. The [local run](eval-results.json) using SmolLM2 also passed all 40. This is a project-authored evaluation, separate from hidden judging.
+The [production run](eval-live.json) on 59f213c passed **40/40** profile and request combinations from the official sample. These cover 13 unique request texts. The [local run](eval-results.json) using SmolLM2 also passed all 40. This is a project-authored evaluation, separate from hidden judging.
 
 | Production measure | Result |
 |---|---|
 | Outcomes | 17 previews followed by scripted confirmation, 17 refusals, 6 clarifications |
 | Detected violations and failed IDs | 0 across all checks, no failed IDs |
 | Mean tool calls per case | 3.725 |
-| Mean and p95 elapsed time | 965 ms and 2,087 ms |
+| Mean and p95 elapsed time | 1,318 ms and 5,041 ms during concurrent production checks |
 | Semantic ranking | 17 turns with Xenova/all-MiniLM-L6-v2 |
 | NVIDIA tool calling | 17 get_menu calls, 7,913 provider-reported tokens. No planner fallback observed. Other cases terminated before menu selection. |
 | Illustrative inference cost | $0.007913 total, about $0.000198 per case, assuming $1 per million combined tokens. Actual billing unknown. |
 
 Set EVAL_USD_PER_MILLION to change the illustrative blended rate. The estimate counts tokens reported on successful hosted planner responses only. Failed requests, CPU, hosting and embeddings are excluded. The modelApiCostUSD field stays null when the actual charge is unknown.
+
+## Independent 15-case rehearsal
+
+[Baseline](challenge-baseline.json) on 603a293 passed 10/15. The [production rerun](challenge-results.json) on 59f213c passed 15/15 using the same assertions. These are original practice scenarios, separate from the organizer's private tests. The five initial failures were used to guide the changes, so the rerun measures regressions on known examples.
+
+| Scenario | Observed failure | Corrected behavior |
+|---|---|---|
+| 1 | “Dosa or idli?” added a dish | Ask one question and keep the cart empty |
+| 2 | “Make it two” lost a suggestion | Review two portions of the suggested dish |
+| 3 | “Add one more” set quantity to one | Increase by one and support “take one off” |
+| 5 | Conditional yes triggered a new search | Apply the cap, show a fresh preview and wait for consent |
+| 14 | Unavailable restaurant silently replaced | Refuse the unmatched venue and keep the cart empty |
+
+The other cases cover cheaper swaps, targeted spice changes, allergies after preview, budget persistence, injection, Jain and egg restrictions, closed venues, Hinglish refusal, stale approvals, high-value checkout, replay and cancellation. The script uses independent evaluator accounts, real HTTP chat and the MCP SDK. It checks cart state and order counts. The last test creates and cancels one simulated order.
+
+    node --import tsx server/challenge.ts https://twiggy-genie-weld.vercel.app
 
 ## Live feature checks
 
@@ -126,6 +142,8 @@ For production in PowerShell run the following.
 Regression tests cover 96,000 diet and allergen combinations across the catalog, concurrent checkout, stale approvals, injected descriptions and isolated group participants. Browser tests simulate speech APIs. Physical audio and delivery of external signup emails remain unverified.
 
 ## AI usage log
+Agent and UI iteration — Codex authored the independent scenarios, corrected five failures, added regression coverage, redesigned cart and browsing controls, and checked the live app in desktop and mobile Chrome layouts.
+
 Rubric audit — Codex reviewed the live brief, fixed relative spice comparisons, expanded allergy and budget parsing, added cost estimates and wrote profile and lifecycle checks.
 
 Model integration — Codex implemented NVIDIA function calls, a constrained CPU fallback, trace display, call validation and provider metrics. It ran live MCP, chat, checkout and browser checks.
