@@ -9,7 +9,7 @@ test("chat stays reachable and menu scrolling is isolated across screen sizes", 
   await expect(page.getByLabel("New chat")).toBeEnabled();
   await page
     .getByLabel("Message Genie")
-    .fill("One regular idli from Chaat Hub 1");
+    .fill("One regular lemon rice from Chaat Hub 1");
   await page.getByLabel("Send message").click();
   await expect(page.getByText("Yes, confirm")).toBeVisible({ timeout: 18000 });
   for (const [width, height] of [
@@ -38,12 +38,38 @@ test("chat stays reachable and menu scrolling is isolated across screen sizes", 
     expect.soft(m[1]).toBeLessThanOrEqual(height);
     expect.soft(m[2]).toBeGreaterThan(85);
     expect.soft(m[3]).toBe(0);
+    if (width === 844)
+      await page.screenshot({ path: "test-results/landscape.png" });
   }
   await page.setViewportSize({ width: 360, height: 640 });
+  for (const message of [
+    "Make that two",
+    "Take one off",
+    "Show my bill",
+    "Review order",
+  ]) {
+    await page.getByLabel("Message Genie").fill(message);
+    await page.getByLabel("Send message").click();
+    await expect(page.getByLabel("New chat")).toBeEnabled({ timeout: 15000 });
+  }
+  const transcript = page.locator(".transcript");
+  await expect
+    .poll(() =>
+      transcript.evaluate((el) =>
+        Math.abs(el.scrollHeight - el.scrollTop - el.clientHeight),
+      ),
+    )
+    .toBeLessThan(3);
+  await expect(page.getByText("Yes, confirm")).toBeInViewport();
+  await page.screenshot({ path: "test-results/small-chat.png" });
+  await transcript.evaluate((el) => (el.scrollTop = 0));
+  await expect(page.locator(".mine").first()).toBeInViewport();
+  await expect(page.getByLabel("Message Genie")).toBeInViewport();
   await page.locator(".card").filter({ hasText: "Royal Co 19" }).click();
   await expect(page.locator(".menuItem").first()).toBeVisible();
   await page.locator(".menuItem").last().scrollIntoViewIfNeeded();
   await expect.soft(page.getByLabel("Close", { exact: true })).toBeInViewport();
+  await page.screenshot({ path: "test-results/scrolled-menu.png" });
   const y = await page.evaluate(() => window.scrollY);
   await page.mouse.move(180, 460);
   await page.mouse.wheel(0, 2800);

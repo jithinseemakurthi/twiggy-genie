@@ -180,6 +180,21 @@ test("Isolation, race and agent regressions", async (t) => {
     return { call, say, add, place };
   }
   await t.test(
+    "a named replacement keeps the current restaurant and count",
+    async () => {
+      const a = await actor({ allergens: [] });
+      await a.say("Teen plate idli Chaat Hub 1 se laao");
+      assert.equal(
+        (await a.say("Iske badle medu vada kar do")).kind,
+        "preview",
+      );
+      const c = await a.call("cart");
+      assert.equal(c.items[0].restaurant_id, "R001");
+      assert.equal(c.items[0].quantity, 3);
+      assert.match(c.items[0].name, /medu vada/i);
+    },
+  );
+  await t.test(
     "repricing a suggestion never writes a cart until accepted",
     async () => {
       const a = await actor({ allergens: [] });

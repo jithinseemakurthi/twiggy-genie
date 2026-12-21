@@ -323,6 +323,17 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       );
     }
     const cart = await tool("view_cart");
+    if (
+      cart.blocked &&
+      /^(?:proceed(?: anyway)?|definitely yes|go ahead|okay go ahead|yes anyway)[.! ]*$/.test(
+        text,
+      )
+    )
+      return reply(
+        "refuse",
+        cart.blocked +
+          " Your order is still on hold. Change the item or clear the cart.",
+      );
     if (another && !prior)
       return ask("Which dish or cuisine should I find another option for?");
     if (wantsMeat && user.profile.diet !== "nonveg") {
@@ -657,6 +668,9 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
     const query = swap
       ? interpret(text.replace(/^.*?\b(?:with|for|to)\b/, "")).food
       : food;
+    // A named replacement keeps the kitchen unless the customer names a different one.
+    if (swap && query && !restaurant && /\b(?:with|to|for)\b/.test(text))
+      restaurant = previous.restaurant.toLowerCase();
     const history = await commerceService(db).list(user.id);
     const last = history.find((o: any) => o.status !== "CANCELLED")?.items[0];
     if (usual && !last)
@@ -703,11 +717,17 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
         (hi
           ? "Is request ka match nahi mila. "
           : "No eligible match for " + (term || "that request") + ". ") +
-          (restaurant
-            ? "Check the restaurant name or choose another."
-            : cart.items.length
-              ? "Check the cart restaurant, budget and restrictions."
-              : "I kept your diet, allergy, budget and delivery limits. Try a different dish or cuisine."),
+          (restaurant &&
+          cart.items.length &&
+          cart.items[0].restaurant.toLowerCase() !== restaurant
+            ? "Your cart is from " +
+              cart.items[0].restaurant +
+              ". Clear it first to change restaurants."
+            : restaurant
+              ? "Check the restaurant name or choose another."
+              : cart.items.length
+                ? "Check the cart restaurant, budget and restrictions."
+                : "I kept your diet, allergy, budget and delivery limits. Try a different dish or cuisine."),
       );
     if (!options.length) return refuse();
     const meal =

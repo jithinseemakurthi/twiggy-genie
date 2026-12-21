@@ -182,7 +182,17 @@ export function Genie({
           if (!event.startsWith("data: ")) continue;
           const data = JSON.parse(event.slice(6));
           if (data.type === "planner")
-            setTrace((old) => [...old, data.provider + " · " + data.tool]);
+            setTrace((old) => [
+              ...old,
+              data.provider +
+                " · " +
+                data.tool +
+                (data.reason
+                  ? " · fallback (" + data.reason + ")"
+                  : data.attempts > 1
+                    ? " · retry succeeded"
+                    : ""),
+            ]);
           if (data.type === "tool")
             setTrace((old) =>
               data.stage === "running"

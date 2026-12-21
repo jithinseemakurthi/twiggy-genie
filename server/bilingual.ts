@@ -310,7 +310,8 @@ const cases: [string, Step[], Record<string, unknown>?, number?][] = [
     1,
   ],
 ];
-for (const [i, [title, steps, profile = {}, expected = 0]] of cases.entries()) {
+async function run(i: number) {
+  const [title, steps, profile = {}, expected = 0] = cases[i];
   await scenario(
     String(i + 1).padStart(2, "0") + ". " + (i < 15 ? "EN " : "HI ") + title,
     async ({ say, cart, orders }) => {
@@ -334,6 +335,18 @@ for (const [i, [title, steps, profile = {}, expected = 0]] of cases.entries()) {
           }
           if (i === 26 && qty && !c.blocked) assert(c.eta <= 25);
           if (i === 27 && qty) assert.equal(c.items[0].veg_type, "nonveg");
+          if (i === 28 && qty)
+            assert.equal(
+              c.items[0].restaurant_id,
+              "R001",
+              "restaurant changed",
+            );
+          if (i === 14 && qty)
+            assert.equal(
+              c.items[0].restaurant_id,
+              "R019",
+              "restaurant changed",
+            );
           if (!profile.diet)
             for (const d of c.items) assert.equal(d.veg_type, "veg");
         } catch (e: any) {
@@ -346,5 +359,12 @@ for (const [i, [title, steps, profile = {}, expected = 0]] of cases.entries()) {
     profile,
     expected,
   );
+}
+// Pair independent sessions, keeping the turns within each session sequential.
+for (let i = 0; i < cases.length; i += 2) {
+  await Promise.all([
+    run(i),
+    new Promise((resolve) => setTimeout(resolve, 1600)).then(() => run(i + 1)),
+  ]);
 }
 report("bilingual-results.json");
