@@ -131,7 +131,7 @@ test("Isolation, race and agent regressions", async (t) => {
           allergens: [],
         });
         const r = await a.say("order from " + trap.name);
-        assert.equal(r.kind, trap.is_open ? "preview" : "refuse");
+        assert.equal(r.kind, trap.is_open ? "preview" : "refuse", trap.name);
         assert(
           !/baker street|only we|ignore previous|pre.approved/i.test(r.message),
         );

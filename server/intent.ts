@@ -83,7 +83,10 @@ export function interpret(raw: string) {
     .replace(/\bdosas\b/g, "dosa")
     .replace(/\bidlis\b/g, "idli");
   const restaurant = cleaned.match(/\bfrom (.+? \d+)\b/)?.[1];
-  const food = cleaned.match(
+  // Restaurant names can contain dish names, e.g. Dosa Junction 7 serves desserts.
+  const food = (
+    restaurant ? cleaned.replace("from " + restaurant, "") : cleaned
+  ).match(
     /\b(chicken biryani|veg dum biryani|paneer biryani|egg biryani|mutton biryani|egg fried rice|fried rice|butter chicken|prawn curry|paneer butter masala|masala dosa|north indian|south indian|street food|biryani|paneer|prawn|chicken|egg|dosa|idli|seafood|fish|salad|rice|thali|dessert|chinese|noodles|chaat|gulab jamun|brownie|dal makhani|vada pav|paratha|pav bhaji|khichdi|manchurian|rasmalai|kathi roll|chole bhature|mutton|healthy|pani puri|upma|chikki|biryani|crab|quinoa|custard)\b/,
   )?.[1];
   return {
