@@ -9,49 +9,80 @@
   gap: 5px;
 }
 
-/* Only the landing page uses the discovery layout. */
-body:has(.discoveryHeader) { background: #fff; }
-#root:has(> .discoveryHeader) { overflow-x: clip; }
-.discoveryHeader .links a { background: transparent; }
-.discoveryHeader .account { border-radius: 12px; }
-.discovery { --orange: #ce3c10; --ink: #202724; }
+/* Guest welcome and shared restaurant catalog */
+body:has(.discoveryHeader) {
+  background: #fff;
+}
+#root:has(> .discoveryHeader) {
+  overflow-x: clip;
+}
+.discoveryHeader .links a {
+  background: transparent;
+}
+.discoveryHeader .account {
+  border-radius: 12px;
+}
+.discovery {
+  --orange: #ce3c10;
+  --ink: #202724;
+}
 .landingHero {
   position: relative;
   isolation: isolate;
-  background: var(--orange);
-  box-shadow: 0 0 0 100vmax var(--orange);
-  clip-path: inset(0 -100vmax);
+  background: linear-gradient(110deg, #fff4df 25%, #ffe7be 65%, #ffbc73);
+  border-radius: 32px;
+  overflow: hidden;
   color: white;
-  padding: 38px 0 31px;
+  padding: 46px 4% 36px;
 }
-.landingCopy { position: relative; max-width: 56%; }
-.landingTitle small { display: block; margin-bottom: 12px; color: white; }
+.landingCopy > .landingTitle,
+.landingActions > * {
+  pointer-events: auto;
+}
+.landingCopy {
+  pointer-events: none;
+  position: relative;
+  max-width: 56%;
+}
+.landingTitle small {
+  display: block;
+  margin-bottom: 12px;
+  color: #85300f;
+}
 .landingHero h1 {
-  font: 850 clamp(48px,5.3vw,76px)/1.01 "DM Sans Variable", sans-serif;
+  font:
+    650 clamp(52px, 5.65vw, 84px)/0.99 "Fraunces Variable",
+    serif;
   margin: 0;
-  color: white;
-  letter-spacing: -.052em;
+  color: #103d32;
+  letter-spacing: -0.052em;
 }
-.landingHero h1 em { display: block; color: #ffe8a6; font-style: normal; }
+.landingHero h1 em {
+  display: block;
+  color: #c94212;
+  font-style: italic;
+}
 .landingHero .intro {
-  color: white;
+  color: #574738;
   font-weight: 500;
   font-size: 17px;
   line-height: 1.45;
-  max-width: none;
-  margin: 14px 0 0;
+  max-width: 455px;
+  margin: 16px 0 0;
 }
 .landingHero .trial {
   margin: 22px 0 8px;
   width: fit-content;
   max-width: 100%;
   padding: 8px;
-  background: #fffdf7;
+  background: #fff;
   display: flex;
   align-items: center;
   gap: 0;
   border-radius: 20px;
-  box-shadow: 0 12px 26px #001e183b;
+  box-shadow:
+    0 8px 24px #93490015,
+    0 1px 3px #6532011a;
 }
 .landingHero .trial .startDiet {
   display: grid;
@@ -64,15 +95,15 @@ body:has(.discoveryHeader) { background: #fff; }
   color: #596961;
   font-size: 12px;
   font-weight: 600;
-  width: min(16vw,190px);
+  width: min(16vw, 190px);
   min-width: 0;
   height: auto;
 }
 .landingHero .trial .demoMoney {
   border-left: 1px solid #d4dbd6;
-  width: min(13vw,154px);
+  width: min(13vw, 154px);
 }
-.landingHero .trial :is(select,input[type=number]) {
+.landingHero .trial :is(select, input[type="number"]) {
   padding: 0;
   background: none;
   border: 0;
@@ -85,7 +116,7 @@ body:has(.discoveryHeader) { background: #fff; }
   height: 24px;
 }
 .landingHero .trial .ink {
-  background: #142e26;
+  background: #c73b0c;
   color: white;
   border-radius: 14px;
   min-height: 54px;
@@ -93,22 +124,27 @@ body:has(.discoveryHeader) { background: #fff; }
   font-size: 16px;
   justify-content: center;
 }
-.landingHero .trial .ink:hover { background: #284f40; }
+.landingHero .trial .ink:hover {
+  background: #a9330e;
+}
 .landingHero .landingBrowse {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  color: #fff;
+  color: #123e31;
   font-size: 15px;
   font-weight: 700;
   min-height: 44px;
   text-decoration: underline;
   text-underline-offset: 5px;
 }
-.landingHero .landingBrowse:focus-visible { outline-color: #ffcb68; }
+.landingHero .landingBrowse:focus-visible {
+  outline-color: #2363bd;
+}
 .landingHero .demoNote {
-  display: inline-block; margin: 0 0 0 22px;
-  color: white;
+  display: inline-block;
+  margin: 0 0 0 22px;
+  color: #625141;
   font-size: 13px;
 }
 
@@ -116,10 +152,10 @@ body:has(.discoveryHeader) { background: #fff; }
   position: absolute;
   pointer-events: none;
   z-index: -1;
-  width: 39%;
+  width: 38%;
   aspect-ratio: 1.05;
-  right: 1%;
-  top: 53%;
+  right: 4%;
+  top: 50%;
   transform: translateY(-50%) rotate(-12deg);
 }
 .landingPhoto .paneer {
@@ -128,7 +164,12 @@ body:has(.discoveryHeader) { background: #fff; }
   overflow: hidden;
   border-radius: 50%;
   background: #fcb959 url(/genie.svg) center / 50% no-repeat;
-  box-shadow: -8px 20px 32px #62160070, 0 0 0 18px #ffbb6136, 0 0 0 19px #ffdd9477;
+  box-shadow:
+    -8px 20px 32px #62160070,
+    0 0 0 24px #ffe1ad77,
+    0 0 0 25px #fff4d8,
+    0 0 0 51px #ffdeb04d,
+    0 0 0 52px #fff4d899;
 }
 .landingPhoto img {
   position: absolute;
@@ -138,15 +179,15 @@ body:has(.discoveryHeader) { background: #fff; }
   left: -130.5%;
   top: -4%;
 }
-.landingPhoto svg {
+.landingPhoto > svg {
   position: absolute;
   width: 18%;
   height: auto;
   top: 1%;
   left: 1%;
-  color: #ffe396;
+  color: #e9571a;
 }
-.discovery .exploreArea .browseHead {
+main .exploreArea .browseHead {
   padding: 0;
   border: 0;
   margin: 34px 0 14px;
@@ -154,19 +195,33 @@ body:has(.discoveryHeader) { background: #fff; }
 }
 .discovery .browseHead h2 {
   color: var(--ink);
-  font: 850 clamp(24px,2.25vw,32px)/1.15 "DM Sans Variable", sans-serif;
-  letter-spacing: -.045em;
+  font:
+    850 clamp(24px, 2.25vw, 32px)/1.15 "DM Sans Variable",
+    sans-serif;
+  letter-spacing: -0.045em;
 }
-.discovery .browseHead h2 span { color: #655c53; background: #f4f2ef; }
-.discovery .exploreArea .catalog { border: 1px solid transparent; background: #f5f5f6; border-radius: 12px; }
-.discovery .catalog:focus-within { border-color: #2363bd; }
-.discovery .sortControls > * { border-radius: 12px; min-height: 44px; }
-.discovery .exploreArea nav {
+.discovery .browseHead h2 span {
+  color: #655c53;
+  background: #f4f2ef;
+}
+main .exploreArea .catalog {
+  border: 1px solid transparent;
+  background: #f5f5f6;
+  border-radius: 12px;
+}
+.discovery .catalog:focus-within {
+  border-color: #2363bd;
+}
+main .sortControls > * {
+  border-radius: 12px;
+  min-height: 44px;
+}
+main .exploreArea nav {
   margin: 0 0 20px;
   gap: 10px;
   padding: 5px 4px;
 }
-.discovery nav button {
+main .exploreArea nav button {
   min-height: 44px;
   padding: 5px 14px 5px 6px;
   font-size: 14px;
@@ -174,19 +229,25 @@ body:has(.discoveryHeader) { background: #fff; }
   border: 1px solid #e6e5e3;
   color: #403f3c;
 }
-.discovery nav button:first-child { padding-inline: 16px; }
-.discovery nav button .foodPhoto { width: 32px; height: 32px; }
-.discovery nav button[aria-pressed=true], .discovery nav button:hover {
-  background: #fff2e9;
-  border-color: #eb672f;
-  color: #a83409;
+main .exploreArea nav button:first-child {
+  padding-inline: 16px;
 }
-.discovery .exploreArea article {
+main .exploreArea nav button .foodPhoto {
+  width: 32px;
+  height: 32px;
+}
+main .exploreArea nav button[aria-pressed="true"],
+main .exploreArea nav button:hover {
+  background: #103d32;
+  border-color: #103d32;
+  color: white;
+}
+main .exploreArea article {
   display: grid;
-  grid-template-columns: repeat(4,minmax(0,1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 32px 24px;
 }
-.discovery .exploreArea article .card {
+main .exploreArea article .card {
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -200,28 +261,35 @@ body:has(.discoveryHeader) { background: #fff; }
   text-align: left;
   min-width: 0;
 }
-.discovery .exploreArea article .card > .foodPhoto {
+main .exploreArea article .card > .foodPhoto {
   height: auto;
   width: 100%;
   aspect-ratio: 1.58;
   border-radius: 18px;
 }
-.discovery .exploreArea article .card > div {
+main .exploreArea article .card > div {
   display: flex;
   flex-direction: column;
   padding: 12px 4px 0;
   gap: 5px;
 }
-.discovery .exploreArea article .card strong {
+main .exploreArea article .card strong {
   color: var(--ink);
   font-size: 19px;
   line-height: 1.2;
-  letter-spacing: -.035em;
+  letter-spacing: -0.035em;
   padding: 0;
 }
-.discovery .card:hover strong { text-decoration: underline; text-underline-offset: 3px; }
-.discovery .exploreArea article .card p { font-size: 14px; color: #66645f; margin: 0; }
-.discovery .exploreArea article .card b {
+main .exploreArea .card:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+main .exploreArea article .card p {
+  font-size: 14px;
+  color: #66645f;
+  margin: 0;
+}
+main .exploreArea article .card b {
   top: 10px;
   left: 10px;
   padding: 5px 9px;
@@ -231,17 +299,23 @@ body:has(.discoveryHeader) { background: #fff; }
   font-size: 13px;
   gap: 4px;
 }
-.discovery .card b svg { color: #ffd37d; }
-.discovery .card b .availability {
+main .exploreArea .card b svg {
+  color: #ffd37d;
+}
+main .exploreArea .card b .availability {
   background: transparent;
   padding: 0 0 0 8px;
   border-left: 1px solid #ffffff66;
   border-radius: 0;
   color: white;
 }
-.discovery .exploreArea article .card.closed b { background: #4a342cf5; }
-.discovery .card > svg { display:none; }
-.discovery .exploreArea article .card .menuStats {
+main .exploreArea article .card.closed b {
+  background: #4a342cf5;
+}
+main .exploreArea .card > svg {
+  display: none;
+}
+main .exploreArea article .card .menuStats {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 12px;
@@ -251,43 +325,298 @@ body:has(.discoveryHeader) { background: #fff; }
   font-weight: 650;
   color: #34332f;
 }
-.discovery .menuStats span + span { color: #196047; }
+main .exploreArea .menuStats span + span {
+  color: #196047;
+}
 @media (max-width: 1050px) {
-  .discovery .exploreArea article { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 24px 16px; }
-  .landingHero .trial .startDiet { padding-inline: 8px; }
-  .landingHero .trial .startDiet:not(.demoMoney) { min-width: 138px; }
-  .landingHero .trial .ink { padding: 0 12px; font-size: 14px; }
-  .landingHero .demoNote { display: block; margin: 0; }
-  .landingHero .intro { max-width: 360px; }
+  main .exploreArea article {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px 16px;
+  }
+  .landingHero .trial .startDiet {
+    padding-inline: 8px;
+  }
+  .landingHero .trial .startDiet:not(.demoMoney) {
+    min-width: 138px;
+  }
+  .landingHero .trial .ink {
+    padding: 0 12px;
+    font-size: 14px;
+  }
+  .landingHero .demoNote {
+    display: block;
+    margin: 0;
+  }
+  .landingHero .intro {
+    max-width: 360px;
+  }
 }
 @media (max-width: 830px) {
-  .landingPhoto svg { display: none; }
+  .landingPhoto > svg {
+    display: none;
+  }
   .landingHero .trial {
     display: grid;
-    grid-template-columns: minmax(0,1.45fr) minmax(0,1fr);
-    width: min(100%,390px);
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    width: min(100%, 390px);
     row-gap: 8px;
     border-radius: 17px;
   }
-  .landingHero .trial .startDiet { width: 100%; padding: 2px 7px; }
-  .landingHero .trial .ink { grid-column: 1/-1; min-height: 46px; border-radius: 11px; font-size: 16px; }
+  .landingHero .trial .startDiet {
+    width: 100%;
+    padding: 2px 7px;
+  }
+  .landingHero .trial .ink {
+    grid-column: 1/-1;
+    min-height: 46px;
+    border-radius: 11px;
+    font-size: 16px;
+  }
 }
 @media (max-width: 700px) {
-  .landingHero { padding: 25px 4px 16px; }
-  .landingCopy { max-width: none; }
-  .landingTitle { width: 62%; }
-  .landingHero h1 { font-size: clamp(31px,9.6vw,55px); }
-  .landingHero .intro { font-size: 14px; margin-top: 10px; max-width: 245px; }
-  .landingPhoto { width: min(43%,235px); right: -11%; top: 21%; }
-  .landingHero .trial { width: 100%; margin: 16px 0 0; }
-  .landingActions { text-align: center; }
-  .landingHero .demoNote { font-size: 12px; }
-  .discovery .exploreArea .browseHead { margin: 24px 0 8px; gap: 10px; }
-  .discovery .exploreArea nav { margin-bottom: 12px; }
-  .discovery .exploreArea article { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 22px 12px; }
-  .discovery .exploreArea article .card > .foodPhoto { aspect-ratio: 1.25; border-radius: 14px; }
-  .discovery .exploreArea article .card > div { padding: 9px 1px 0; gap: 4px; }
-  .discovery .exploreArea article .card strong { font-size: 16px; }
-  .discovery .exploreArea article .card b { left: 7px; top: 7px; font-size: 12px; padding: 4px 6px; }
-  .discovery .exploreArea article .card p { font-size: 13px; }
+  .landingHero {
+    padding: 24px 14px 14px;
+  }
+  .landingCopy {
+    max-width: none;
+  }
+  .landingTitle {
+    width: 62%;
+  }
+  .landingHero h1 {
+    font-size: clamp(29px, 8.5vw, 53px);
+  }
+  .landingHero .intro {
+    font-size: 14px;
+    margin-top: 10px;
+    max-width: 245px;
+  }
+  .landingPhoto {
+    width: min(45%, 220px);
+    right: max(-9%, -42px);
+    top: 24%;
+  }
+  .landingHero .trial {
+    width: 100%;
+    margin: 16px 0 0;
+  }
+  .landingActions {
+    text-align: center;
+  }
+  .landingHero .demoNote {
+    font-size: 12px;
+  }
+  main .exploreArea .browseHead {
+    margin: 24px 0 8px;
+    gap: 10px;
+  }
+  main .exploreArea nav {
+    margin-bottom: 12px;
+  }
+  main .exploreArea article {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 12px;
+  }
+  main .exploreArea article .card > .foodPhoto {
+    aspect-ratio: 1.25;
+    border-radius: 14px;
+  }
+  main .exploreArea article .card > div {
+    padding: 9px 1px 0;
+    gap: 4px;
+  }
+  main .exploreArea article .card strong {
+    font-size: 16px;
+  }
+  main .exploreArea article .card b {
+    left: 7px;
+    top: 7px;
+    font-size: 12px;
+    padding: 4px 6px;
+  }
+  main .exploreArea article .card p {
+    font-size: 13px;
+  }
+}
+
+.kicker {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  color: #a5340e;
+  font-size: 12px;
+  font-weight: 850;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+.landingPhoto .surprise {
+  position: absolute;
+  left: -7%;
+  bottom: 18%;
+  pointer-events: auto;
+  white-space: nowrap;
+  width: max-content;
+  transform: rotate(7deg);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: white;
+  color: #123e31;
+  font-weight: 800;
+  padding: 14px 19px;
+  box-shadow: 0 8px 22px #77380938;
+  border-radius: 32px;
+  border: 0;
+}
+.surprise svg:first-child {
+  color: #d94b19;
+}
+.landingPhoto .surprise:hover {
+  background: #fff3de;
+}
+
+main .exploreArea nav {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+main .exploreArea nav button {
+  flex: none;
+}
+.catalogStatus {
+  padding: 32px;
+  text-align: center;
+  color: #50665a;
+}
+main .exploreArea .card {
+  position: relative;
+}
+main .exploreArea .card b {
+  position: absolute;
+}
+main .exploreArea .card.closed > .foodPhoto {
+  filter: saturate(0.45);
+}
+main .exploreArea .sortControls button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.desk .conversation:has(.welcome) {
+  background: linear-gradient(145deg, #fff4df, #fffaf2 70%);
+}
+.desk .conversation .compose:focus-within {
+  outline: 2px solid #24624d;
+  outline-offset: 2px;
+}
+.desk .welcome .suggestions button:hover {
+  border-color: #c7480c;
+}
+@media (prefers-reduced-motion: no-preference) {
+  main .exploreArea article .card > .foodPhoto > span,
+  .desk .suggestions .foodPhoto > span {
+    transition: scale 0.35s ease;
+  }
+  main .exploreArea .card:hover > .foodPhoto > span,
+  .desk .suggestions button:hover .foodPhoto > span {
+    scale: 1.055;
+  }
+  .landingPhoto .surprise {
+    transition: translate 0.22s ease;
+  }
+  .landingPhoto .surprise:hover {
+    translate: 0 -4px;
+  }
+}
+@media (max-width: 700px) {
+  .landingHero {
+    border-radius: 22px;
+  }
+  .kicker {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    margin-bottom: 10px;
+  }
+  .landingHero .landingTitle {
+    width: 66%;
+  }
+  .landingHero .intro {
+    font-size: 13px;
+    max-width: 91%;
+  }
+  .landingPhoto .surprise {
+    bottom: 6%;
+    left: auto;
+    right: 34%;
+    font-size: 12px;
+    padding: 9px 10px;
+    gap: 5px;
+    min-height: 40px;
+  }
+  .surprise svg:last-child {
+    display: none;
+  }
+  .surprise svg:first-child {
+    width: 17px;
+  }
+  .discoveryHeader .links {
+    display: none;
+  }
+  header.discoveryHeader .brand em {
+    display: inline;
+  }
+  header.discoveryHeader .brand {
+    white-space: nowrap;
+    flex: none;
+    width: auto;
+  }
+  header.discoveryHeader {
+    display: flex;
+    align-items: center;
+    height: 68px;
+    gap: 6px;
+    padding: 0;
+  }
+  .discoveryHeader .brand {
+    margin-right: auto;
+  }
+  .discoveryHeader .cityTrigger {
+    padding-inline: 3px;
+    border: none;
+    gap: 2px;
+  }
+  .discoveryHeader .cityTrigger svg:first-child {
+    display: none;
+  }
+  main .exploreArea nav {
+    gap: 6px;
+    padding-inline: 0;
+  }
+  main .exploreArea nav button {
+    font-size: 12px;
+    min-height: 40px;
+    padding: 4px 9px 4px 5px;
+    gap: 5px;
+  }
+  main .exploreArea nav button .foodPhoto {
+    width: 26px;
+    height: 26px;
+  }
+  .landingHero .trial .startDiet:not(.demoMoney) {
+    min-width: 0;
+  }
+}
+@media (max-width: 375px) {
+  .discoveryHeader .account span {
+    display: none;
+  }
+  .landingPhoto .surprise {
+    bottom: 2%;
+    right: 34%;
+    font-size: 11px;
+    padding: 7px;
+  }
+  .landingHero .intro {
+    max-width: 90%;
+  }
 }

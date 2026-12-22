@@ -384,7 +384,10 @@ export function Genie({
                 <h1>
                   What are you <em>craving?</em>
                 </h1>
-                <p>Pick a starting point or ask in English or Hinglish.</p>
+                <p>
+                  Tap a suggestion to send it, or type your own request in
+                  English or Hinglish.
+                </p>
               </div>
               <div className="suggestions">
                 {[
@@ -641,7 +644,7 @@ export function Genie({
                 ? "Listening…"
                 : dialog.retryDiet
                   ? "Type yes or no…"
-                  : "Ask Genie…"
+                  : "Try “Dosa under ₹300”"
             }
             onChange={(e) => type(e.target.value)}
           />

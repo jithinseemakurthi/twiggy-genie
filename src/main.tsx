@@ -1,6 +1,11 @@
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  Dices,
+  Sparkles,
+  ChevronDown,
+  ArrowDown,
+  Clock3,
   MapPin,
   ShoppingBag,
   Compass,
@@ -89,6 +94,7 @@ function App() {
         (c) => c === new URLSearchParams(location.search).get("city"),
       ) || cities[0],
     ),
+    [loadingCatalog, setLoadingCatalog] = useState(true),
     [rows, setRows] = useState<any[]>([]),
     [catalogError, catalogFailed] = useState(""),
     [catalogAttempt, retryCatalog] = useState(0),
@@ -159,24 +165,27 @@ function App() {
       url.searchParams.delete("google");
       history.replaceState(history.state, "", url);
     }
-    refresh().then((account) => {
-      if (!google) return;
-      if (google === "ok" && account) {
-        if (!account.profile.city) open("profile");
-        return;
-      }
-      open("login");
-      warn(
-        google === "cancelled"
-          ? "Google sign-in didn't finish. You can try again or use email."
-          : google === "conflict"
-            ? "This email belongs to an existing account. Sign in with your original method."
-            : "Google sign-in is unavailable or the attempt expired. Please try again or use email.",
-      );
-    }).catch((e) => warn(e.message));
+    refresh()
+      .then((account) => {
+        if (!google) return;
+        if (google === "ok" && account) {
+          if (!account.profile.city) open("profile");
+          return;
+        }
+        open("login");
+        warn(
+          google === "cancelled"
+            ? "Google sign-in didn't finish. You can try again or use email."
+            : google === "conflict"
+              ? "This email belongs to an existing account. Sign in with your original method."
+              : "Google sign-in is unavailable or the attempt expired. Please try again or use email.",
+        );
+      })
+      .catch((e) => warn(e.message));
   }, []);
   useEffect(() => {
     let live = true;
+    setLoadingCatalog(true);
     setRows([]);
     catalogFailed("");
     readList(
@@ -190,11 +199,15 @@ function App() {
       })
       .catch((e) => {
         if (live) catalogFailed(e.message);
+      })
+      .finally(() => {
+        if (live) setLoadingCatalog(false);
       });
     return () => {
       live = false;
     };
   }, [city, catalogAttempt]);
+  const openRestaurants = rows.filter((r) => r.is_open);
   const results = rows.filter(
     (r) =>
       (!onlyOpen || r.is_open) &&
@@ -204,6 +217,8 @@ function App() {
         .includes(search.trim().toLowerCase()),
   );
   if (sort === "Top rated") results.sort((a, b) => b.rating - a.rating);
+  if (sort === "Lowest price")
+    results.sort((a, b) => a.min_price - b.min_price);
   if (sort === "Name") results.sort((a, b) => a.name.localeCompare(b.name));
   function resetSearch() {
     setFilter("All");
@@ -316,7 +331,11 @@ function App() {
   }
   return (
     <>
-      <header className={!p.city ? "discoveryHeader" : undefined} id="top" tabIndex={-1}>
+      <header
+        className={!p.city ? "discoveryHeader" : undefined}
+        id="top"
+        tabIndex={-1}
+      >
         <a className="brand" href="#top" aria-label="Twiggy Genie home">
           <img src="/genie.svg" width="52" height="52" alt="" />
           <span>
@@ -337,7 +356,7 @@ function App() {
           onClick={() => open("location")}
         >
           <MapPin size={17} aria-hidden="true" />
-          {city}
+          {city} <ChevronDown size={15} aria-hidden="true" />
         </button>
         <button
           className="ink account"
@@ -382,9 +401,17 @@ function App() {
                 {location.hash.startsWith("#group=") && (
                   <small>You're invited to a group order</small>
                 )}
-                <h1>Hungry, <em>{city}?</em></h1>
+                <div className="kicker">
+                  <Sparkles size={16} />{" "}
+                  {preview ? "Restaurant guide" : "AI food assistant"}
+                </div>
+                <h1>
+                  Hungry, <em>{city}?</em>
+                </h1>
                 <p className="intro">
-                  Tell Genie your diet and budget. Discover your next meal.
+                  {preview
+                    ? "Browse local restaurants and explore their menus."
+                    : "Pick your diet and budget, then chat with Genie in English or Hinglish."}
                 </p>
               </div>
               <div className="landingActions">
@@ -399,7 +426,7 @@ function App() {
                   >
                     {!user && (
                       <label className="startDiet">
-                        Diet
+                        Diet preference
                         <select
                           aria-label="Demo diet"
                           value={demoDiet}
@@ -431,14 +458,15 @@ function App() {
                         ? "Finish profile"
                         : location.hash.startsWith("#group=")
                           ? "Join with demo profile"
-                          : "Try Genie free"}{" "}
+                          : busy
+                            ? "Starting…"
+                            : "Try Genie free"}{" "}
                       <ArrowUpRight size={17} />
                     </button>
                   </form>
                 )}
                 <a className="landingBrowse" href="#explore">
-                  Browse restaurant menus{" "}
-                  <ArrowUpRight size={16} aria-hidden="true" />
+                  Browse menus <ArrowDown size={16} aria-hidden="true" />
                 </a>
                 {!preview && !user && (
                   <p className="demoNote">
@@ -447,18 +475,46 @@ function App() {
                 )}
               </div>
             </div>
-            <div className="landingPhoto" aria-hidden="true">
+            <div className="landingPhoto">
               <div className="paneer">
                 <img
                   src="/food/hero.webp"
                   alt=""
                   fetchPriority="high"
-                  onError={(event) => { event.currentTarget.hidden = true; }}
+                  onError={(event) => {
+                    event.currentTarget.hidden = true;
+                  }}
                 />
               </div>
-              <svg width="0" height="0" viewBox="0 0 90 70" fill="none" stroke="currentColor" strokeWidth="7" strokeLinecap="round">
+              <svg
+                aria-hidden="true"
+                width="0"
+                height="0"
+                viewBox="0 0 90 70"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="7"
+                strokeLinecap="round"
+              >
                 <path d="M13 55l31 4M24 20l30 19M64 5l8 21" />
               </svg>
+              {openRestaurants.length > 0 && (
+                <button
+                  className="surprise"
+                  title="Open a random restaurant menu"
+                  aria-label="Surprise me with an open restaurant menu"
+                  onClick={() =>
+                    loadMenu(
+                      openRestaurants[
+                        Math.floor(Math.random() * openRestaurants.length)
+                      ],
+                    )
+                  }
+                >
+                  <Dices size={22} aria-hidden="true" /> Surprise me{" "}
+                  <ArrowUpRight size={17} aria-hidden="true" />
+                </button>
+              )}
             </div>
           </section>
         )}
@@ -471,7 +527,9 @@ function App() {
           <div className="browseHead">
             <h2>
               Explore restaurants{" "}
-              <span aria-live="polite">{results.length}</span>
+              <span aria-live="polite">
+                {loadingCatalog ? "…" : results.length}
+              </span>
             </h2>
             <label className="search catalog">
               <Search size={18} />
@@ -488,14 +546,22 @@ function App() {
                 aria-pressed={onlyOpen}
                 onClick={() => setOnlyOpen(!onlyOpen)}
               >
-                Open now
+                <Clock3 size={15} aria-hidden="true" /> Open now
               </button>
               <select
                 value={sort}
                 aria-label="Sort restaurants"
                 onChange={(e) => setSort(e.target.value)}
               >
-                {["Featured", "Top rated", "Name"].map((s) => (
+                {[
+                  "Featured",
+                  "Top rated",
+                  "Name",
+                  ...(rows.length &&
+                  rows.every((r) => Number.isFinite(r.min_price))
+                    ? ["Lowest price"]
+                    : []),
+                ].map((s) => (
                   <option key={s}>{s}</option>
                 ))}
               </select>
@@ -516,7 +582,13 @@ function App() {
               <button
                 key={c}
                 aria-pressed={filter === c}
-                onClick={() => setFilter(c)}
+                onClick={(e) => {
+                  setFilter(c);
+                  e.currentTarget.scrollIntoView({
+                    block: "nearest",
+                    inline: "nearest",
+                  });
+                }}
               >
                 {c === "All" ? (
                   <Soup size={20} />
@@ -541,6 +613,16 @@ function App() {
               <button onClick={() => retryCatalog((n) => n + 1)}>
                 Retry restaurants
               </button>
+            </div>
+          )}
+          {loadingCatalog && (
+            <div role="status" className="catalogStatus">
+              Finding restaurants in {city}…
+            </div>
+          )}
+          {!loadingCatalog && !catalogError && !rows.length && (
+            <div role="status" className="emptySearch">
+              No restaurants listed in {city}. Try another city.
             </div>
           )}
           <article>
@@ -620,7 +702,10 @@ function App() {
         )}
         <footer>
           <span>Twiggy Genie</span> Simulated orders · No payments{" "}
-          <a href="/privacy.html" style={{ color: "var(--pine)", paddingBlock: 12 }}>
+          <a
+            href="/privacy.html"
+            style={{ color: "var(--pine)", paddingBlock: 12 }}
+          >
             Privacy policy
           </a>
           <button
@@ -885,7 +970,11 @@ function App() {
                           : "Create account"}
                   </button>
                   {(panel === "login" || panel === "signup") && (
-                    <button type="button" disabled={busy} onClick={signInWithGoogle}>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={signInWithGoogle}
+                    >
                       Continue with Google
                     </button>
                   )}
