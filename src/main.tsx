@@ -620,6 +620,9 @@ function App() {
         )}
         <footer>
           <span>Twiggy Genie</span> Simulated orders · No payments{" "}
+          <a href="/privacy.html" style={{ color: "var(--pine)", paddingBlock: 12 }}>
+            Privacy policy
+          </a>
           <button
             onClick={() => {
               location.hash = "top";
