@@ -48,6 +48,7 @@ import "./ordering.css";
 import "./studio.css";
 import "./delivery.css";
 import "./feast.css";
+import "./spice.css";
 import { Feast } from "./Feast";
 import { Spotlight, highlights } from "./Spotlight";
 import { GenieMark } from "./GenieMark";
