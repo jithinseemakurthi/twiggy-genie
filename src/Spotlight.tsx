@@ -69,6 +69,11 @@ export function Spotlight({
       }}
     >
       <div className="fan">
+        <div className="porcelain" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </div>
         {[-1, 0, 1].map((offset) => {
           const i = (index + offset + picks.length) % picks.length;
           const pick = picks[i],
@@ -86,7 +91,11 @@ export function Spotlight({
             >
               <span className="dishLabel">
                 <strong>{side ? pick.cuisine : name}</strong>
-                {!side && <small>{pick.name}</small>}
+                {!side && (
+                  <span className="dishOrigin">
+                    <small>{pick.name}</small> · {pick.cuisine}
+                  </span>
+                )}
               </span>
               <span className="dishTurn" key={pick.id}>
                 {name === "Paneer Butter Masala" ? (

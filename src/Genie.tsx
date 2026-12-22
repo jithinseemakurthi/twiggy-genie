@@ -385,6 +385,10 @@ export function Genie({
           {!dialog.history.length && (
             <div className="welcome">
               <div className="chatCover">
+                <span className="chatSpices" aria-hidden="true">
+                  <img src="/food/pepper.webp" alt="" />
+                  <img src="/food/basil.webp" alt="" />
+                </span>
                 <small>
                   <GenieMark size={20} /> {profile.city} ·{" "}
                   {profile.diet === "nonveg"

@@ -47,6 +47,8 @@ import "./landing.css";
 import "./ordering.css";
 import "./studio.css";
 import "./delivery.css";
+import "./feast.css";
+import { Feast } from "./Feast";
 import { Spotlight, highlights } from "./Spotlight";
 import { GenieMark } from "./GenieMark";
 import covers from "./covers.json";
@@ -436,6 +438,7 @@ function App() {
         )}
         {!p.city && (
           <section className="landingHero" data-flavor={slide % 3}>
+            <Feast />
             <div className="landingCopy">
               <div className="landingTitle">
                 {location.hash.startsWith("#group=") && (
@@ -467,7 +470,7 @@ function App() {
                 <p className="intro">
                   {preview
                     ? "Browse local restaurants and explore their menus."
-                    : "Tell Genie what you crave in English or Hinglish. Find a meal within your budget."}
+                    : "Tell Genie what you’re craving in English or Hinglish. Compare local dishes that fit your budget."}
                 </p>
               </div>
               <div className="landingActions">
@@ -560,6 +563,13 @@ function App() {
           className="exploreArea"
           aria-label="Restaurants"
         >
+          {!loadingCatalog && rows.length > 0 && (
+            <div className="cityPulse">
+              <span />
+              {openRestaurants.length} open now in {city} <i />{" "}
+              {new Set(rows.map((r) => r.cuisine)).size} cuisines
+            </div>
+          )}
           <div className="browseHead">
             <h2>
               Explore restaurants{" "}

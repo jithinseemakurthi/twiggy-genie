@@ -82,3 +82,33 @@ test("the mobile dock opens favorites and returns to the restaurant list", async
   await dock.getByLabel("Home").click();
   await expect(page.locator(".plate")).toBeInViewport();
 });
+test("food scene follows the pointer and respects reduced motion", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 820 });
+  await page.goto(process.env.TEST_URL || "http://127.0.0.1:4317");
+  const hero = page.locator(".landingHero");
+  await expect(page.locator(".plate")).toBeVisible();
+  await expect
+    .poll(() =>
+      page
+        .locator(".feast img")
+        .evaluateAll((els) =>
+          els.every((el) => (el as HTMLImageElement).naturalWidth > 0),
+        ),
+    )
+    .toBe(true);
+  await page.mouse.move(310, 210);
+  await expect
+    .poll(() =>
+      hero.evaluate((el) => (el as HTMLElement).style.getPropertyValue("--mx")),
+    )
+    .not.toBe("");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.mouse.move(900, 300);
+  await expect
+    .poll(() =>
+      hero.evaluate((el) => (el as HTMLElement).style.getPropertyValue("--mx")),
+    )
+    .toBe("");
+});
