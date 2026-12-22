@@ -49,7 +49,7 @@
   inset: 0;
   background: repeating-conic-gradient(
     from 5deg at 37% 45%,
-    #ffedbf24 0 8deg,
+    #ffedbf32 0 8deg,
     transparent 8deg 17deg
   );
   mask-image: linear-gradient(90deg, #000, transparent 95%);
@@ -226,15 +226,34 @@
 }
 .poster .spotlight .fan .plate {
   width: min(72cqw, 450px);
-  background: linear-gradient(120deg, #fff8e9, #ffcf8b);
+
+  background:
+    radial-gradient(
+      closest-side,
+      transparent 88%,
+      #b29572 89%,
+      #fff1d3 92%,
+      transparent 94%,
+      transparent 96%,
+      #ab6643 96.6%,
+      #fff1d2 97.3%,
+      transparent 98%
+    ),
+    linear-gradient(135deg, #fffef4 25%, #e7c89c 65%, #fff9e9 86%);
   box-shadow:
-    0 6px 1px #99331c,
-    0 26px 32px #5c1c1266;
+    inset 0 2px 2px white,
+    0 4px 0 #e4b687,
+    0 7px 1px #9c5228,
+    4px 12px 12px #571e1166,
+    10px 30px 40px -4px #51170988;
 }
 .poster .spotlight .fan .plate .dishTurn {
-  width: 94%;
-  inset: 3%;
-  height: 94%;
+  width: 89%;
+  inset: 5.5%;
+  height: 89%;
+  box-shadow:
+    0 0 0 1px #782e1e88,
+    0 3px 6px #ffffef;
 }
 .poster .porcelain {
   width: min(84%, 525px);
@@ -679,5 +698,72 @@
   }
   .poster .landingTitle .mascot:hover {
     transform: rotate(-10deg);
+  }
+}
+
+.poster .plate .dishTurn img {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.poster .plate .dishTurn:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow:
+    inset 3px 6px 15px #451409a8,
+    inset -2px -2px 5px #ffcb8144;
+  pointer-events: none;
+}
+.poster .glints {
+  position: absolute;
+  width: 100%;
+  overflow: visible;
+  fill: currentColor;
+  color: #fff4cc;
+  filter: drop-shadow(1px 2px 0 #ad4a3044);
+}
+.poster .spotlight .dial {
+  box-shadow:
+    0 8px 14px -5px #38130685,
+    inset 0 1px #ffebc044;
+}
+.poster .dial .taste[aria-pressed="true"] {
+  box-shadow: 0 0 10px #effb5044;
+}
+.poster .tastingSeal svg {
+  background: linear-gradient(130deg, #fcff93, var(--citrus) 55%, #d9ec28);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .poster .dishTurn {
+    animation: plate-in 0.48s cubic-bezier(0.21, 0.65, 0.3, 1);
+  }
+  @keyframes plate-in {
+    from {
+      rotate: -16deg;
+      opacity: 0.6;
+    }
+    to {
+      rotate: 0deg;
+      opacity: 1;
+    }
+  }
+  .poster .glints {
+    transition: scale 0.4s;
+  }
+  .poster .fan:has(.plate:hover) .glints {
+    scale: 1.05;
+  }
+}
+@media (max-width: 700px) {
+  .poster .glints {
+    width: 114%;
+  }
+}
+@media (max-width: 700px) {
+  .poster .glints .sealLines {
+    transform: translate(36px, 35px);
   }
 }

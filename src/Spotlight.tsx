@@ -73,6 +73,25 @@ export function Spotlight({
           <i />
           <i />
           <i />
+          <svg className="glints" viewBox="0 0 500 500">
+            <path
+              className="sealLines"
+              d="M423 45l10-19m4 27 26-15m-19 29 18-1"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeWidth="5"
+            />
+            <path d="M56 95Q77 93 78 65Q82 92 101 94Q80 98 79 118Q76 97 56 95M430 390Q450 388 451 361Q454 387 474 389Q452 392 451 416Q449 392 430 390" />
+            <path d="M49 64Q59 62 60 51Q62 62 71 63Q61 65 60 76Q59 65 49 64M461 355Q470 354 471 342Q473 354 482 355Q472 356 471 368Q470 356 461 355" />
+            <path
+              d="M73 413l-14 16m5-30-25 12m16-27-16 2"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeWidth="5"
+            />
+          </svg>
         </div>
         <button
           className="plate featureMenu"
@@ -87,7 +106,7 @@ export function Spotlight({
           </span>
           <span className="dishTurn" key={current.id}>
             {dish(current) === "Paneer Butter Masala" ? (
-              <img fetchPriority="high" src="/food/hero.webp" alt="" />
+              <img fetchPriority="high" src="/food/paneer.webp" alt="" />
             ) : (
               <CatalogPhoto name={dish(current)} />
             )}
