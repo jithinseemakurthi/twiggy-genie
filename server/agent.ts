@@ -1514,6 +1514,22 @@ export function genie(api: Express, db: DB) {
         }
         const dish = state.choice;
         const source = mode ? (ai?.provider ?? "Menu rules") : undefined;
+        const comparison =
+          mode === "compare"
+            ? menu
+                .map(
+                  (d: any) =>
+                    d.name +
+                    " · ₹" +
+                    d.price * (state.quantity ?? 1) +
+                    " · " +
+                    d.eta +
+                    " min · Spice " +
+                    d.spice_level +
+                    "/5",
+                )
+                .join("\n")
+            : undefined;
         const answer = ai
           ? ai.reply +
             (mode === "recommend" || mode === "compare"
@@ -1526,26 +1542,25 @@ export function genie(api: Express, db: DB) {
                 " · " +
                 dish.eta +
                 " min."
-              : mode === "diet"
-                ? " Switch your saved diet to non-veg?"
-                : "")
-          : matched
-            ? dish.name +
-              " from " +
-              dish.restaurant +
-              " · ₹" +
-              dish.price * (state.quantity ?? 1) +
-              " · " +
-              dish.eta +
-              " min. Your cart is unchanged."
-            : result.message;
+              : "")
+          : (comparison ??
+            (matched
+              ? dish.name +
+                " from " +
+                dish.restaurant +
+                " · ₹" +
+                dish.price * (state.quantity ?? 1) +
+                " · " +
+                dish.eta +
+                " min. Your cart is unchanged."
+              : result.message));
         if (mode) emit("responseSource", { source });
 
         const offer =
           dish && result.kind === "suggest"
             ? {
                 matched,
-                explanation: ai?.reply,
+                explanation: ai?.reply ?? comparison,
                 spice: dish.spice_level,
                 rating: dish.rating,
                 estimated: res.locals.user.profile.estimated,

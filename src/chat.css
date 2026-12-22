@@ -386,3 +386,9 @@
     display: block;
   }
 }
+.desk .conversation .compareMeals button[aria-pressed="true"] b {
+  color: var(--citrus);
+}
+.desk .conversation .genieReason {
+  white-space: pre-line;
+}
