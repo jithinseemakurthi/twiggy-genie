@@ -43,11 +43,16 @@ test("dish browsing and saved restaurants survive navigation", async ({
   await page.goto(process.env.TEST_URL || "http://127.0.0.1:4317");
   const label = page.locator(".featureMenu strong");
   await expect(label).toBeVisible();
-  const first = await label.innerText();
+  const first = (await label.textContent())!;
   await page.getByRole("button", { name: "Next dish" }).click();
   await expect(label).not.toHaveText(first);
   await page.keyboard.press("ArrowLeft");
   await expect(label).toHaveText(first);
+  const choice = page.locator(".taste").nth(1);
+  await expect(choice.locator(".foodPhoto")).toBeVisible();
+  await choice.click();
+  await expect(choice).toHaveAttribute("aria-pressed", "true");
+  await expect(label).not.toHaveText(first);
   const restaurant = await page.locator(".featureMenu small").innerText();
   await page.locator(".plate").click();
   await expect(page.locator("dialog")).toContainText(restaurant);
@@ -111,4 +116,25 @@ test("food scene follows the pointer and respects reduced motion", async ({
       hero.evaluate((el) => (el as HTMLElement).style.getPropertyValue("--mx")),
     )
     .toBe("");
+});
+
+test("send a homepage craving once and leave the cart untouched", async ({
+  page,
+}) => {
+  let chats = 0;
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith("/api/chat"))
+      chats++;
+  });
+  await page.goto(process.env.TEST_URL || "http://127.0.0.1:4317");
+  await page
+    .getByLabel("Ask Genie about food")
+    .fill("Suggest a meal under ₹400");
+  await page.getByRole("button", { name: "Ask Genie", exact: true }).click();
+  await expect(page.locator(".mine")).toHaveCount(1);
+  await expect(page.locator(".mealOffer").first()).toBeVisible({
+    timeout: 20000,
+  });
+  await expect(page.locator(".emptyBag")).toBeVisible();
+  expect(chats).toBe(1);
 });

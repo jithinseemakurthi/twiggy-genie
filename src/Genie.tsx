@@ -29,12 +29,16 @@ import { FoodPhoto, DishArt } from "./FoodPhoto";
 import { GenieMark } from "./GenieMark";
 type Api = (path: string, body?: any) => Promise<any>;
 export function Genie({
+  firstMessage,
+  onStarted,
   refresh,
   api,
   user,
   shop,
   open,
 }: {
+  firstMessage?: string;
+  onStarted: () => void;
   api: Api;
   refresh: () => Promise<any>;
   user: any;
@@ -291,6 +295,16 @@ export function Genie({
       wait(false);
     }
   }
+  const started = useRef(false);
+  useEffect(() => {
+    if (!ready || busy || !firstMessage || started.current) return;
+    started.current = true;
+    onStarted();
+    // A homepage prompt belongs only to the fresh demo that requested it.
+    if (dialog.revision === 0 && !dialog.history.length)
+      void send(firstMessage);
+    else type(firstMessage);
+  }, [ready, busy, firstMessage, dialog.revision]);
   const count = cart?.items.length || 0;
   const cartLimit = cart?.budget ?? profile.budget;
   const requestLimit = Math.min(dialog.requestBudget ?? Infinity, cartLimit);
@@ -484,6 +498,7 @@ export function Genie({
                 <div className={t.offer ? "bot mealOffer" : "bot"}>
                   {t.offer ? (
                     <MealOffer
+                      disabled={busy || !ready}
                       send={send}
                       d={t.offer}
                       current={
@@ -917,12 +932,14 @@ export function Genie({
   );
 }
 function MealOffer({
+  disabled,
   d,
   current,
   send,
 }: {
   d: any;
   current: boolean;
+  disabled: boolean;
   send: (s: string) => void;
 }) {
   if (!current)
@@ -1001,7 +1018,7 @@ function MealOffer({
             <button
               type="button"
               aria-pressed={p.selected}
-              disabled={p.selected}
+              disabled={disabled || p.selected}
               key={p.index}
               onClick={() => send("Show pick " + p.index)}
             >

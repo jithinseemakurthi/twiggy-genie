@@ -1,0 +1,683 @@
+.discovery .poster {
+  --hot: #ff682b;
+  --gold: #ffba52;
+  --paper: #fff1d6;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+  border-radius: 0;
+  padding: 38px 0 44px;
+  grid-template-columns: 49% 51%;
+  color: var(--paper);
+}
+.poster[data-flavor="1"] {
+  --hot: #ea4165;
+  --gold: #ff9781;
+}
+.poster[data-flavor="2"] {
+  --hot: #298264;
+  --gold: #b6d55b;
+}
+.poster:before {
+  background: radial-gradient(ellipse closest-side, #ff551833, transparent);
+  inset: -20% -15% -20% 20%;
+  mask: none;
+}
+.poster .sunset {
+  position: absolute;
+  inset: 0 -45vw 0 44%;
+  overflow: hidden;
+  z-index: -1;
+  pointer-events: none;
+}
+.poster .sunset > div {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: min(82vw, 1190px);
+  background: radial-gradient(
+    ellipse at 40% 50%,
+    var(--gold),
+    var(--hot) 56%,
+    #9e2718
+  );
+  clip-path: ellipse(63% 83% at 67% 54%);
+}
+.poster .sunset > div:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-conic-gradient(
+    from 5deg at 37% 45%,
+    #ffedbf24 0 8deg,
+    transparent 8deg 17deg
+  );
+  mask-image: linear-gradient(90deg, #000, transparent 95%);
+}
+.poster .sunset > div:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(#68221d55 1px, transparent 1.3px) 0 0/6px 6px;
+  mask-image: radial-gradient(closest-side at 34% 45%, transparent, black);
+}
+.poster .kicker {
+  background: none;
+  padding: 0;
+  color: #ffae76;
+  letter-spacing: 0.14em;
+  font-size: 12px;
+  text-transform: uppercase;
+  gap: 9px;
+}
+.poster .kicker svg {
+  color: #ffae76;
+  fill: currentColor;
+}
+.poster .landingTitle small {
+  color: var(--paper);
+}
+.poster h1 {
+  font:
+    400 clamp(65px, 8.25vw, 107px)/1.04 Anton,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: -0.035em;
+  color: var(--paper);
+  margin: 16px 0 0;
+}
+.poster .hungry {
+  display: flex;
+  align-items: center;
+  gap: 0.15em;
+}
+.poster h1 em {
+  font: inherit;
+  letter-spacing: inherit;
+  color: var(--citrus);
+  transform: rotate(-3deg);
+  transform-origin: bottom left;
+  margin-top: 0.06em;
+}
+.poster h1 em svg {
+  color: #ff7951;
+  bottom: -0.11em;
+  height: 0.15em;
+}
+.poster .mascot {
+  position: relative;
+  display: inline-block;
+  width: 1.03em;
+  height: 0.89em;
+  transform: rotate(12deg);
+}
+.poster .mascot img {
+  position: absolute;
+  height: 100%;
+  left: 6%;
+  top: 0;
+  filter: drop-shadow(0 4px #2a1319);
+}
+.poster .mascot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke: #ffbd8c;
+  stroke-linecap: round;
+  stroke-width: 4;
+  fill: none;
+}
+.poster .intro {
+  margin: 20px 0;
+  color: #f6dac3;
+  max-width: 400px;
+}
+.poster .trial {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr auto;
+  width: min(94%, 524px);
+  border-radius: 22px;
+  border: 1px solid #fff4d5;
+  background: #fff3dc;
+  padding: 8px;
+  gap: 4px 0;
+  margin: 0 0 7px;
+  box-shadow:
+    0 6px #b55532,
+    0 11px 24px #14080680;
+}
+.poster .trial .startDiet {
+  width: auto;
+  text-align: left;
+  padding: 0 12px;
+  color: #665042;
+}
+.poster .trial .ink {
+  background: #25201c;
+  color: var(--paper);
+  box-shadow: none;
+  min-height: 51px;
+  grid-column: 3;
+  gap: 10px;
+  padding: 6px 8px 6px 16px;
+  border-radius: 15px;
+}
+.poster .trial .ink svg {
+  background: var(--citrus);
+  color: #211b17;
+}
+.poster .trial .ink:hover {
+  background: #4a2820;
+}
+.poster .askBox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  grid-column: 1/-1;
+  padding: 0 12px 4px;
+  margin: 0;
+  min-width: 0;
+  border-bottom: 1px solid #c58e644d;
+  color: #b63e13;
+}
+.poster .askBox svg {
+  flex: none;
+}
+.poster .askBox input {
+  width: 100%;
+  padding: 0;
+  min-width: 0;
+  height: 46px;
+  background: none;
+  border: none;
+  font:
+    600 16px "DM Sans Variable",
+    sans-serif;
+  color: #28140e;
+}
+.poster .askBox input::placeholder {
+  color: #735b4c;
+}
+.poster .askBox input:focus-visible {
+  outline: none;
+}
+.poster .trial:focus-within {
+  outline: 3px solid var(--citrus);
+  outline-offset: 4px;
+}
+.poster .surprise,
+.poster .landingBrowse {
+  color: var(--paper);
+  margin-top: 6px;
+}
+.poster .surprise svg,
+.poster .landingBrowse svg {
+  color: var(--citrus);
+}
+.poster .demoNote {
+  color: #dbbfb1;
+}
+.poster .spotlight {
+  gap: 26px;
+}
+.poster .spotlight .fan {
+  height: min(73cqw, 454px);
+}
+.poster .spotlight .fan .plate {
+  width: min(72cqw, 450px);
+  background: linear-gradient(120deg, #fff8e9, #ffcf8b);
+  box-shadow:
+    0 6px 1px #99331c,
+    0 26px 32px #5c1c1266;
+}
+.poster .spotlight .fan .plate .dishTurn {
+  width: 94%;
+  inset: 3%;
+  height: 94%;
+}
+.poster .porcelain {
+  width: min(84%, 525px);
+}
+.poster .porcelain i:nth-child(3) {
+  display: none;
+}
+.poster .porcelain i {
+  background: none;
+  box-shadow: none;
+}
+.poster .spotlight .fan .plate .dishLabel {
+  border-radius: 8px;
+  transform: translateX(-50%) translateZ(12px) rotate(-4deg);
+  background: var(--paper);
+  color: #231719;
+  padding: 12px 26px;
+  box-shadow:
+    0 5px #241a19,
+    0 9px 24px #230d0d33;
+  border: 2px solid #241a19;
+}
+.poster .spotlight .dishLabel .dishOrigin {
+  color: #743d27;
+}
+.poster .spotlight .dishLabel .dishOrigin small {
+  color: inherit;
+}
+.poster .spotlight .dishLabel strong {
+  font:
+    400 clamp(22px, 4.4cqw, 29px)/1.07 Anton,
+    sans-serif;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+.poster .spotlight .plate .openDish {
+  bottom: 14%;
+  right: 1%;
+  border: 2px solid #201313;
+}
+.poster .score {
+  top: 12%;
+  left: -2%;
+  border: 2px solid #2a1514;
+  box-shadow: 0 3px #261713;
+}
+.poster .tastingSeal {
+  position: absolute;
+  top: 3%;
+  right: 8%;
+  width: 21%;
+  aspect-ratio: 1;
+  pointer-events: none;
+  z-index: 2;
+  transform: rotate(14deg);
+  filter: drop-shadow(2px 4px #38171a);
+}
+.tastingSeal svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--citrus);
+  clip-path: polygon(
+    50% 100%,
+    56.4% 94.54%,
+    64.09% 97.97%,
+    68.69% 90.93%,
+    77.03% 92.06%,
+    79.47% 84.01%,
+    87.79% 82.74%,
+    87.86% 74.33%,
+    95.48% 70.77%,
+    93.18% 62.68%,
+    99.49% 57.12%,
+    95% 50%,
+    99.49% 42.88%,
+    93.18% 37.32%,
+    95.48% 29.23%,
+    87.86% 25.67%,
+    87.79% 17.26%,
+    79.47% 15.99%,
+    77.03% 7.94%,
+    68.69% 9.07%,
+    64.09% 2.03%,
+    56.4% 5.46%,
+    50% 0%,
+    43.6% 5.46%,
+    35.91% 2.03%,
+    31.31% 9.07%,
+    22.97% 7.94%,
+    20.53% 15.99%,
+    12.21% 17.26%,
+    12.14% 25.67%,
+    4.52% 29.23%,
+    6.82% 37.32%,
+    0.51% 42.88%,
+    5% 50%,
+    0.51% 57.12%,
+    6.82% 62.68%,
+    4.52% 70.77%,
+    12.14% 74.33%,
+    12.21% 82.74%,
+    20.53% 84.01%,
+    22.97% 92.06%,
+    31.31% 90.93%,
+    35.91% 97.97%,
+    43.6% 94.54%
+  );
+  fill: #241c18;
+}
+.tastingSeal text {
+  font:
+    900 13px "DM Sans Variable",
+    sans-serif;
+  letter-spacing: 0.6px;
+}
+.tastingSeal .smirk {
+  fill: none;
+  stroke: #241c18;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.poster .spotlight .dial {
+  background: #281917;
+  border: 1px solid #ffddb965;
+  border-radius: 100px;
+  padding: 6px;
+  gap: 7px;
+  top: 0;
+}
+.poster .dial > button {
+  background: #fff3da;
+  border: none;
+}
+.poster .dial > button:hover {
+  color: #241617;
+  background: var(--citrus);
+}
+.poster .dial .taste {
+  display: block;
+  border: 2px solid transparent;
+  background: none;
+  overflow: hidden;
+  padding: 2px;
+  width: 48px;
+  height: 48px;
+}
+.poster .dial .taste .foodPhoto {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+.poster .dial .taste[aria-pressed="true"],
+.poster .dial .taste:hover {
+  border-color: var(--citrus);
+}
+.poster .feast span:nth-child(1) {
+  left: 39%;
+  top: 0;
+}
+.poster .feast span:nth-child(2) {
+  right: -4%;
+  top: 30%;
+}
+.poster .feast span:nth-child(3) {
+  right: 42%;
+  top: 32%;
+}
+.poster .feast span:nth-child(4) {
+  right: 0;
+  bottom: 12%;
+}
+.poster .feast span:nth-child(5) {
+  left: 47%;
+  bottom: 32%;
+}
+.poster .feast span:nth-child(6) {
+  left: 49%;
+  bottom: 3%;
+}
+.poster .feast span:nth-child(7) {
+  left: 31%;
+  top: -1%;
+}
+.discovery .exploreArea {
+  position: relative;
+  padding-top: 1px;
+}
+.discovery .exploreArea:before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  height: 14px;
+  background: repeating-conic-gradient(#2b1716 0 25%, #ffce9c 0 50%) 0 0/28px
+    28px;
+}
+.discovery .exploreArea .browseHead h2 {
+  font:
+    400 clamp(30px, 3vw, 44px)/1.18 Anton,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0;
+}
+.discovery .exploreArea .browseHead h2 span {
+  font:
+    700 14px "DM Sans Variable",
+    sans-serif;
+  vertical-align: middle;
+}
+@media (min-width: 701px) {
+  .poster h1 em {
+    margin-top: 0.12em;
+  }
+}
+@media (min-width: 701px) and (max-width: 1000px) {
+  .poster .spotlight .plate .openDish {
+    bottom: 23%;
+    right: -3%;
+  }
+  .poster .askBox input::placeholder {
+    font-size: 14px;
+  }
+  .poster .trial {
+    grid-template-columns: 1.25fr 1fr;
+  }
+  .poster .trial .ink {
+    grid-column: 1/-1;
+    min-height: 44px;
+  }
+  .poster h1 {
+    font-size: 7.9vw;
+  }
+  .poster .intro {
+    font-size: 15px;
+  }
+  .poster .spotlight .dial {
+    gap: 4px;
+  }
+  .poster .dial .taste {
+    width: 40px;
+    height: 40px;
+  }
+  .poster .dial > span {
+    gap: 2px;
+  }
+  .poster .spotlight .fan .plate .dishLabel {
+    padding: 9px 15px;
+  }
+}
+@media (max-width: 700px) {
+  .discovery .poster {
+    grid-template-columns: 100%;
+    padding: 12px 0 18px;
+    row-gap: 10px;
+    overflow: visible;
+  }
+  .poster .sunset {
+    inset: calc(105px + 12vw) -14vw 210px;
+    overflow: hidden;
+  }
+  .poster .sunset > div {
+    clip-path: ellipse(52% 50% at 54% 50%);
+    width: 100%;
+    transform: rotate(-4deg);
+  }
+  .poster .landingTitle {
+    text-align: center;
+  }
+  .poster .kicker {
+    font-size: 10px;
+  }
+  .poster h1 {
+    font-size: 10.2vw;
+    line-height: 1.1;
+    margin-top: 7px;
+    white-space: nowrap;
+  }
+  .poster .hungry,
+  .poster h1 em {
+    display: inline-block;
+  }
+  .poster .hungry .mascot {
+    display: none;
+  }
+  .poster .intro {
+    font-size: 14px;
+    margin: 12px auto 0;
+    max-width: 345px;
+  }
+  .poster .spotlight {
+    gap: 17px;
+    padding: 0;
+    width: min(100%, 424px);
+  }
+  .poster .spotlight .fan {
+    height: clamp(188px, 57cqw, 245px);
+  }
+  .poster .spotlight .fan .plate {
+    width: clamp(188px, 57cqw, 245px);
+  }
+  .poster .porcelain {
+    width: 65%;
+    border: none;
+  }
+  .poster .spotlight .fan .plate .dishLabel {
+    padding: 7px 10px;
+    border-width: 1.5px;
+    max-width: 110%;
+    box-shadow: 0 3px #241a19;
+  }
+  .poster .spotlight .dishLabel strong {
+    font-size: 17px;
+  }
+  .poster .spotlight .dishLabel .dishOrigin {
+    font-size: 11px;
+    margin-top: 2px;
+  }
+  .poster .spotlight .plate .openDish {
+    bottom: 23%;
+    right: -3%;
+  }
+  .poster .tastingSeal {
+    right: 12%;
+    top: 1%;
+    width: 19%;
+  }
+  .poster .score {
+    top: 8%;
+    left: -9%;
+    font-size: 14px;
+  }
+  .poster .spotlight .dial {
+    gap: 2px;
+    padding: 3px;
+  }
+  .poster .dial .taste {
+    width: clamp(35px, 10.7vw, 46px);
+    height: clamp(35px, 10.7vw, 46px);
+    padding: 1px;
+  }
+  .poster .dial > span {
+    gap: 1px;
+  }
+  .poster .feast span:nth-child(1) {
+    left: 0;
+    top: 25%;
+    width: 19%;
+  }
+  .poster .feast span:nth-child(2) {
+    right: -1%;
+    top: 29%;
+    width: 15%;
+  }
+  .poster .feast span:nth-child(3) {
+    right: 0;
+    top: -3%;
+  }
+  .poster .feast span:nth-child(4) {
+    bottom: 46%;
+    right: 2%;
+    width: 14%;
+  }
+  .poster .feast span:nth-child(5) {
+    left: 0;
+    bottom: 46%;
+  }
+  .poster .feast span:nth-child(6) {
+    left: 7%;
+    bottom: 51%;
+  }
+  .poster .feast span:nth-child(7) {
+    left: -3%;
+    top: -2%;
+  }
+  .poster .trial {
+    width: min(100%, 430px);
+    margin: auto;
+    grid-template-columns: 1.25fr 0.85fr;
+    padding: 7px;
+    gap: 4px;
+  }
+  .poster .trial .ink {
+    grid-column: 1/-1;
+    min-height: 44px;
+    padding: 5px 8px 5px 15px;
+  }
+  .poster .trial .startDiet {
+    padding: 0 9px;
+  }
+  .poster .askBox {
+    padding: 0 7px 3px;
+  }
+  .poster .askBox input {
+    height: 41px;
+    font-size: 16px;
+  }
+  .poster .demoNote {
+    font-size: 12px;
+  }
+  .poster .landingBrowse,
+  .poster .surprise {
+    margin-top: 7px;
+  }
+  .discovery .exploreArea .cityPulse {
+    margin-top: 28px;
+  }
+}
+@media (max-width: 365px) {
+  .poster .feast span:nth-child(5),
+  .poster .feast span:nth-child(4) {
+    display: none;
+  }
+
+  .poster h1 {
+    font-size: 9.9vw;
+  }
+  .poster .askBox input::placeholder {
+    font-size: 13px;
+  }
+  .poster .dial > button {
+    width: 39px;
+    height: 39px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .poster .tastingSeal {
+    transition: transform 0.45s;
+  }
+  .poster .spotlight:has(.plate:hover) .tastingSeal {
+    transform: rotate(-8deg) scale(1.05);
+  }
+  .poster .dial .taste {
+    transition:
+      transform 0.2s,
+      border-color 0.2s;
+  }
+  .poster .dial .taste:hover {
+    transform: translateY(-3px);
+  }
+  .poster .landingTitle .mascot:hover {
+    transform: rotate(-10deg);
+  }
+}

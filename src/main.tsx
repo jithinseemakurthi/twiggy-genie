@@ -49,6 +49,8 @@ import "./studio.css";
 import "./delivery.css";
 import "./feast.css";
 import "./spice.css";
+import "@fontsource/anton/latin-400.css";
+import "./poster.css";
 import { Feast } from "./Feast";
 import { Spotlight, highlights } from "./Spotlight";
 import { GenieMark } from "./GenieMark";
@@ -91,6 +93,11 @@ async function api(path: string, body?: any) {
   return json;
 }
 function App() {
+  const [craving, ask] = useState("");
+  const [firstTurn, startTurn] = useState<{
+    id: string;
+    message: string;
+  } | null>(null);
   const [slide, setSlide] = useState(0);
   const [savedOnly, setSavedOnly] = useState(false);
   const [saved, setSaved] = useState<string[]>(() => {
@@ -312,8 +319,10 @@ function App() {
     );
     if (!target) return;
     const observer = new IntersectionObserver(
-      ([entry]) => setBrowsing(entry.boundingClientRect.bottom <= 0),
-      { threshold: 0 },
+      ([entry]) =>
+        setBrowsing(!entry.isIntersecting && entry.boundingClientRect.top < 0),
+      // Allow for the restaurant section’s scroll margin at the anchor.
+      { rootMargin: p.city ? "0px" : "-24px 0px 0px" },
     );
     observer.observe(target);
     return () => observer.disconnect();
@@ -358,7 +367,10 @@ function App() {
         allergens: [],
         budget: Number(demoBudget),
       });
-      await refresh();
+      const guest = await refresh();
+      if (guest?.kind === "eval" && craving.trim())
+        startTurn({ id: guest.id, message: craving.trim() });
+      ask("");
     } catch (e: any) {
       warn(e.message);
     } finally {
@@ -429,6 +441,12 @@ function App() {
       >
         {p.city && (
           <Genie
+            firstMessage={
+              firstTurn && firstTurn.id === user.id
+                ? firstTurn.message
+                : undefined
+            }
+            onStarted={() => startTurn(null)}
             refresh={refresh}
             key={user.id + ":" + budgetRevision + ":" + shop.finished}
             user={user}
@@ -438,8 +456,11 @@ function App() {
           />
         )}
         {!p.city && (
-          <section className="landingHero" data-flavor={slide % 3}>
+          <section className="landingHero poster" data-flavor={slide % 3}>
             <Feast />
+            <div className="sunset" aria-hidden="true">
+              <div />
+            </div>
             <div className="landingCopy">
               <div className="landingTitle">
                 {location.hash.startsWith("#group=") && (
@@ -450,7 +471,15 @@ function App() {
                   {preview ? "Restaurant guide" : "Your AI food genie"}
                 </div>
                 <h1>
-                  Hungry,{" "}
+                  <span className="hungry">
+                    Hungry,
+                    <span aria-hidden="true" className="mascot">
+                      <img alt="" src="/genie-chat.svg" />
+                      <svg viewBox="0 0 110 95">
+                        <path d="M20 24 7 14M34 15 30 3M11 39 1 38M89 63 103 70M86 75 96 86M72 80 75 93" />
+                      </svg>
+                    </span>
+                  </span>{" "}
                   <em>
                     {city}?
                     <svg
@@ -471,7 +500,7 @@ function App() {
                 <p className="intro">
                   {preview
                     ? "Browse local restaurants and explore their menus."
-                    : "Tell Genie what you’re craving in English or Hinglish. Compare local dishes that fit your budget."}
+                    : "Tell Genie your craving in English or Hinglish. Get local picks within your budget."}
                 </p>
               </div>
               <div className="landingActions">
@@ -484,6 +513,20 @@ function App() {
                       else demo();
                     }}
                   >
+                    {!user && !location.hash.startsWith("#group=") && (
+                      <label className="askBox">
+                        <Sparkles size={21} />
+                        <input
+                          type="text"
+                          maxLength={600}
+                          value={craving}
+                          onChange={(e) => ask(e.target.value)}
+                          disabled={busy}
+                          placeholder="Try “Something spicy under ₹300”"
+                          aria-label="Ask Genie about food"
+                        />
+                      </label>
+                    )}
                     {!user && (
                       <label className="startDiet">
                         Diet preference
@@ -520,7 +563,9 @@ function App() {
                           ? "Join with demo profile"
                           : busy
                             ? "Starting…"
-                            : "Try Genie free"}{" "}
+                            : craving.trim()
+                              ? "Ask Genie"
+                              : "Try Genie free"}{" "}
                       <ArrowUpRight size={17} />
                     </button>
                   </form>
