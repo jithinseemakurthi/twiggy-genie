@@ -1,6 +1,57 @@
 import React, { useState, useEffect } from "react";
-import { ShoppingBag, History, SlidersHorizontal, Trash2 } from "lucide-react";
+import {
+  Clock3,
+  Plus,
+  MapPin,
+  Check,
+  ChefHat,
+  Bike,
+  ShoppingBag,
+  History,
+  SlidersHorizontal,
+  Trash2,
+} from "lucide-react";
 import { DishArt } from "./FoodPhoto";
+function Expiry({ expires }: { expires: string }) {
+  const [now, tick] = useState(Date.now);
+  useEffect(() => {
+    const id = setInterval(() => tick(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const seconds = Math.max(0, Math.ceil((Date.parse(expires) - now) / 1000));
+  return (
+    <span className="expiry" role="timer">
+      <Clock3 size={14} />
+      Review expires in {Math.floor(seconds / 60)}:
+      {String(seconds % 60).padStart(2, "0")}
+    </span>
+  );
+}
+function OrderProgress({ status }: { status: string }) {
+  const stages = [
+    "PLACED",
+    "ACCEPTED",
+    "PREPARING",
+    "OUT_FOR_DELIVERY",
+    "DELIVERED",
+  ];
+  const active = stages.indexOf(status);
+  if (active < 0) return null;
+  return (
+    <ol className="orderProgress">
+      {[ShoppingBag, Check, ChefHat, Bike, Check].map((Icon, i) => (
+        <li
+          key={stages[i]}
+          className={i <= active ? "reached" : ""}
+          aria-current={active === i ? "step" : undefined}
+        >
+          <Icon size={17} />
+          {["Placed", "Accepted", "Cooking", "On route", "Delivered"][i]}
+        </li>
+      ))}
+    </ol>
+  );
+}
 type Call = (path: string, body?: any) => Promise<any>;
 export function useCommerce(
   api: Call,
@@ -8,6 +59,8 @@ export function useCommerce(
   panel: string,
   open: (name: string) => void,
   warn: (s: string) => void,
+  rows: any[],
+  loadMenu: (r: any) => void,
 ) {
   const [cart, setCart] = useState<any>(null),
     [finished, finish] = useState(0),
@@ -138,6 +191,7 @@ export function useCommerce(
   }
   const count =
     cart?.items.reduce((s: number, d: any) => s + d.quantity, 0) || 0;
+  const source = rows.find((r) => r.id === cart?.items[0]?.restaurant_id);
   const bar = profile?.city && (
     <div className="tools">
       <button onClick={() => find()} disabled={busy}>
@@ -279,6 +333,7 @@ export function useCommerce(
             <p>
               {o.items.map((d: any) => d.quantity + " × " + d.name).join(", ")}
             </p>
+            <OrderProgress status={o.status} />
             {["PLACED", "ACCEPTED"].includes(o.status) && (
               <button
                 disabled={busy}
@@ -317,11 +372,19 @@ export function useCommerce(
         </div>
       ) : (
         <>
-          <strong>{cart.items[0]?.restaurant}</strong>
-          <p>
-            {cart.address || cart.city} · {cart.eta} min
-            {cart.estimated ? " (city-centre estimate)" : ""}
-          </p>
+          <div className="trip">
+            <div>
+              <strong>{cart.items[0]?.restaurant}</strong>
+              <p>
+                <MapPin size={14} />
+                {cart.address || cart.city} · {cart.eta} min
+                {cart.estimated ? " (city-centre estimate)" : ""}
+              </p>
+            </div>
+            <span>
+              {count} {count === 1 ? "item" : "items"}
+            </span>
+          </div>
           {cart.items.map((d: any) => (
             <div className="dish billItem" key={d.id}>
               <DishArt name={d.name} />
@@ -334,6 +397,11 @@ export function useCommerce(
                     {[-1, 1].map((delta) => (
                       <button
                         key={delta}
+                        aria-label={
+                          (delta === 1 ? "Increase " : "Decrease ") +
+                          d.name +
+                          " quantity"
+                        }
                         disabled={
                           busy ||
                           d.quantity + delta < 1 ||
@@ -371,11 +439,37 @@ export function useCommerce(
                   </div>
                 )}
               </div>
-              ₹{d.price * d.quantity}
+              <b className="linePrice" key={d.quantity}>
+                ₹{d.price * d.quantity}
+              </b>
             </div>
           ))}
-          <div className="receipt">
-            <strong>Total ₹{cart.total}</strong>
+          {panel === "cart" && source && (
+            <button
+              className="moreDishes"
+              disabled={busy}
+              onClick={() => loadMenu(source)}
+            >
+              <Plus size={16} /> Add more dishes
+            </button>
+          )}
+          <div className="receipt billSummary">
+            <div className="billTotal" aria-live="polite">
+              <strong>Total ₹{cart.total}</strong>
+              <span>
+                {cart.total > cart.budget
+                  ? "₹" + (cart.total - cart.budget) + " over"
+                  : "₹" + (cart.budget - cart.total) + " left"}
+              </span>
+            </div>
+            <progress
+              aria-label="Cart spending"
+              max={cart.budget}
+              value={cart.total}
+            />
+            {panel === "review" && cart.expires && (
+              <Expiry expires={cart.expires} />
+            )}
             <p>
               Cart limit ₹{cart.budget}
               {profile?.budget !== cart.budget
@@ -384,7 +478,9 @@ export function useCommerce(
               · No payment will be taken.
             </p>
             {panel === "cart" && (
-              <button onClick={() => open("budget")}>Change budget</button>
+              <button disabled={busy} onClick={() => open("budget")}>
+                Change budget
+              </button>
             )}
             {cart.blocked && <p role="alert">{cart.blocked}</p>}
             {panel === "review" && cart.requiresSecondApproval && (
@@ -395,7 +491,7 @@ export function useCommerce(
               </p>
             )}
           </div>
-          <div className="tools">
+          <div className="tools checkoutActions">
             {panel === "cart" ? (
               <>
                 <button

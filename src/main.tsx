@@ -43,6 +43,7 @@ import { FoodPhoto } from "./FoodPhoto";
 import "./kitchen.css";
 import "./market.css";
 import "./landing.css";
+import "./ordering.css";
 import { Spotlight, highlights } from "./Spotlight";
 import { GenieMark } from "./GenieMark";
 import covers from "./covers.json";
@@ -309,7 +310,7 @@ function App() {
     observer.observe(target);
     return () => observer.disconnect();
   }, [p.city]);
-  const shop = useCommerce(api, user, panel, open, warn);
+  const shop = useCommerce(api, user, panel, open, warn, rows, loadMenu);
   async function signInWithGoogle() {
     wait(true);
     warn("");
@@ -762,6 +763,26 @@ function App() {
           onCancel={() => open("")}
         >
           <div className="dialogTitle">
+            {["cart", "review", "menu", "orders"].includes(panel) && (
+              <div className="stageTitle">
+                {panel === "menu" ? (
+                  <>
+                    <Soup size={16} /> Restaurant menu
+                  </>
+                ) : panel === "orders" ? (
+                  <>
+                    <Clock3 size={16} /> Simulated delivery
+                  </>
+                ) : (
+                  <>
+                    <ShoppingBag size={16} />{" "}
+                    {panel === "cart"
+                      ? "1 of 2 · Your selection"
+                      : "2 of 2 · Final check"}
+                  </>
+                )}
+              </div>
+            )}
             <button
               className="close"
               aria-label="Close"
@@ -801,6 +822,7 @@ function App() {
                   <button onClick={() => loadMenu(selected)}>Retry menu</button>
                 ) : (
                   <RestaurantMenu
+                    viewCart={() => open("cart")}
                     key={selected.id}
                     restaurant={selected}
                     dishes={menu.filter((d) => d.restaurant_id === selected.id)}

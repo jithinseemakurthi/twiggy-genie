@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import {
   MessageSquarePlus,
+  Shuffle,
   ArrowRight,
   SlidersHorizontal,
   Trash2,
@@ -36,6 +37,7 @@ export function Genie({
   shop: any;
   open: (s: string, limit?: number) => void;
 }) {
+  const [moreIdeas, showIdeas] = useState(false);
   const [dialog, setDialog] = useState<any>({ history: [], revision: 0 }),
     [text, type] = useState(""),
     [stream, setStream] = useState(""),
@@ -384,20 +386,25 @@ export function Genie({
                 <h1>
                   What are you <em>craving?</em>
                 </h1>
-                <p>
-                  Tap a suggestion to send it, or type your own request in
-                  English or Hinglish.
-                </p>
+                <p>Tap a dish to ask Genie, or chat in English or Hinglish.</p>
               </div>
               <div className="suggestions">
-                {[
-                  "Suggest a meal",
-                  "Spicy veg under ₹300",
-                  "Bhai, kuch halka chahiye",
-                  profile.diet === "nonveg"
-                    ? "Suggest non-veg under ₹300"
-                    : "Suggest a veg snack",
-                ].map((s, i) => {
+                {(moreIdeas
+                  ? [
+                      "Dosa under ₹300",
+                      "Suggest a light meal",
+                      "Suggest a dessert",
+                      "Biryani under ₹500",
+                    ]
+                  : [
+                      "Suggest a meal",
+                      "Spicy veg under ₹300",
+                      "Bhai, kuch halka chahiye",
+                      profile.diet === "nonveg"
+                        ? "Suggest non-veg under ₹300"
+                        : "Suggest a veg snack",
+                    ]
+                ).map((s, i) => {
                   return (
                     <button
                       key={s}
@@ -405,8 +412,16 @@ export function Genie({
                       onClick={() => send(s)}
                     >
                       <FoodPhoto
-                        index={[1, 4, 5, profile.diet === "nonveg" ? 2 : 3][i]}
-                        variant={i === 3 && profile.diet === "nonveg" ? 1 : 0}
+                        index={
+                          moreIdeas
+                            ? [0, 5, 7, 2][i]
+                            : [1, 4, 5, profile.diet === "nonveg" ? 2 : 3][i]
+                        }
+                        variant={
+                          !moreIdeas && i === 3 && profile.diet === "nonveg"
+                            ? 1
+                            : 0
+                        }
                       />
                       <span>{s}</span>
                       <ChevronRight size={17} />
@@ -453,6 +468,11 @@ export function Genie({
           {stream && <div className="bot">{stream}</div>}
           {busy && !stream && (
             <p role="status" className="working">
+              <span className="thinking" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
               Checking your request…
             </p>
           )}
@@ -611,6 +631,10 @@ export function Genie({
           )}
         {!dialog.history.length && !count && (
           <div className="shortcuts">
+            <button className="shuffle" onClick={() => showIdeas((v) => !v)}>
+              <Shuffle size={15} />
+              {moreIdeas ? "First ideas" : "More ideas"}
+            </button>
             <button onClick={() => (location.hash = "explore")}>
               <ShoppingBag size={15} /> Browse menus
             </button>
@@ -644,7 +668,7 @@ export function Genie({
                 ? "Listening…"
                 : dialog.retryDiet
                   ? "Type yes or no…"
-                  : "Try “Dosa under ₹300”"
+                  : "Dosa under ₹300"
             }
             onChange={(e) => type(e.target.value)}
           />
@@ -750,7 +774,7 @@ export function Genie({
                 <strong>₹{d.price * d.quantity}</strong>
               </div>
             ))}
-            <div className="line grand">
+            <div className="line grand" aria-live="polite">
               <strong>Total</strong>
               <strong>₹{cart.total}</strong>
             </div>

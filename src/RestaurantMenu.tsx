@@ -33,14 +33,17 @@ export function RestaurantMenu({
   profile,
   shop,
   preview,
+  viewCart,
 }: {
   restaurant: any;
   dishes: Dish[];
   profile: any;
   shop: any;
   preview: boolean;
+  viewCart: () => void;
 }) {
   const [q, search] = useState(""),
+    [order, sort] = useState("Recommended"),
     [filter, choose] = useState("All"),
     [selection, select] = useState<Record<string, string>>({});
   const groups = new Map<string, Dish[]>();
@@ -56,6 +59,28 @@ export function RestaurantMenu({
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key)!.push(d);
   }
+  const visible = Array.from(groups, ([name, items]) => {
+    items.sort(
+      (a, b) =>
+        Number(!!reason(a, profile)) - Number(!!reason(b, profile)) ||
+        a.price - b.price ||
+        a.prep_minutes - b.prep_minutes ||
+        b.rating - a.rating,
+    );
+    const d = items.find((item) => item.id === selection[name]) || items[0];
+    return { name, items, d };
+  });
+  if (order === "Recommended")
+    visible.sort(
+      (a, b) =>
+        Number(!!reason(a.items[0], profile)) -
+          Number(!!reason(b.items[0], profile)) ||
+        b.items[0].rating - a.items[0].rating,
+    );
+  if (order === "Fastest")
+    visible.sort((a, b) => a.d.prep_minutes - b.d.prep_minutes);
+  if (order === "Lowest price") visible.sort((a, b) => a.d.price - b.d.price);
+  if (order === "Top rated") visible.sort((a, b) => b.d.rating - a.d.rating);
   return (
     <>
       <div className="menuMeta">
@@ -90,10 +115,21 @@ export function RestaurantMenu({
           )}
         </div>
       </div>
-      <small className="menuNote">
-        {groups.size} {groups.size === 1 ? "dish" : "dishes"} · Photos are
-        illustrative. Check listed allergens.
-      </small>
+      <div className="menuSort">
+        <select
+          aria-label="Sort dishes"
+          value={order}
+          onChange={(e) => sort(e.target.value)}
+        >
+          {["Recommended", "Lowest price", "Fastest", "Top rated"].map((o) => (
+            <option key={o}>{o}</option>
+          ))}
+        </select>
+        <small className="menuNote" aria-live="polite">
+          {groups.size} {groups.size === 1 ? "dish" : "dishes"} · Photos are
+          illustrative. Check listed allergens.
+        </small>
+      </div>
       {!dishes.length ? (
         <p role="status">Loading menu…</p>
       ) : !groups.size ? (
@@ -109,19 +145,19 @@ export function RestaurantMenu({
           </button>
         </p>
       ) : null}
-      {Array.from(groups, ([name, items]) => {
-        items.sort(
-          (a, b) =>
-            Number(!!reason(a, profile)) - Number(!!reason(b, profile)) ||
-            a.price - b.price ||
-            a.prep_minutes - b.prep_minutes ||
-            b.rating - a.rating,
-        );
-        const d = items.find((item) => item.id === selection[name]) || items[0],
-          blocked = reason(d, profile);
+      {visible.map(({ name, items, d }) => {
+        const blocked = reason(d, profile);
+        const quantity = shop.cart?.items.find(
+          (i: any) => i.id === d.id,
+        )?.quantity;
         return (
           <section className="menuItem" key={name} aria-label={name}>
-            <DishArt name={name} />
+            <div className="menuPhoto">
+              <DishArt name={name} />
+              <span>
+                <Star size={11} fill="currentColor" /> {d.rating}
+              </span>
+            </div>
             <div className="dishCopy">
               <small className={"dietTag " + d.veg_type}>
                 {d.veg_type === "veg"
@@ -144,7 +180,10 @@ export function RestaurantMenu({
               </p>
             </div>
             <div className="dishBuy">
-              <strong>₹{d.price}</strong>
+              <strong key={d.id}>₹{d.price}</strong>
+              {quantity > 0 && (
+                <span className="inBag">{quantity} in cart</span>
+              )}
               {!preview && !blocked && (
                 <button
                   disabled={!r.is_open || shop.busy}
@@ -173,7 +212,7 @@ export function RestaurantMenu({
                 {items.map((item) => (
                   <option key={item.id} value={item.id}>
                     {variant(item.name)} · ₹{item.price} · {item.prep_minutes}{" "}
-                    min · ★ {item.rating} · Spice {item.spice_level}/5
+                    min · ★ {item.rating}
                     {reason(item, profile) ? " · " + reason(item, profile) : ""}
                   </option>
                 ))}
@@ -185,6 +224,11 @@ export function RestaurantMenu({
           </section>
         );
       })}
+      {shop.cart?.items.length > 0 && (
+        <button className="menuBag" onClick={viewCart} disabled={shop.busy}>
+          View cart <span>₹{shop.cart.total} →</span>
+        </button>
+      )}
     </>
   );
 }
