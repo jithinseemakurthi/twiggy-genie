@@ -557,7 +557,11 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
           " min · Spice " +
           d.spice_level +
           "/5.",
-        { choice: true, replace: d.replaceVersion != null, compare: true },
+        {
+          choice: true,
+          replace: d.replaceVersion != null,
+          compare: !text.startsWith("why"),
+        },
       );
     }
     if (
@@ -1360,6 +1364,22 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
   }
 }
 
+// Numeric comparisons always come from the exact variants shown in the menu.
+export function compareMenu(
+  menu: { name: string; price: number; eta: number; spice_level: number }[],
+  qty: number,
+) {
+  const lowest = (key: "price" | "eta" | "spice_level") =>
+    menu.reduce((best, d) => (d[key] < best[key] ? d : best));
+  const cheap = lowest("price"),
+    quick = lowest("eta"),
+    mild = lowest("spice_level");
+  return [
+    "Lowest price · " + cheap.name + " · ₹" + cheap.price * qty,
+    "Fastest · " + quick.name + " · " + quick.eta + " min",
+    "Mildest · " + mild.name + " · " + mild.spice_level + "/5",
+  ].join("\n");
+}
 export function genie(api: Express, db: DB) {
   api.get("/api/chat", async (_, res) => {
     const [row] = await db.query(
@@ -1434,7 +1454,7 @@ export function genie(api: Express, db: DB) {
           "kept" in result
             ? undefined
             : result.kind === "suggest" && current
-              ? "compare" in result
+              ? "compare" in result && result.compare
                 ? "compare"
                 : "recommend"
               : "retryDiet" in result
@@ -1485,20 +1505,21 @@ export function genie(api: Express, db: DB) {
                 ...(state.picks ?? []).filter((d) => d.id !== current.id),
               ])
             : [];
-        if (mode) emit("composing", {});
-        const ai = mode
-          ? await composeReply({
-              mode,
-              menu,
-              quantity: state.quantity ?? 1,
-              fixed: !pool,
-              request,
-              previous: previous?.offer?.name || previous?.message || "",
-              language: state.lang
-                ? "conversational Hinglish in Latin letters"
-                : "English",
-            })
-          : undefined;
+        if (mode && mode !== "compare") emit("composing", {});
+        const ai =
+          mode && mode !== "compare"
+            ? await composeReply({
+                mode,
+                menu,
+                quantity: state.quantity ?? 1,
+                fixed: !pool,
+                request,
+                previous: previous?.offer?.name || previous?.message || "",
+                language: state.lang
+                  ? "conversational Hinglish in Latin letters"
+                  : "English",
+              })
+            : undefined;
         if (ai && pool && mode === "recommend") {
           const ranked = [
             ...new Set([...ai.picks.map((i) => pool[i - 1]), ...pool]),
@@ -1513,26 +1534,19 @@ export function genie(api: Express, db: DB) {
           };
         }
         const dish = state.choice;
-        const source = mode ? (ai?.provider ?? "Menu rules") : undefined;
+        const source =
+          mode === "compare"
+            ? "Menu rules"
+            : mode
+              ? (ai?.provider ?? "Menu rules")
+              : undefined;
         const comparison =
           mode === "compare"
-            ? menu
-                .map(
-                  (d: any) =>
-                    d.name +
-                    " · ₹" +
-                    d.price * (state.quantity ?? 1) +
-                    " · " +
-                    d.eta +
-                    " min · Spice " +
-                    d.spice_level +
-                    "/5",
-                )
-                .join("\n")
+            ? compareMenu(menu, state.quantity ?? 1)
             : undefined;
         const answer = ai
           ? ai.reply +
-            (mode === "recommend" || mode === "compare"
+            (mode === "recommend"
               ? " " +
                 dish.name +
                 " from " +
