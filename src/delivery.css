@@ -255,3 +255,147 @@ dialog.ordersPanel[open] {
 .ordersPanel .sampleTrip .receipt svg {
   color: var(--citrus);
 }
+.streetFrame .streetCanvas {
+  height: clamp(288px, 43dvh, 410px);
+  z-index: 0;
+  background: #ebeae3;
+}
+.streetCanvas .leaflet-tile-pane {
+  filter: saturate(0.48) contrast(0.94) brightness(1.04);
+}
+.streetCanvas .leaflet-control-attribution {
+  font: 10px/16px Arial;
+  background: #fffffff0;
+}
+.streetCanvas .leaflet-control-zoom {
+  border: none;
+  box-shadow: 0 2px 14px #19152821;
+  border-radius: 24px;
+  overflow: hidden;
+  margin-bottom: 26px;
+}
+.streetCanvas .leaflet-control-zoom a {
+  width: 40px;
+  height: 40px;
+  line-height: 40px;
+  color: #252525;
+}
+.streetFrame .bikeMarker {
+  pointer-events: none;
+  position: absolute;
+  left: -30px;
+  top: -49px;
+  filter: drop-shadow(0 2px 1px #fff) drop-shadow(0 2px 4px #25242a50);
+  will-change: transform;
+}
+.bikeMarker .scooter {
+  transform: scaleX(var(--face, 1));
+}
+.stopPin {
+  display: grid;
+  place-items: center;
+  border: 3px solid white;
+  border-radius: 50%;
+  background: #27272a;
+  color: white;
+  box-shadow: 0 3px 10px #201c1944;
+}
+.stopPin > div {
+  display: flex;
+}
+.stop1 {
+  background: var(--citrus);
+  color: #222;
+}
+.streetInfo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 18px 10px;
+  background: #f6f4ee;
+  color: #232325;
+}
+.streetInfo > div {
+  min-width: 0;
+}
+.streetInfo :is(strong, small) {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  text-align: left;
+}
+.streetInfo strong {
+  font-size: 16px;
+  letter-spacing: -0.035em;
+}
+.streetInfo small {
+  font-size: 12px;
+  color: #585551;
+}
+.streetInfo b {
+  white-space: nowrap;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.deliveryMap .mapActions {
+  background: #f6f4ee;
+}
+.deliveryMap .mapActions button:first-child {
+  flex: 1;
+}
+.deliveryMap .mapActions button:disabled {
+  opacity: 0.6;
+}
+.routeLoad {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: white;
+  padding: 12px;
+  border-radius: 18px;
+  white-space: nowrap;
+  font-weight: 700;
+  font-size: 14px;
+}
+.routeNotice {
+  padding: 18px;
+  font-size: 14px;
+}
+.routeNotice button,
+.pinLocation {
+  display: block;
+  margin: 12px auto;
+  background: var(--citrus);
+  color: #202024;
+  border-radius: 22px;
+  padding: 12px 18px;
+  font-weight: 700;
+}
+
+.streetFrame button.expandMap {
+  top: 64px;
+}
+.streetInfo small {
+  letter-spacing: normal;
+  font-weight: 550;
+}
+.ordersPanel[open]:has(.deliveryMap[data-expanded="true"]) {
+  width: min(96vw, 980px);
+  max-width: 96vw;
+}
+.deliveryMap[data-expanded="true"] .streetCanvas {
+  height: max(288px, calc(90dvh - 205px));
+}
+.streetFrame .leaflet-control-zoom a {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+}
+@media (max-width: 440px) {
+  .streetFrame button.expandMap {
+    top: 60px;
+  }
+}

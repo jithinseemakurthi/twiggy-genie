@@ -1,6 +1,8 @@
 import { pickupSeconds, deliverySeconds } from "../shared/delivery";
-import React, { useEffect, useId, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Maximize2,
+  Minimize2,
   Crosshair,
   House,
   Pause,
@@ -10,100 +12,6 @@ import {
   Route,
 } from "lucide-react";
 import "./delivery.css";
-
-const path =
-  "M72 201 L147 201 Q159 201 159 189 V146 Q159 134 171 134 H257 Q269 134 269 122 V91 Q269 79 281 79 H361 Q373 79 373 91 V124 Q373 136 385 136 H438";
-const avenues = [
-  "M-15 201H536 M-10 134H530 M-10 79H530 M-10 253H540",
-  "M72 -10V290 M159 -10V295 M269 -10V297 M373 -10V295 M438 -10V295",
-  "M-12 6L96 79L159 79 M159 250L269 201L351 291 M373 201L521 244",
-];
-function Streets({ pattern }: { pattern: string }) {
-  return (
-    <>
-      <defs>
-        <pattern
-          id={pattern}
-          patternUnits="userSpaceOnUse"
-          width="86"
-          height="56"
-        >
-          <rect width="86" height="56" fill="#f7f6f2" />
-          <g fill="#e5e3de">
-            <rect x="2" y="2" width="34" height="23" rx="4" />
-            <rect x="2" y="29" width="34" height="25" rx="4" />
-            <rect x="40" y="2" width="44" height="52" rx="4" />
-          </g>
-          <path d="M48 10H76V45H48Z" fill="#eceae6" />
-        </pattern>
-      </defs>
-      <rect width="520" height="283" fill={`url(#${pattern})`} />
-      <path
-        d="M180 -16Q246 40 214 112T247 201T226 305"
-        fill="none"
-        stroke="#f8fcff"
-        strokeWidth="35"
-      />
-      <path
-        d="M180 -16Q246 40 214 112T247 201T226 305"
-        fill="none"
-        stroke="#b9dfec"
-        strokeWidth="26"
-      />
-      <g fill="#cfe3bf">
-        <rect x="278" y="143" width="87" height="49" rx="9" />
-        <rect x="82" y="87" width="69" height="39" rx="8" />
-        <rect x="383" y="8" width="47" height="60" rx="6" />
-      </g>
-      <path
-        d="M320 143L303 192M278 170H365M83 111L150 96"
-        stroke="#eef6de"
-        strokeWidth="4"
-      />
-      {[
-        [292, 156],
-        [302, 159],
-        [344, 183],
-        [334, 182],
-        [132, 112],
-        [121, 116],
-        [99, 96],
-        [398, 36],
-        [410, 28],
-        [399, 20],
-      ].map(([x, y]) => (
-        <g key={x}>
-          <circle cx={x + 1} cy={y + 2} r="6" fill="#84ad78" />
-          <circle cx={x} cy={y} r="5" fill="#abd29a" />
-        </g>
-      ))}
-      {avenues.map((d, i) => (
-        <path
-          key={i}
-          d={d}
-          stroke="white"
-          strokeWidth={i === 2 ? 7 : 12}
-          fill="none"
-        />
-      ))}
-      <g
-        fontFamily="DM Sans Variable,sans-serif"
-        fontSize="10"
-        fontWeight="650"
-        fill="#78776e"
-        textAnchor="middle"
-      >
-        <text x="329" y="205">
-          Park Road
-        </text>
-        <text x="113" y="257">
-          South Street
-        </text>
-        <text transform="translate(442,51) rotate(-90)">Lake Rd</text>
-      </g>
-    </>
-  );
-}
 
 function Scooter() {
   return (
@@ -186,22 +94,246 @@ function useMotionPreference() {
   return reduced;
 }
 
-export function DeliveryMap({
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
+import { cityCenters } from "../shared/locations";
+import sampleRoad from "./bengaluru-route.json";
+import { createPortal } from "react-dom";
+type Point = [number, number];
+type Road = { coordinates: number[][]; steps: (string | number)[][] };
+type Trip = {
+  status: string;
+  city: string;
+  items: { restaurant?: string; name?: string; lat: number; lng: number }[];
+  estimated?: boolean;
+  dropoff?: Point;
+  elapsedSeconds?: number;
+  createdAt?: string;
+};
+const cache = new Map<string, Promise<Road>>();
+let nextRequest = 0;
+// Bengaluru sample and on-demand routes: OSRM / FOSSGIS, © OpenStreetMap contributors (ODbL).
+function directions(key: string) {
+  if (key === "77.61355,13.04221;77.595,12.972")
+    return Promise.resolve(sampleRoad);
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const wait = Math.max(0, nextRequest - Date.now());
+  nextRequest = Date.now() + wait + 1100;
+  const request = new Promise<void>((resolve) => setTimeout(resolve, wait))
+    .then(async () => {
+      const r = await fetch(
+        "https://routing.openstreetmap.de/routed-car/route/v1/driving/" +
+          key +
+          "?overview=full&geometries=geojson&steps=true",
+        {
+          signal: AbortSignal.timeout(12000),
+          credentials: "omit",
+          cache: "no-store",
+        },
+      );
+      if (!r.ok) throw Error();
+      const road = (await r.json()).routes[0];
+      if (!road.distance || road.geometry.coordinates.length < 2) throw Error();
+      return {
+        coordinates: road.geometry.coordinates,
+        steps: road.legs[0].steps.map(
+          (s: { name: string; distance: number }) => [s.name, s.distance],
+        ),
+      };
+    })
+    .catch((e) => {
+      cache.delete(key);
+      throw e;
+    });
+  if (cache.size >= 20) cache.delete(cache.keys().next().value!);
+  cache.set(key, request);
+  return request;
+}
+export function DeliveryMap({ order }: { order: Trip }) {
+  const sample = order.status === "SAMPLE";
+  const item =
+    sample && order.city === "Bengaluru"
+      ? { restaurant: "Chaat Hub 1", lat: 13.04221, lng: 77.61355 }
+      : order.items[0];
+  const stop =
+    order.dropoff ?? cityCenters[order.city as keyof typeof cityCenters];
+  const [allowed, allow] = useState(false);
+  if (!item || !stop || item.lat == null || item.lng == null)
+    return <p role="status">Waiting for restaurant coordinates…</p>;
+  if (!sample && !order.estimated && !order.dropoff)
+    return (
+      <p className="routeNotice">No delivery pin saved for this older order.</p>
+    );
+  if (!sample && !order.estimated && !allowed)
+    return (
+      <div className="routeNotice">
+        To show your route, Twiggy shares the pickup and delivery pins with{" "}
+        <a
+          href="https://routing.openstreetmap.de/about.html"
+          target="_blank"
+          rel="noreferrer"
+        >
+          FOSSGIS
+        </a>{" "}
+        for directions and loads OpenStreetMap tiles.
+        <button onClick={() => allow(true)}>Show my route</button>
+      </div>
+    );
+  const key =
+    [item.lng, item.lat].join(",") + ";" + [stop[1], stop[0]].join(",");
+  return (
+    <Ride
+      key={key}
+      order={order}
+      restaurant={item.restaurant || item.name || "Restaurant"}
+      routeKey={key}
+      estimated={sample || !!order.estimated}
+    />
+  );
+}
+function Ride({
   order,
+  restaurant,
+  routeKey,
+  estimated,
 }: {
-  order: {
-    status: string;
-    createdAt?: string;
-    elapsedSeconds?: number;
-    city: string;
-    items: { restaurant: string }[];
-  };
+  order: Trip;
+  restaurant: string;
+  routeKey: string;
+  estimated: boolean;
 }) {
-  const pattern = useId().replace(/[^a-z0-9]/gi, "");
-  const road = useRef<SVGPathElement>(null),
-    rider = useRef<SVGGElement>(null),
-    scene = useRef<SVGGElement>(null),
-    trail = useRef<SVGPathElement>(null);
+  const [route, setRoute] = useState<Road>();
+  const [error, fail] = useState(false),
+    [attempt, retry] = useState(0);
+  const [street, setStreet] = useState(""),
+    [distance, setDistance] = useState("");
+  const holder = useRef<HTMLDivElement>(null),
+    rider = useRef<SVGSVGElement>(null);
+  const pins = useMemo(
+    () => [document.createElement("div"), document.createElement("div")],
+    [],
+  );
+  const scene = useRef<{
+    map: L.Map;
+    trail: L.Polyline;
+    fit: () => void;
+  } | null>(null);
+  const [from, to] = useMemo(
+    () =>
+      routeKey
+        .split(";")
+        .map((pair) => pair.split(",").reverse().map(Number) as Point),
+    [routeKey],
+  );
+  useEffect(() => {
+    let active = true;
+    fail(false);
+    directions(routeKey)
+      .then((data) => {
+        if (active) setRoute(data);
+      })
+      .catch(() => {
+        if (active) fail(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [routeKey, attempt]);
+  const path = useMemo(() => {
+    const points = (route?.coordinates || []).map(([lng, lat]) =>
+      L.latLng(lat, lng),
+    );
+    let total = 0;
+    const lengths = points.map(
+      (p, i) => (total += i ? p.distanceTo(points[i - 1]) : 0),
+    );
+    return { points, lengths, total };
+  }, [route]);
+  useEffect(() => {
+    const map = L.map(holder.current!, {
+      zoomControl: false,
+      zoomSnap: 0.25,
+      zoomDelta: 1,
+      zoomAnimation: false,
+      fadeAnimation: false,
+      markerZoomAnimation: false,
+      maxZoom: 19,
+      minZoom: 3,
+    });
+    map.attributionControl.setPrefix(false);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution:
+        '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">OSRM</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Fix the map</a>',
+    }).addTo(map);
+    L.control.zoom({ position: "bottomright" }).addTo(map);
+    const bounds = L.latLngBounds([from, to, ...path.points]);
+    const fit = () =>
+      map.fitBounds(bounds, {
+        paddingTopLeft: [59, 82],
+        paddingBottomRight: [62, 48],
+        maxZoom: 17,
+        animate: false,
+      });
+    fit();
+    const observer = new ResizeObserver(() => {
+      map.invalidateSize();
+      fit();
+      setFollow(false);
+    });
+    observer.observe(holder.current!);
+    const line = (color: string, weight: number) =>
+      L.polyline(path.points, {
+        weight,
+        color,
+        interactive: false,
+        smoothFactor: 0,
+        opacity: 1,
+      }).addTo(map);
+    line("#ffffff", 11);
+    line("#202224", 8);
+    line("#dcfc27", 4.5);
+    const trail = line("#ff6639", 4.5);
+    trail.setLatLngs([]);
+    [from, to].forEach((p, i) => {
+      const road = path.points[i ? path.points.length - 1 : 0];
+      if (road)
+        L.polyline([p, road], {
+          dashArray: "2 5",
+          color: "#282932",
+          weight: 3,
+        }).addTo(map);
+      const name = i
+        ? estimated
+          ? order.city + " centre"
+          : "Delivery pin"
+        : restaurant;
+      L.marker(p, {
+        title: name,
+        icon: L.divIcon({
+          className: "stopPin stop" + i,
+          html: pins[i],
+          iconSize: [34, 34],
+          iconAnchor: [17, 17],
+        }),
+      })
+        .addTo(map)
+        .bindTooltip(
+          Object.assign(document.createElement("span"), { textContent: name }),
+          { direction: "top", offset: [0, -18] },
+        );
+    });
+    scene.current = { map, trail, fit };
+    map.on("dragstart", () => setFollow(false));
+    return () => {
+      observer.disconnect();
+      map.remove();
+      scene.current = null;
+    };
+  }, [path, from, to, pins, restaurant, estimated, order.city]);
+
+  const [expanded, expand] = useState(false);
   const [follow, setFollow] = useState(false),
     [paused, freeze] = useState(false),
     [preview, play] = useState(false);
@@ -231,11 +363,84 @@ export function DeliveryMap({
     return () => clearInterval(t);
   }, [order.elapsedSeconds, order.createdAt, delivered, sample]);
   useEffect(() => {
-    const route = road.current!,
-      bike = rider.current!,
-      canvas = scene.current!,
-      line = trail.current!;
-    const length = route.getTotalLength();
+    if (!route || !scene.current) return;
+    const { map, trail } = scene.current;
+    const { points, lengths, total } = path;
+    const bike = rider.current!;
+    const steps = route.steps;
+    const metres = steps.reduce((n, s) => n + Number(s[1]), 0);
+    let current = points[0];
+    let lastIndex = -1;
+    const locate = () => {
+      const p = map
+        .project(current)
+        .subtract(map.getPixelOrigin())
+        .add(map.layerPointToContainerPoint(L.point(0, 0)));
+      // Lift the scooter clear of the endpoint badges when parked.
+      const nearest = Math.min(
+        ...[from, to].map((pin) =>
+          map.latLngToContainerPoint(pin).distanceTo(p),
+        ),
+      );
+      p.y -= Math.max(0, 23 - nearest * 0.65);
+      bike.style.transform = "translate3d(" + p.x + "px," + p.y + "px,0)";
+    };
+    map.on("move resize", locate);
+
+    let zoomIn = follow;
+    function draw(t: number) {
+      const target = t * total;
+      let i = 1;
+      while (i < points.length - 1 && lengths[i] < target) i++;
+      const a = points[i - 1],
+        b = points[i],
+        ratio = (target - lengths[i - 1]) / (lengths[i] - lengths[i - 1] || 1);
+      current = L.latLng(
+        a.lat + (b.lat - a.lat) * ratio,
+        a.lng + (b.lng - a.lng) * ratio,
+      );
+      bike.dataset.position = current.lat + "," + current.lng;
+      if (lastIndex !== i) {
+        const delta = points[Math.min(points.length - 1, i + 2)].lng - a.lng;
+        if (Math.abs(delta) > 0.00003)
+          bike.style.setProperty("--face", delta < 0 ? "-1" : "1");
+        lastIndex = i;
+      }
+      trail.setLatLngs([...points.slice(0, i), current]);
+      if (follow) {
+        if (zoomIn) {
+          map.setView(
+            current,
+            Math.min(
+              18,
+              map.getBoundsZoom(
+                L.latLngBounds([from, to, ...points]),
+                false,
+                L.point(121, 130),
+              ) + 2,
+            ),
+            { animate: false },
+          );
+          zoomIn = false;
+        } else map.panTo(current, { animate: false });
+      }
+      locate();
+      let offset = t * metres,
+        name = "";
+      for (const [label, meters] of steps) {
+        if (label) name = String(label);
+        if (offset <= Number(meters)) break;
+        offset -= Number(meters);
+      }
+      const left = (1 - t) * metres;
+      setStreet(t === 1 ? "Arrived" : name || "On the way");
+      setDistance(
+        (left >= 1000
+          ? (left / 1000).toFixed(1) + " km"
+          : Math.round(left) + " m") + (t > 0 ? " left" : ""),
+      );
+    }
+
     let remaining = -1;
     let frame = 0,
       last = performance.now();
@@ -275,24 +480,18 @@ export function DeliveryMap({
               : 0;
       }
       const t = position.current;
-      const pt = route.getPointAtLength(length * t);
-      const x = pt.x,
-        y = pt.y;
-      bike.setAttribute("transform", `translate(${x} ${y})`);
-      line.style.strokeDashoffset = String(1 - t);
-      const scale = follow ? 1.65 : 1;
-      canvas.setAttribute(
-        "transform",
-        follow
-          ? `translate(${Math.min(0, Math.max(520 * (1 - scale), 260 - x * scale))} ${Math.min(0, Math.max(283 * (1 - scale), 160 - y * scale))}) scale(${scale})`
-          : "",
-      );
+
+      draw(t);
       if (moving && (preview || (travel && t < 0.98)))
         frame = requestAnimationFrame(paint);
     }
     paint(last);
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(frame);
+      map.off("move resize", locate);
+    };
   }, [
+    route,
     travel,
     delivered,
     preview,
@@ -308,88 +507,44 @@ export function DeliveryMap({
       ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`
       : "Arriving";
   return (
-    <div className="deliveryMap">
+    <div className="deliveryMap" data-expanded={expanded}>
       <div className="streetFrame">
-        <svg
+        <div
           className="streetCanvas"
-          viewBox="0 0 520 283"
-          role="img"
-          aria-label={`Illustrative route from ${order.items[0]?.restaurant ?? "sample pickup"} to your drop-off in ${order.city}. ${preview ? "Route preview" : order.status.replaceAll("_", " ")}`}
-        >
-          <g ref={scene}>
-            <Streets pattern={pattern} />
-            <path
-              d={path}
-              fill="none"
-              stroke="#22231c"
-              strokeWidth="10"
-              strokeLinecap="round"
-            />
-            <path
-              ref={road}
-              d={path}
-              fill="none"
-              stroke="#edfc59"
-              strokeWidth="5"
-              strokeDasharray="6 6"
-              strokeLinecap="round"
-            />
-            <path
-              ref={trail}
-              d={path}
-              fill="none"
-              stroke="#dfff2f"
-              pathLength="1"
-              strokeWidth="6"
-              strokeDasharray="1"
-              strokeDashoffset="1"
-            />
-            <g transform="translate(72 201)">
-              <circle r="10" fill="#1a1919" stroke="white" strokeWidth="3" />
-              <g transform="translate(-5 28)">
-                <rect
-                  x="-43"
-                  y="-13"
-                  width="86"
-                  height="26"
-                  rx="13"
-                  fill="#222"
-                />
-                <Store x="-35" y="-8" size={15} color="#e3fc35" />
-                <text x="-14" y="5" fontSize="14" fontWeight="700" fill="white">
-                  Pickup
-                </text>
-              </g>
-            </g>
-            <g transform="translate(438 136)">
-              <circle r="11" fill="#ff6739" stroke="white" strokeWidth="4" />
-              <g transform="translate(0 30)">
-                <rect
-                  x="-47"
-                  y="-13"
-                  width="94"
-                  height="26"
-                  rx="13"
-                  fill="#222"
-                />
-                <House x="-39" y="-8" size={15} color="#e3fc35" />
-                <text x="-18" y="5" fontSize="14" fontWeight="700" fill="white">
-                  Drop-off
-                </text>
-              </g>
-            </g>
-            <g
-              ref={rider}
-              className={
-                !paused && (preview || (travel && !reduced))
-                  ? "bikeMarker riding"
-                  : "bikeMarker"
-              }
-            >
-              <Scooter />
-            </g>
-          </g>
-        </svg>
+          role="region"
+          aria-label={"Street route from " + restaurant}
+          ref={holder}
+        />
+        {createPortal(<Store size={18} />, pins[0])}
+        {createPortal(<House size={18} />, pins[1])}
+        {route && (
+          <svg
+            width="60"
+            height="55"
+            viewBox="-40 -65 80 73"
+            ref={rider}
+            aria-label="Simulated delivery bike"
+            className={
+              !paused && (preview || (travel && !reduced))
+                ? "bikeMarker riding"
+                : "bikeMarker"
+            }
+          >
+            <Scooter />
+          </svg>
+        )}
+        {!route && (
+          <div role="status" className="routeLoad">
+            {error ? (
+              <button onClick={() => retry(attempt + 1)}>
+                Route unavailable · Retry
+              </button>
+            ) : (
+              "Finding the street route…"
+            )}
+          </div>
+        )}
+
         <div className="routeClock">
           <small>
             {preview
@@ -411,17 +566,38 @@ export function DeliveryMap({
           </strong>
         </div>
         <button
+          disabled={!route}
           className="followBike"
           aria-label="Follow delivery bike"
           aria-pressed={follow}
           title={follow ? "Show full route" : "Follow bike"}
-          onClick={() => setFollow(!follow)}
+          onClick={() => {
+            if (follow) scene.current?.fit();
+            setFollow(!follow);
+          }}
         >
           <Crosshair size={21} />
         </button>
+        <button
+          className="followBike expandMap"
+          aria-label={expanded ? "Collapse map" : "Expand map"}
+          onClick={() => expand(!expanded)}
+        >
+          {expanded ? <Minimize2 size={19} /> : <Maximize2 size={19} />}
+        </button>
+      </div>
+      <div className="streetInfo">
+        <div>
+          <strong>{street || restaurant}</strong>
+          <small>
+            {restaurant} → {estimated ? order.city + " centre" : "Delivery pin"}
+          </small>
+        </div>
+        <b>{distance}</b>
       </div>
       <div className="mapActions">
         <button
+          disabled={!route}
           onClick={() => {
             previewTime.current = 0;
             freeze(false);

@@ -1003,8 +1003,38 @@ function App() {
                         />
                       </label>
                       <details key={"coords" + deliveryCity}>
-                        <summary>Coordinates (optional)</summary>Without
-                        coordinates we use the city centre for estimates.
+                        <summary>Delivery pin (optional)</summary>
+                        Without a pin, tracking uses the city centre. Street
+                        addresses are not geocoded.
+                        <button
+                          type="button"
+                          className="pinLocation"
+                          onClick={(e) => {
+                            const field = e.currentTarget.closest("details")!;
+                            if (!navigator.geolocation)
+                              return warn(
+                                "Location unavailable. Enter your coordinates below.",
+                              );
+                            navigator.geolocation.getCurrentPosition(
+                              ({ coords }) => {
+                                if (!field.isConnected) return;
+                                field.querySelector<HTMLInputElement>(
+                                  '[name="lat"]',
+                                )!.value = coords.latitude.toFixed(6);
+                                field.querySelector<HTMLInputElement>(
+                                  '[name="lng"]',
+                                )!.value = coords.longitude.toFixed(6);
+                              },
+                              () =>
+                                warn(
+                                  "Location unavailable. Enter your coordinates below.",
+                                ),
+                              { timeout: 10000 },
+                            );
+                          }}
+                        >
+                          Use my current location
+                        </button>
                         {["lat", "lng"].map((k) => (
                           <input
                             key={k}

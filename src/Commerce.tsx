@@ -353,7 +353,7 @@ export function useCommerce(
           (loadedOrders ? (
             <div className="sampleTrip">
               <DeliveryMap
-                order={{ status: "SAMPLE", city: profile.city, items: [] }}
+                order={{ status: "SAMPLE", city: profile.city, items: rows.slice(0,1) }}
               />
               <div className="receipt">
                 <History size={26} />
@@ -385,7 +385,7 @@ export function useCommerce(
             <section className="receipt">
               {selected === o && (
                 <div className="journeyTitle">
-                  <span>{o.city} · Simulated route</span>
+                  <span>{o.city} · Simulated rider</span>
                   <span>Updates every 5s</span>
                 </div>
               )}

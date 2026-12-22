@@ -323,9 +323,10 @@ export function commerceService(db: DB) {
         );
       if (total > 2000 && !a.secondApproval) return requestApproval(true);
       const orderId = randomUUID();
+      const placed = { ...summary, dropoff: [p.lat, p.lng] };
       await q(
         "insert into twiggy.orders(id,owner,status,total,summary)values($1,$2,'PLACED',$3,$4)",
-        [orderId, owner, total, snapshot],
+        [orderId, owner, total, JSON.stringify(placed)],
       );
       await q(
         "insert into twiggy.order_items(order_id,dish,quantity,price) select $1,id,quantity,price from jsonb_to_recordset($2::jsonb) as x(id text,quantity int,price int)",
@@ -342,7 +343,7 @@ export function commerceService(db: DB) {
         await invalidate();
         await finishRequest();
       }
-      return { id: orderId, status: "PLACED", ...summary };
+      return { id: orderId, status: "PLACED", ...placed };
     });
   }
   const orderSql =

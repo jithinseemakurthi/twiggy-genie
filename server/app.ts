@@ -67,7 +67,16 @@ export function app(db: DB, local = false) {
   if (process.env.NODE_ENV === "production" && !hosted && !local)
     throw Error("Hosted database and auth required in production");
   api.use(
-    helmet({ strictTransportSecurity: false }),
+    helmet({
+      strictTransportSecurity: false,
+      referrerPolicy: { policy: "strict-origin-when-cross-origin" },
+      contentSecurityPolicy: {
+        directives: {
+          "img-src": ["'self'", "data:", "https://tile.openstreetmap.org"],
+          "connect-src": ["'self'", "https://routing.openstreetmap.de"],
+        },
+      },
+    }),
     cookies(),
     express.json({ limit: "16kb" }),
   );
@@ -189,12 +198,12 @@ export function app(db: DB, local = false) {
     const search = z.string().max(80).default("").parse(req.query.q);
     res.json(
       await q(
-        `select r.id,r.name,r.cuisine,r.is_open,r.rating,r.open_hours,
+        `select r.id,r.name,r.lat,r.lng,r.cuisine,r.is_open,r.rating,r.open_hours,
           min(d.price) as min_price,
           count(distinct split_part(d.name,' (',1)) filter (where d.veg_type='veg')::int as veg_count
          from twiggy.restaurants r left join twiggy.dishes d on d.restaurant_id=r.id
          where r.city=$1 and strpos(lower(r.name||' '||r.cuisine),lower($2))>0
-         group by r.id,r.name,r.cuisine,r.is_open,r.rating,r.open_hours
+         group by r.id,r.name,r.lat,r.lng,r.cuisine,r.is_open,r.rating,r.open_hours
          order by r.is_open desc,r.rating desc,r.id`,
         [city, search],
       ),
