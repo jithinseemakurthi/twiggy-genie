@@ -65,3 +65,20 @@ test("dish browsing and saved restaurants survive navigation", async ({
   await page.getByText("Show all restaurants").click();
   await expect(page.locator(".card")).toHaveCount(20);
 });
+test("the mobile dock opens favorites and returns to the restaurant list", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
+  await page.goto(process.env.TEST_URL || "http://127.0.0.1:4317");
+  await page.locator(".landingBrowse").click();
+  const dock = page.getByRole("navigation", { name: "Quick navigation" });
+  await expect(dock).toBeVisible();
+  await page.locator(".savePlace").first().click();
+  await dock.getByLabel("Your favorites").click();
+  await expect(page.locator(".card")).toHaveCount(1);
+  await dock.getByLabel("Browse all restaurants").click({ timeout: 3500 });
+  await expect(page.locator(".card")).toHaveCount(20);
+  await dock.getByLabel("Home").click();
+  await expect(page.locator(".plate")).toBeInViewport();
+});

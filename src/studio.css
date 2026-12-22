@@ -1,0 +1,1094 @@
+:root {
+  --charcoal: #1b1b1c;
+  --cream: #faf7f0;
+  --citrus: #e3fc35;
+  --tangerine: #ff7246;
+  --pistachio: #e8edcd;
+  --blush: #ffdbd6;
+  --apricot: #ffdfbd;
+  --quiet: #585752;
+  --lift: 0 12px 32px #3f332311;
+  --ease: 200ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+body,
+body:has(.discoveryHeader) {
+  background: #fffefa;
+  color: var(--charcoal);
+}
+header .brand span,
+header .links a,
+header .location,
+header .links button {
+  color: var(--charcoal);
+}
+header .brand span {
+  font:
+    850 28px/1 "DM Sans Variable",
+    sans-serif;
+  letter-spacing: -0.065em;
+}
+header .brand em {
+  color: #b43a16;
+}
+header .account.ink,
+header .bagLink {
+  background: var(--charcoal);
+  color: white;
+  border-radius: 40px;
+  min-height: 44px;
+}
+header .links a {
+  background: #f3f2ed;
+}
+main:focus {
+  outline: none;
+}
+.skipMain,
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.skipMain:focus {
+  clip-path: none;
+  width: auto;
+  height: auto;
+  top: 6px;
+  left: 8px;
+  z-index: 30;
+  background: white;
+  padding: 12px;
+}
+.mobileDock {
+  display: none;
+}
+.landingHero {
+  --card: var(--blush);
+  --before: var(--pistachio);
+  --after: var(--apricot);
+  display: grid;
+  grid-template-columns: 51% 49%;
+  align-items: center;
+  padding: clamp(34px, 3vw, 50px) 3.7%;
+  border-radius: 36px;
+  background: var(--cream);
+  color: var(--charcoal);
+  isolation: isolate;
+  overflow: hidden;
+}
+.landingHero[data-flavor="1"] {
+  --card: var(--apricot);
+  --before: var(--blush);
+  --after: var(--pistachio);
+}
+.landingHero[data-flavor="2"] {
+  --card: var(--pistachio);
+  --before: var(--apricot);
+  --after: var(--blush);
+}
+.landingCopy {
+  min-width: 0;
+  z-index: 1;
+}
+.landingHero .kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 40px;
+  background: var(--citrus);
+  font-size: 13px;
+  letter-spacing: -0.02em;
+  font-weight: 750;
+}
+.landingTitle small {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 8px;
+  color: #76361f;
+}
+.landingHero h1 {
+  font:
+    820 clamp(55px, 5.7vw, 82px)/0.96 "DM Sans Variable",
+    sans-serif;
+  letter-spacing: -0.072em;
+  color: var(--charcoal);
+  margin: 16px 0 0;
+}
+.landingHero h1 em {
+  display: block;
+  width: max-content;
+  position: relative;
+  font-style: italic;
+  font-weight: 660;
+  color: var(--charcoal);
+  padding-right: 0.08em;
+}
+.landingHero h1 svg {
+  color: var(--tangerine);
+  position: absolute;
+  bottom: -0.2em;
+  left: 3%;
+  width: 95%;
+  height: 0.21em;
+}
+.landingHero .intro {
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--quiet);
+  max-width: 410px;
+  margin: 26px 0 0;
+  text-wrap: pretty;
+}
+.landingHero .trial {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 8px;
+  margin: 22px 0 6px;
+  background: white;
+  border: 1px solid #e8e3d9;
+  border-radius: 23px;
+  width: fit-content;
+  max-width: 100%;
+  box-shadow: var(--lift);
+}
+.landingHero .trial .startDiet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  min-width: 0;
+  width: clamp(144px, 13vw, 188px);
+  padding: 0 15px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  height: auto;
+  line-height: 1.35;
+  color: var(--quiet);
+  background: none;
+  border: 0;
+}
+.landingHero .trial .demoMoney {
+  border-left: 1px solid #e3ded2;
+  width: clamp(100px, 10vw, 145px);
+}
+.landingHero .trial :is(select, input[type="number"]) {
+  width: 100%;
+  min-width: 0;
+  background: none;
+  border: none;
+  color: var(--charcoal);
+  font-size: 16px;
+  font-weight: 750;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+}
+.landingHero .trial .ink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  white-space: nowrap;
+  min-height: 56px;
+  border-radius: 17px;
+  padding: 8px 10px 8px 17px;
+  font-size: 16px;
+  font-weight: 850;
+  background: var(--citrus);
+  color: var(--charcoal);
+}
+.landingHero .trial .ink svg,
+.openDish {
+  width: 35px;
+  height: 35px;
+  padding: 7px;
+  background: var(--charcoal);
+  color: white;
+  border-radius: 50%;
+}
+.landingHero .trial .ink:hover {
+  background: #d4ed23;
+}
+.landingHero .surprise,
+.landingHero .landingBrowse {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  background: none;
+  border: 0;
+  color: var(--charcoal);
+  padding: 0;
+  font-size: 15px;
+  font-weight: 750;
+  text-decoration: none;
+}
+.landingHero .surprise {
+  margin-right: 20px;
+}
+.landingHero .surprise svg {
+  color: #b4441b;
+}
+.landingHero :is(.surprise, .landingBrowse):hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.landingHero .demoNote {
+  margin: 0;
+  font-size: 13px;
+  color: var(--quiet);
+}
+.spotlight {
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  gap: 22px;
+  touch-action: pan-y;
+  container-type: inline-size;
+}
+.fan {
+  position: relative;
+  width: 100%;
+  height: clamp(260px, 62cqw, 342px);
+  isolation: isolate;
+}
+.fan button {
+  display: block;
+  position: absolute;
+  width: 52%;
+  height: 100%;
+  left: 24%;
+  top: 0;
+  border: 1px solid #ffffff9e;
+  border-radius: clamp(22px, 5cqw, 34px);
+  padding: 0;
+  box-shadow:
+    0 8px 14px #5b412316,
+    0 32px 42px -24px #4d301f48;
+  color: var(--charcoal);
+  text-align: left;
+  overflow: hidden;
+}
+.fan .plate {
+  z-index: 2;
+  background: var(--card);
+  transform: rotate(-3deg);
+}
+.fan .peek {
+  background: var(--before);
+  transform: translate(-55%, 6%) rotate(-14deg) scale(0.91);
+}
+.fan [data-offset="1"] {
+  background: var(--after);
+  transform: translate(55%, 6%) rotate(14deg) scale(0.91);
+}
+.dishLabel {
+  position: absolute;
+  top: 6%;
+  left: 8%;
+  width: 84%;
+  z-index: 1;
+}
+.dishLabel strong {
+  display: block;
+  font-size: clamp(18px, 4.8cqw, 27px);
+  font-weight: 800;
+  font-style: italic;
+  line-height: 1.03;
+  letter-spacing: -0.052em;
+  text-wrap: balance;
+}
+.dishLabel small {
+  display: block;
+  margin-top: 6px;
+  color: #474239;
+  font-size: clamp(12px, 2.6cqw, 15px);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.016em;
+}
+.dishTurn {
+  display: block;
+  position: absolute;
+  right: -5%;
+  bottom: 3%;
+  width: min(79%, 39cqw);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 50%;
+  box-shadow:
+    0 9px 14px #52291338,
+    0 0 0 5px #fff8eaab;
+}
+.dishTurn .foodPhoto {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+.dishTurn img {
+  position: absolute;
+  width: 281%;
+  max-width: none;
+  left: -130.5%;
+  top: -4%;
+}
+.score {
+  position: absolute;
+  left: 7%;
+  bottom: 25%;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #fffdf5;
+  border-radius: 24px;
+  padding: 6px 10px;
+  font-weight: 850;
+  font-size: 14px;
+  box-shadow: 0 3px 10px #28150015;
+}
+.score svg {
+  color: #9c4800;
+}
+.openDish {
+  position: absolute;
+  bottom: 5%;
+  left: 7%;
+  background: #191919;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 16px;
+}
+.peek .score {
+  display: none;
+}
+.peek[data-offset="-1"] .dishTurn {
+  right: auto;
+  left: -12%;
+}
+.dial {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  position: relative;
+  top: 10px;
+}
+.dial button {
+  width: 44px;
+  height: 44px;
+  background: white;
+  border: 1px solid #e7e2d8;
+  color: var(--charcoal);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+}
+.dial button:hover {
+  background: var(--charcoal);
+  color: white;
+}
+.dial > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.dial i {
+  height: 7px;
+  width: 7px;
+  background: #c9c5bc;
+  border-radius: 12px;
+}
+.dial i.current {
+  background: var(--charcoal);
+  width: 22px;
+}
+main .exploreArea .browseHead h2 {
+  font:
+    800 clamp(26px, 2.5vw, 35px)/1.14 "DM Sans Variable",
+    sans-serif;
+  letter-spacing: -0.055em;
+  color: var(--charcoal);
+}
+main .exploreArea .catalog {
+  border-radius: 32px;
+  background: #f3f2ee;
+}
+main .exploreArea nav button {
+  min-height: 44px;
+}
+main .exploreArea nav button[aria-pressed="true"],
+main .sortControls button[aria-pressed="true"] {
+  background: var(--charcoal);
+  color: white;
+  border-color: var(--charcoal);
+}
+main .exploreArea article .card b {
+  background: #181818ed;
+}
+main .exploreArea article .card strong {
+  color: var(--charcoal);
+}
+.restaurantTile .savePlace {
+  width: 44px;
+  height: 44px;
+}
+.restaurantTile .card:focus-visible {
+  border-radius: 16px;
+}
+@media (min-width: 701px) and (max-width: 1150px) {
+  .landingHero {
+    padding: 30px 3%;
+    grid-template-columns: 50% 50%;
+  }
+  .landingHero h1 {
+    font-size: 5.8vw;
+  }
+  .landingHero .intro {
+    font-size: 15px;
+    max-width: 92%;
+  }
+  .landingHero .trial {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    row-gap: 8px;
+    width: 94%;
+  }
+  .landingHero .trial .startDiet {
+    width: auto;
+    padding: 0 8px;
+  }
+  .landingHero .trial .ink {
+    grid-column: 1/-1;
+    min-height: 48px;
+  }
+  .fan button {
+    width: 56%;
+    left: 22%;
+  }
+  .fan .peek {
+    transform: translate(-48%, 5%) rotate(-10deg) scale(0.91);
+  }
+  .fan [data-offset="1"] {
+    transform: translate(48%, 5%) rotate(10deg) scale(0.91);
+  }
+  .score {
+    bottom: 26%;
+  }
+}
+@media (max-width: 700px) {
+  header .brand span {
+    font-size: 19px;
+  }
+  header.discoveryHeader .account {
+    min-width: 44px;
+    padding: 0 11px;
+    justify-content: center;
+  }
+  .discoveryHeader .cityTrigger {
+    min-height: 44px;
+  }
+  .landingHero {
+    grid-template-columns: 100%;
+    padding: 20px 12px 15px;
+    border-radius: 26px;
+    row-gap: 12px;
+  }
+  .landingCopy {
+    display: contents;
+  }
+  .landingTitle {
+    grid-row: 1;
+    text-align: center;
+  }
+  .landingHero .kicker {
+    font-size: 12px;
+    padding: 5px 10px;
+  }
+  .landingHero h1 {
+    font-size: clamp(26px, 8.5vw, 50px);
+    line-height: 1.12;
+    margin-top: 9px;
+  }
+  .landingHero h1 em {
+    display: inline-block;
+  }
+  .landingHero .intro {
+    font-size: 14px;
+    max-width: 370px;
+    margin: 14px auto 0;
+    text-wrap: balance;
+  }
+  .spotlight {
+    grid-row: 2;
+    width: min(100%, 450px);
+    justify-self: center;
+    gap: 8px;
+    padding-top: 7px;
+  }
+  .fan {
+    height: clamp(196px, 64cqw, 260px);
+  }
+  .fan button {
+    width: 55%;
+    left: 22.5%;
+  }
+  .dishLabel strong {
+    font-size: clamp(16px, 5cqw, 22px);
+  }
+  .dishLabel small {
+    font-size: 12px;
+    margin-top: 3px;
+  }
+  .fan .dishTurn {
+    width: min(75%, 38cqw);
+  }
+  .score {
+    padding: 4px 7px;
+    font-size: 12px;
+    bottom: 28%;
+  }
+  .openDish {
+    width: 37px;
+    height: 37px;
+    border-radius: 13px;
+  }
+  .dial {
+    gap: 16px;
+    top: 5px;
+  }
+  .landingActions {
+    grid-row: 3;
+    text-align: center;
+  }
+  .landingHero .trial {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 8px 0;
+    width: min(100%, 410px);
+    margin: 0 auto 2px;
+    padding: 8px;
+    border-radius: 20px;
+  }
+  .landingHero .trial .startDiet {
+    width: 100%;
+    padding-inline: 8px;
+  }
+  .landingHero .trial .ink {
+    grid-column: 1/-1;
+    min-height: 48px;
+    padding-block: 6px;
+  }
+  .landingHero .surprise,
+  .landingHero .landingBrowse {
+    font-size: 14px;
+  }
+  .landingHero .demoNote {
+    font-size: 12px;
+  }
+  .restaurantTile .savePlace {
+    right: 3px;
+    top: 3px;
+    width: 44px;
+    height: 44px;
+    background: radial-gradient(circle, #fffdf7 53%, transparent 56%);
+    box-shadow: none;
+  }
+  main .exploreArea article .card b {
+    padding: 4px 6px;
+    left: 5px;
+    top: 8px;
+  }
+  .mobileDock {
+    position: fixed;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 8;
+    display: flex;
+    gap: 12px;
+    padding: 7px;
+    border-radius: 50px;
+    background: #ffffffed;
+    box-shadow: 0 6px 32px #21190835;
+    border: 1px solid #e6e3dc;
+    backdrop-filter: blur(15px);
+  }
+  .mobileDock :is(a, button) {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    background: #efeeea;
+    color: #383634;
+    border-radius: 50%;
+    border: none;
+    padding: 0;
+  }
+  .mobileDock svg {
+    width: 21px;
+  }
+  .mobileDock :is([aria-current], [aria-pressed="true"]) {
+    background: var(--charcoal);
+    color: white;
+  }
+  .discovery:has(input:focus, select:focus) .mobileDock {
+    display: none;
+  }
+  .discovery {
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+  html:has(.mobileDock) {
+    scroll-padding-bottom: calc(90px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 380px) {
+  header.discoveryHeader .account span {
+    display: none;
+  }
+  header .brand span {
+    font-size: 16px;
+  }
+  .landingHero h1 {
+    font-size: 8vw;
+  }
+  .landingHero .intro {
+    font-size: 13px;
+  }
+  .landingHero .trial .startDiet {
+    padding-inline: 5px;
+  }
+  .landingHero .trial select {
+    font-size: 15px;
+  }
+}
+@media (max-height: 555px) {
+  .mobileDock {
+    display: none;
+  }
+}
+@keyframes serve {
+  from {
+    opacity: 0.35;
+    scale: 0.94;
+    rotate: -12deg;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+    rotate: 0deg;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fan button,
+  .dial button,
+  .dial i,
+  .landingHero .trial .ink,
+  .mobileDock button,
+  .mobileDock a {
+    transition:
+      background-color var(--ease),
+      color var(--ease),
+      translate var(--ease);
+  }
+  .dishTurn {
+    animation: serve 0.32s ease-out;
+  }
+  .fan button:hover {
+    translate: 0 -5px;
+  }
+  .fan button:active,
+  .mobileDock button:active {
+    translate: 0 2px;
+  }
+  .restaurantTile .savePlace[aria-pressed="true"] svg {
+    animation: heartPop 0.26s ease;
+  }
+  .desk .suggestions button,
+  dialog[open] .dialogTitle {
+    animation: popIn 0.23s ease-out;
+  }
+}
+/* Make neighboring cuisines legible even while most of each card is tucked away. */
+.fan .peek .dishLabel {
+  width: 43%;
+  left: 6%;
+  top: 9%;
+}
+.fan .peek .dishLabel strong {
+  font-size: clamp(15px, 4.2cqw, 23px);
+  line-height: 1.06;
+}
+.fan .peek[data-offset="1"] .dishLabel {
+  left: auto;
+  right: 6%;
+  text-align: right;
+}
+.fan .peek:focus-visible {
+  outline: 4px solid #23499e;
+  outline-offset: -5px;
+}
+.fan .plate:focus-visible {
+  outline: 4px solid #23499e;
+  outline-offset: 3px;
+}
+.placeholder .dial {
+  height: 44px;
+}
+.landingHero .trial .startDiet {
+  border-radius: 0;
+}
+.landingHero .trial .startDiet:focus-within {
+  background: #f8f8f4;
+}
+@media (max-width: 700px) {
+  .fan .peek .dishLabel {
+    left: 12%;
+    width: 38%;
+  }
+  .fan .peek[data-offset="1"] .dishLabel {
+    left: auto;
+    right: 12%;
+  }
+  .fan .peek .dishLabel strong {
+    font-size: clamp(12px, 4.1cqw, 17px);
+  }
+  .mobileDock[data-browsing="false"] {
+    display: none;
+  }
+  .fan button.peek {
+    transform: translate(-51%, 6%) rotate(-13deg) scale(0.91);
+  }
+  .fan button.peek[data-offset="1"] {
+    transform: translate(51%, 6%) rotate(13deg) scale(0.91);
+  }
+  .landingHero .trial .startDiet {
+    min-height: 44px;
+  }
+  .discovery:has(.mobileDock) .restaurantTile {
+    scroll-margin-bottom: 100px;
+  }
+}
+@media (max-width: 370px) {
+  .fan .peek .dishLabel strong {
+    font-size: 12px;
+  }
+  .fan .peek .dishLabel {
+    left: 14%;
+  }
+  .fan .peek[data-offset="1"] .dishLabel {
+    right: 14%;
+  }
+}
+.desk .conversation,
+.desk .basket {
+  border-radius: 28px;
+  box-shadow: var(--lift);
+  border-color: #eeeae1;
+}
+.desk .genieHeading strong,
+.desk .basket .genieHeading strong,
+.desk .conversation .mealOffer h3 {
+  font-family: "DM Sans Variable", sans-serif;
+  letter-spacing: -0.04em;
+  font-weight: 800;
+}
+.desk .welcome .suggestions button:nth-child(1) {
+  background: var(--blush);
+}
+.desk .welcome .suggestions button:nth-child(2) {
+  background: var(--apricot);
+}
+.desk .welcome .suggestions button:nth-child(3) {
+  background: var(--pistachio);
+}
+.desk .welcome .suggestions button:nth-child(4) {
+  background: #f4e2fd;
+}
+.desk .welcome .suggestions button:is(:hover, :focus-visible) {
+  background: var(--citrus);
+}
+.desk .welcome .suggestions button > span:last-of-type {
+  letter-spacing: -0.02em;
+  font-weight: 750;
+}
+.desk .conversation .compose .send:enabled,
+.desk .basket .checkout,
+.desk .actions button.ink,
+dialog .dialogScroll .checkoutActions button.ink {
+  background: var(--citrus);
+  color: var(--charcoal);
+  box-shadow: inset 0 0 0 1px #0000000a;
+}
+.desk .conversation .compose .send:enabled:hover,
+.desk .basket .checkout:hover,
+.desk .actions button.ink:hover,
+dialog .dialogScroll .checkoutActions button.ink:hover {
+  background: #d1ea23;
+}
+.desk .basket .emptyBag {
+  background: var(--cream);
+  border-radius: 18px;
+  padding: 12px;
+  margin-block: 12px;
+}
+.desk .basket .budgetBox,
+.desk .conversation .mealOffer {
+  border-radius: 21px;
+}
+.desk .basket .emptyBag a {
+  color: #90421a;
+}
+.desk .basket .budgetBox .editBudget {
+  border-radius: 20px;
+}
+.desk .basket .preferences small,
+.desk .basket .groupLink {
+  color: var(--charcoal);
+}
+.desk .conversation .offerNote {
+  background: var(--apricot);
+  color: var(--charcoal);
+}
+.desk .basket .checkout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px 10px 18px;
+}
+.desk .basket .checkout svg {
+  background: var(--charcoal);
+  color: white;
+  border-radius: 50%;
+  padding: 6px;
+  width: 30px;
+  height: 30px;
+}
+dialog.restaurantMenu .dialogScroll .menuItem {
+  border: 0;
+  background: #fff;
+  border-radius: 23px;
+  box-shadow: 0 3px 18px #402c100b;
+}
+.restaurantMenu .menuItem .dishBuy button {
+  color: var(--charcoal);
+  background: var(--citrus);
+  min-height: 44px;
+}
+.restaurantMenu .menuItem .dishBuy button:hover {
+  background: var(--charcoal);
+  color: var(--citrus);
+}
+.restaurantMenu .menuPhoto .foodPhoto,
+.dialogScroll .billItem .foodPhoto {
+  border-radius: 18px;
+}
+.restaurantMenu .menuPhoto > span {
+  background: white;
+  color: var(--charcoal);
+}
+.restaurantMenu .menuMeta b {
+  background: var(--charcoal);
+  color: var(--citrus);
+}
+.restaurantMenu .menuTools label,
+.restaurantMenu .menuTools div button,
+.menuSort select {
+  border-radius: 30px;
+  min-height: 44px;
+}
+.restaurantMenu .menuTools input[type="search"] {
+  font-size: 16px;
+}
+.restaurantMenu .menuItem select,
+.restaurantMenu .menuItem .singleOption {
+  border-color: transparent;
+  background: #f4f3ef;
+  min-height: 44px;
+}
+.restaurantMenu .menuItem h3 {
+  font-style: italic;
+  letter-spacing: -0.03em;
+}
+.menuBag {
+  background: var(--citrus);
+  color: var(--charcoal);
+}
+.menuBag span {
+  background: var(--charcoal);
+  color: white;
+  padding: 6px 12px;
+  border-radius: 22px;
+}
+.cartPanel .billItem,
+.reviewPanel .billItem {
+  color: var(--charcoal);
+}
+.cartPanel .moreDishes {
+  color: #753516;
+  min-height: 44px;
+}
+dialog .dialogScroll .checkoutActions button,
+.dialogTitle .close {
+  min-height: 44px;
+  min-width: 44px;
+}
+.cartPanel .stepper button {
+  position: relative;
+}
+.cartPanel .stepper button:after,
+.desk .quickEdits button:after,
+.savePlace:after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  min-width: 44px;
+  min-height: 44px;
+}
+.desk .quickEdits button {
+  position: relative;
+}
+dialog .dialogScroll .billSummary {
+  border-radius: 22px;
+}
+.ordersPanel .dialogScroll .receipt:has(.orderProgress) {
+  border: 0;
+  background: var(--charcoal);
+  color: white;
+  border-radius: 22px;
+}
+.ordersPanel .dialogScroll .receipt:has(.orderProgress) :is(strong, p) {
+  color: white;
+}
+.ordersPanel .receipt:has(.orderProgress) > b {
+  color: var(--citrus);
+}
+.ordersPanel .orderProgress {
+  padding-top: 10px;
+}
+.ordersPanel .orderProgress li {
+  border-color: #575757;
+  color: #dcdcdc;
+}
+.ordersPanel .orderProgress .reached {
+  border-color: var(--citrus);
+  color: var(--citrus);
+}
+.ordersPanel .orderProgress [aria-current] svg {
+  background: var(--citrus);
+  color: var(--charcoal);
+  box-shadow: 0 0 0 4px var(--citrus);
+  border-radius: 50%;
+}
+body :is(button, a, select, input):focus-visible {
+  outline: 3px solid #2749ad;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
+}
+
+.landingHero .trial:has(.ink:only-child) {
+  width: fit-content;
+  grid-template-columns: 1fr;
+}
+.landingHero .trial .ink {
+  max-width: 100%;
+  white-space: normal;
+}
+.desk .conversation .shortcuts button,
+.restaurantMenu .dialogScroll .menuTools button,
+.desk .basket .genieHeading button,
+header .bagLink,
+.desk .basket .groupLink {
+  min-height: 44px;
+  min-width: 44px;
+}
+.restaurantMenu .menuTools div {
+  gap: 8px;
+}
+.restaurantMenu .menuTools button {
+  padding-inline: 10px;
+}
+.desk .basket .genieHeading strong,
+.desk .basket .emptyBag strong,
+dialog .dialogScroll .billSummary strong {
+  font-family: "DM Sans Variable", sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.desk .basket .bagCount {
+  background: var(--citrus);
+  color: var(--charcoal);
+}
+.dialogScroll .billItem .linePrice {
+  color: #343225;
+}
+.desk .conversation:has(.welcome) .budgetShortcut:focus-visible,
+.dialogTitle .close:focus-visible {
+  outline-color: var(--citrus);
+}
+@media (max-width: 375px) {
+  .restaurantMenu .menuTools button {
+    padding-inline: 7px;
+  }
+  .landingHero .trial .ink {
+    font-size: 15px;
+  }
+}
+@media (min-width: 701px) and (max-width: 1150px) {
+  .landingHero .trial {
+    width: min(94%, 412px);
+  }
+}
+@media (min-width: 1151px) {
+  .landingHero .trial:has(.ink:not(:only-child)) {
+    max-width: 96%;
+  }
+  .landingHero .trial .ink {
+    flex-shrink: 0;
+  }
+  .landingHero .trial .startDiet {
+    padding-inline: 11px;
+  }
+}
+@media (hover: hover) {
+  .fan .peek:hover {
+    z-index: 3;
+    box-shadow: 0 14px 38px #44261033;
+  }
+  .fan .peek:hover .dishLabel {
+    left: 8%;
+    text-align: left;
+    width: 84%;
+  }
+}
+@media (max-width: 700px) {
+  .discoveryHeader .cityTrigger {
+    font-size: 14px;
+  }
+  .restaurantTile .savePlace:focus-visible {
+    outline-offset: -3px;
+  }
+}
+@media (max-width: 355px) {
+  .discoveryHeader .cityTrigger {
+    font-size: 12px;
+  }
+}

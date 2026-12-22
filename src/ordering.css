@@ -1,15 +1,15 @@
 /* Genie and order surfaces share the discovery palette. */
 .desk,
 dialog:is(.restaurantMenu, .cartPanel, .reviewPanel, .ordersPanel) {
-  --deep: #082f2a;
-  --lime: #dbff78;
-  --flame: #ff6739;
-  --paper: #fbfaf4;
+  --deep: var(--charcoal);
+  --lime: var(--citrus);
+  --flame: var(--tangerine);
+  --paper: var(--cream);
   font-variant-numeric: tabular-nums;
 }
 .desk .conversation:has(.welcome) {
   background:
-    radial-gradient(ellipse at top right, #216e54, transparent 54%), var(--deep);
+    radial-gradient(ellipse at top right, #393433, transparent 54%), var(--deep);
   color: white;
 }
 .desk .conversation:has(.welcome) .genieHeading {
@@ -21,7 +21,7 @@ dialog:is(.restaurantMenu, .cartPanel, .reviewPanel, .ordersPanel) {
 }
 .desk .conversation:has(.welcome) .genieHeading p,
 .desk .conversation .welcome .chatCover p {
-  color: #def0e8;
+  color: #f2ede9;
 }
 .desk .conversation:has(.welcome) .budgetShortcut,
 .desk .welcome .chatCover h1 em {
@@ -33,7 +33,7 @@ dialog:is(.restaurantMenu, .cartPanel, .reviewPanel, .ordersPanel) {
   letter-spacing: -0.055em;
 }
 .desk .welcome .chatCover h1 em {
-  font-family: "Fraunces Variable", serif;
+  font-family: "DM Sans Variable", sans-serif;
   font-weight: 630;
 }
 .desk .welcome .suggestions button {
@@ -105,11 +105,11 @@ dialog:is(.restaurantMenu, .cartPanel, .reviewPanel, .ordersPanel) {
 .desk .quickEdits button:hover,
 .desk .basket .adjust button:hover,
 .desk .basket .groupLink:hover {
-  background: #e2f9bb;
+  background: var(--pistachio);
   color: var(--deep);
 }
 .desk .basket .budgetBox {
-  background: radial-gradient(circle at right bottom, #256c51, var(--deep));
+  background: radial-gradient(circle at right bottom, #403a35, var(--deep));
   border: 0;
   color: white;
 }
@@ -171,7 +171,7 @@ dialog:is(.restaurantMenu, .cartPanel, .reviewPanel, .ordersPanel)
       #ffffff21 86px,
       transparent 87px
     ),
-    linear-gradient(110deg, var(--deep), #18674d);
+    linear-gradient(110deg, var(--deep), #363334);
   color: #fff9ec;
   padding: 18px 22px;
   border: 0;
@@ -189,8 +189,8 @@ dialog:is(.restaurantMenu, .cartPanel, .reviewPanel, .ordersPanel)
 }
 dialog .dialogTitle:has(.stageTitle) h2 {
   font:
-    650 29px/1.1 "Fraunces Variable",
-    serif;
+    italic 760 29px/1.1 "DM Sans Variable",
+    sans-serif;
   color: inherit;
 }
 dialog .dialogTitle:has(.stageTitle) .close {
@@ -329,7 +329,7 @@ dialog .dialogTitle:has(.stageTitle) .close:hover {
 .trip > span,
 .billTotal span {
   border-radius: 20px;
-  background: #e5f3d6;
+  background: var(--pistachio);
   color: var(--deep);
   font-size: 13px;
   flex: none;

@@ -33,11 +33,16 @@ export function Spotlight({
 }) {
   const start = useRef<[number, number] | null>(null);
   const current = picks[index] ?? picks[0];
-  if (!current) return null;
+  if (!current)
+    return (
+      <div className="spotlight placeholder" aria-hidden="true">
+        <div className="fan" />
+        <div className="dial" />
+      </div>
+    );
   function step(n: number) {
     change((index + n + picks.length) % picks.length);
   }
-  const name = dish(current);
   return (
     <section
       className="spotlight"
@@ -63,53 +68,62 @@ export function Spotlight({
         }
       }}
     >
-      <div className="orbit">
-        <svg className="rays" viewBox="0 0 100 100" aria-hidden="true">
-          <path
-            d="M4 30l-6 -2m11 -4l-6 -8m12 2l-1 -8M91 75q9 3 9 -4t-6 0q-1 8 9 9"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.65"
-            strokeLinecap="round"
-          />
-          <path
-            d="M86 1Q87 9 94 10Q87 11 86 19Q85 11 78 10Q85 9 86 1M98 13Q99 18 103 19Q99 20 98 25Q97 20 93 19Q97 18 98 13"
-            fill="currentColor"
-          />
-        </svg>
-        <button
-          className="plate"
-          aria-label={"View " + name + " at " + current.name}
-          onClick={() => open(current)}
-        >
-          <span className="dishTurn" key={current.id}>
-            {name === "Paneer Butter Masala" ? (
-              <img fetchPriority="high" src="/food/hero.webp" alt="" />
-            ) : (
-              <CatalogPhoto name={name} />
-            )}
-          </span>
-        </button>
-        <span className="score">
-          <Star size={15} fill="currentColor" />
-          {current.rating}
-        </span>
+      <div className="fan">
+        {[-1, 0, 1].map((offset) => {
+          const i = (index + offset + picks.length) % picks.length;
+          const pick = picks[i],
+            name = dish(pick);
+          const side = offset !== 0;
+          return (
+            <button
+              key={offset}
+              className={side ? "peek" : "plate featureMenu"}
+              data-offset={offset}
+              aria-label={
+                side ? "Show " + name : "View " + name + " at " + pick.name
+              }
+              onClick={() => (side ? step(offset) : open(current))}
+            >
+              <span className="dishLabel">
+                <strong>{side ? pick.cuisine : name}</strong>
+                {!side && <small>{pick.name}</small>}
+              </span>
+              <span className="dishTurn" key={pick.id}>
+                {name === "Paneer Butter Masala" ? (
+                  <img fetchPriority="high" src="/food/hero.webp" alt="" />
+                ) : (
+                  <CatalogPhoto name={name} />
+                )}
+              </span>
+              <span className="score">
+                <Star size={14} fill="currentColor" />
+                {pick.rating}
+              </span>
+              {!side && (
+                <span className="openDish">
+                  <ArrowUpRight size={22} />
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
       <div className="dial">
         <button aria-label="Previous dish" onClick={() => step(-1)}>
           <ArrowLeft size={19} />
         </button>
-        <button
-          className="featureMenu"
-          onClick={() => open(current)}
-          aria-live="polite"
-        >
-          <span>
-            <strong>{name}</strong>
-            <small>{current.name}</small>
+        <span aria-live="polite" aria-atomic="true">
+          <span className="visuallyHidden">
+            {dish(current)} · Dish {index + 1} of {picks.length}
           </span>
-          <ArrowUpRight size={18} />
-        </button>
+          {picks.map((p, i) => (
+            <i
+              aria-hidden="true"
+              key={p.id}
+              className={index === i ? "current" : ""}
+            />
+          ))}
+        </span>
         <button aria-label="Next dish" onClick={() => step(1)}>
           <ArrowRight size={19} />
         </button>

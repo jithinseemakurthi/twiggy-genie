@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Dices,
+  House,
   Heart,
   Sparkles,
   ChevronDown,
@@ -44,6 +45,7 @@ import "./kitchen.css";
 import "./market.css";
 import "./landing.css";
 import "./ordering.css";
+import "./studio.css";
 import { Spotlight, highlights } from "./Spotlight";
 import { GenieMark } from "./GenieMark";
 import covers from "./covers.json";
@@ -301,7 +303,9 @@ function App() {
   const p = user?.profile || {};
   const [browsing, setBrowsing] = useState(false);
   useEffect(() => {
-    const target = document.querySelector(".desk .compose");
+    const target = document.querySelector(
+      p.city ? ".desk .compose" : ".landingHero",
+    );
     if (!target) return;
     const observer = new IntersectionObserver(
       ([entry]) => setBrowsing(entry.boundingClientRect.bottom <= 0),
@@ -359,6 +363,9 @@ function App() {
   }
   return (
     <>
+      <a className="skipMain" href="#main">
+        Skip to main content
+      </a>
       <header
         className={!p.city ? "discoveryHeader" : undefined}
         id="top"
@@ -411,7 +418,11 @@ function App() {
           </button>
         )}
       </header>
-      <main className={!p.city ? "discovery" : undefined}>
+      <main
+        id="main"
+        tabIndex={-1}
+        className={!p.city ? "discovery" : undefined}
+      >
         {p.city && (
           <Genie
             refresh={refresh}
@@ -434,12 +445,28 @@ function App() {
                   {preview ? "Restaurant guide" : "Your AI food genie"}
                 </div>
                 <h1>
-                  Hungry, <em>{city}?</em>
+                  Hungry,{" "}
+                  <em>
+                    {city}?
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 328 18"
+                      preserveAspectRatio="none"
+                    >
+                      <path
+                        d="M4 14Q102 -2 322 9M95 14Q246 7 301 14"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="5"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  </em>
                 </h1>
                 <p className="intro">
                   {preview
                     ? "Browse local restaurants and explore their menus."
-                    : "Tell Genie what you’re craving in English or Hinglish. Get a meal that fits your budget."}
+                    : "Tell Genie what you crave in English or Hinglish. Find a meal within your budget."}
                 </p>
               </div>
               <div className="landingActions">
@@ -716,6 +743,53 @@ function App() {
             </div>
           )}
         </section>
+        {!p.city && !panel && (
+          <div
+            className="mobileDock"
+            data-browsing={browsing}
+            role="navigation"
+            aria-label="Quick navigation"
+          >
+            <a
+              href="#top"
+              aria-current={!browsing ? "location" : undefined}
+              aria-label="Home"
+            >
+              <House />
+            </a>
+            <button
+              aria-label="Browse all restaurants"
+              aria-pressed={browsing && !savedOnly}
+              onClick={() => {
+                resetSearch();
+                location.hash = "explore";
+                document.getElementById("explore")?.focus();
+              }}
+            >
+              <Compass />
+            </button>
+            <button
+              aria-label="Your favorites"
+              aria-pressed={savedOnly && browsing}
+              onClick={() => {
+                resetSearch();
+                setSavedOnly(true);
+                location.hash = "explore";
+                document.getElementById("explore")?.focus();
+              }}
+            >
+              <Heart />
+            </button>
+            {!preview && (
+              <button
+                aria-label={user ? "Account settings" : "Account sign in"}
+                onClick={() => open(user ? "profile" : "login")}
+              >
+                <UserRound />
+              </button>
+            )}
+          </div>
+        )}
         {browsing && p.city && !panel && (
           <div
             className="returnBar"
