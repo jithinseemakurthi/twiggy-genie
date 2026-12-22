@@ -77,74 +77,6 @@
   transform-style: preserve-3d;
   z-index: 1;
 }
-.feast span {
-  position: absolute;
-  display: block;
-  --depth: 50px;
-  --turn: 0deg;
-  transform: translate3d(
-      calc(var(--mx) * var(--depth) * 0.48),
-      calc(var(--my) * var(--depth) * 0.48),
-      var(--depth)
-    )
-    rotateZ(var(--turn));
-  transition: transform 0.45s ease-out;
-}
-.feast img {
-  display: block;
-  width: 100%;
-  height: auto;
-  filter: drop-shadow(3px 12px 7px #6431133d);
-}
-.feast span:nth-child(1) {
-  width: 14%;
-  left: 41%;
-  top: 0;
-  --turn: -22deg;
-  --depth: 76px;
-}
-.feast span:nth-child(2) {
-  width: 11%;
-  right: 2%;
-  top: 4%;
-  --turn: 30deg;
-  --depth: 55px;
-}
-.feast span:nth-child(3) {
-  width: 7%;
-  right: 39%;
-  top: 17%;
-  --turn: 73deg;
-  --depth: -45px;
-}
-.feast span:nth-child(4) {
-  width: 9%;
-  right: 3%;
-  bottom: 6%;
-  --depth: 76px;
-}
-.feast span:nth-child(5) {
-  width: 9%;
-  left: 47%;
-  bottom: 7%;
-  --turn: 40deg;
-  --depth: 36px;
-}
-.feast span:nth-child(6) {
-  width: 10%;
-  left: 52%;
-  bottom: -2%;
-  --turn: 8deg;
-  --depth: 68px;
-}
-.feast span:nth-child(7) {
-  width: 8%;
-  left: 32%;
-  top: -6%;
-  --turn: 110deg;
-  --depth: -52px;
-  filter: blur(1.5px);
-}
 .spotlight .fan {
   height: clamp(270px, 69cqw, 402px);
   display: grid;
@@ -331,13 +263,6 @@ main .exploreArea .restaurantTile .card {
   box-shadow: 0 7px 26px -8px #63331324;
 }
 @media (min-width: 701px) and (max-width: 1000px) {
-  .feast span:nth-child(5) {
-    left: 48%;
-  }
-  .feast span:nth-child(1) {
-    left: 45%;
-    top: 0;
-  }
   .landingHero .spotlight {
     gap: 0;
   }
@@ -403,52 +328,11 @@ main .exploreArea .restaurantTile .card {
   .spotlight .dial {
     top: 0;
   }
-  .feast span:nth-child(1) {
-    left: 1%;
-    top: 25%;
-    width: 20%;
-  }
-  .feast span:nth-child(2) {
-    right: 1%;
-    top: 26%;
-    width: 17%;
-  }
-  .feast span:nth-child(3) {
-    top: 2%;
-    right: 4%;
-    width: 11%;
-  }
-  .feast span:nth-child(4) {
-    bottom: 34%;
-    right: 2%;
-    width: 15%;
-  }
-  .feast span:nth-child(5) {
-    left: 1%;
-    bottom: 37%;
-    width: 14%;
-  }
-  .feast span:nth-child(6) {
-    bottom: 32%;
-    left: 8%;
-    width: 13%;
-  }
-  .feast span:nth-child(7) {
-    left: -2%;
-    top: 0;
-    width: 14%;
-  }
   .cityPulse {
     margin-top: 23px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .feast img {
-    animation: floatIn 0.8s cubic-bezier(0.25, 0.7, 0.23, 1) both;
-  }
-  .feast span:nth-child(even) img {
-    animation-delay: 0.1s;
-  }
   .spotlight .fan .plate:hover {
     translate: 0 -4px;
   }
@@ -469,36 +353,13 @@ main .exploreArea .restaurantTile .card {
     transform: none;
   }
 }
-@media (min-width: 701px) and (max-width: 1150px) {
-  .feast span:nth-child(3) {
-    right: 39%;
-    top: 11%;
-  }
-  .feast span:nth-child(5) {
-    left: 48%;
-  }
-}
+
 @media (max-width: 700px) {
   .landingHero .intro {
     max-width: min(88%, 360px);
   }
-  .feast span:nth-child(1),
-  .feast span:nth-child(2) {
-    max-width: 92px;
-  }
-  .feast span:nth-child(3) {
-    max-width: 54px;
-  }
-  .feast span:nth-child(7) {
-    max-width: 64px;
-  }
 }
-@media (max-width: 360px) {
-  .feast span:nth-child(1),
-  .feast span:nth-child(2) {
-    top: 28%;
-  }
-}
+
 .desk .conversation:has(.welcome) {
   background:
     radial-gradient(ellipse at 98% 18%, #62402e 0%, transparent 53%),
@@ -560,32 +421,7 @@ main .exploreArea .restaurantTile .card {
     max-width: 100%;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .feast span {
-    transition:
-      transform 0.45s ease-out,
-      rotate 0.55s cubic-bezier(0.2, 0.8, 0.3, 1.2);
-  }
-  .landingHero[data-flavor="1"] .feast span {
-    rotate: 16deg;
-  }
-  .landingHero[data-flavor="2"] .feast span {
-    rotate: -14deg;
-  }
-  .landingHero[data-flavor="1"] .feast span:nth-child(even) {
-    rotate: -24deg;
-  }
-  .landingHero[data-flavor="2"] .feast span:nth-child(even) {
-    rotate: 26deg;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .feast span,
-  .spotlight .fan .plate,
-  .porcelain {
-    transition: none;
-  }
-}
+
 .spotlight .dishLabel .dishOrigin {
   display: block;
   color: #ffdec5;

@@ -1,6 +1,7 @@
 import React, { useRef } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Star } from "lucide-react";
 import { CatalogPhoto } from "./FoodPhoto";
+import { Feast } from "./Feast";
 import covers from "./covers.json";
 
 type Pick = { id: string; name: string; rating: number; cuisine: string };
@@ -45,7 +46,7 @@ export function Spotlight({
   }
   return (
     <section
-      className="spotlight"
+      className="showcase"
       aria-label="Featured dishes"
       aria-roledescription="carousel"
       onTouchStart={(e) => {
@@ -68,59 +69,27 @@ export function Spotlight({
         }
       }}
     >
-      <div className="fan">
-        <div className="porcelain" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </div>
-        <button
-          className="plate featureMenu"
-          aria-label={"View " + dish(current) + " at " + current.name}
-          onClick={() => open(current)}
-        >
-          <span className="dishLabel">
-            <strong>{dish(current)}</strong>
-            <span className="dishOrigin">
-              <small>{current.name}</small> · {current.cuisine}
-            </span>
-          </span>
-          <span className="dishTurn" key={current.id}>
-            {dish(current) === "Paneer Butter Masala" ? (
-              <img fetchPriority="high" src="/food/hero.webp" alt="" />
-            ) : (
-              <CatalogPhoto name={dish(current)} />
-            )}
-          </span>
-          <span className="score">
+      <button
+        className="plate featureMenu"
+        aria-label={"View " + dish(current) + " at " + current.name}
+        onClick={() => open(current)}
+      >
+        <Feast name={dish(current)} />
+        <span className="caption">
+          <span className="rating">
             <Star size={14} fill="currentColor" />
             {current.rating}
           </span>
-          <span className="openDish">
-            <ArrowUpRight size={22} />
+          <span className="dishText">
+            <strong>{dish(current)}</strong>
+            <span>
+              <small>{current.name}</small> · {current.cuisine}
+            </span>
           </span>
-        </button>
-      </div>
-      <div className="tastingSeal" aria-hidden="true">
-        <svg viewBox="0 0 120 120">
-          <defs>
-            <path
-              id="stampRing"
-              d="M60 60m-42 0a42 42 0 1 1 84 0a42 42 0 1 1 -84 0"
-            />
-          </defs>
-          <text>
-            <textPath href="#stampRing" textLength="262">
-              GENIE’S PICKS • GENIE’S PICKS •{" "}
-            </textPath>
-          </text>
-          <path
-            className="smirk"
-            d="M37 65Q57 100 84 65M36 61l-4 7M83 61l5 7M48 42v11M71 42v11"
-          />
-        </svg>
-      </div>
-      <div className="dial">
+          <ArrowUpRight size={21} />
+        </span>
+      </button>
+      <div className="switcher">
         <button aria-label="Previous dish" onClick={() => step(-1)}>
           <ArrowLeft size={19} />
         </button>

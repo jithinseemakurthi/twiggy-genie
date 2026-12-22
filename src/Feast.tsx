@@ -1,10 +1,10 @@
 import React, { useEffect, useRef } from "react";
 
-// Transparent Blender renders at different depths in the hero's perspective.
-export function Feast() {
-  const ref = useRef<HTMLDivElement>(null);
+import { CatalogPhoto } from "./FoodPhoto";
+export function Feast({ name }: { name: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    const hero = ref.current!.parentElement!;
+    const hero = ref.current!.closest<HTMLElement>(".landingHero")!;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
     function reset() {
@@ -38,19 +38,14 @@ export function Feast() {
     };
   }, []);
   return (
-    <div className="feast" ref={ref} aria-hidden="true">
-      {["pepper", "lime", "basil", "tomato", "onion", "basil", "basil"].map(
-        (name, i) => (
-          <span key={i}>
-            <img
-              src={"/food/" + name + ".webp"}
-              alt=""
-              width="420"
-              height="420"
-            />
-          </span>
-        ),
-      )}
-    </div>
+    <span ref={ref} className="feast" aria-hidden="true">
+      <span className="dishTurn" key={name}>
+        {name === "Paneer Butter Masala" ? (
+          <img fetchPriority="high" src="/paneer-table.webp" alt="" />
+        ) : (
+          <CatalogPhoto name={name} />
+        )}
+      </span>
+    </span>
   );
 }

@@ -49,9 +49,8 @@ import "./studio.css";
 import "./delivery.css";
 import "./feast.css";
 import "./spice.css";
-import "@fontsource/anton/latin-400.css";
-import "./poster.css";
-import { Feast } from "./Feast";
+import "./table.css";
+
 import { Spotlight, highlights } from "./Spotlight";
 import { GenieMark } from "./GenieMark";
 import covers from "./covers.json";
@@ -456,11 +455,7 @@ function App() {
           />
         )}
         {!p.city && (
-          <section className="landingHero poster" data-flavor={slide % 3}>
-            <Feast />
-            <div className="sunset" aria-hidden="true">
-              <div />
-            </div>
+          <section className="landingHero dining">
             <div className="landingCopy">
               <div className="landingTitle">
                 {location.hash.startsWith("#group=") && (
@@ -468,39 +463,15 @@ function App() {
                 )}
                 <div className="kicker">
                   <Sparkles size={16} />{" "}
-                  {preview ? "Restaurant guide" : "Your AI food genie"}
+                  {preview ? "Restaurant guide" : "Your personal food guide"}
                 </div>
                 <h1>
-                  <span className="hungry">
-                    Hungry,
-                    <span aria-hidden="true" className="mascot">
-                      <img alt="" src="/genie-chat.svg" />
-                      <svg viewBox="0 0 110 95">
-                        <path d="M20 24 7 14M34 15 30 3M11 39 1 38M89 63 103 70M86 75 96 86M72 80 75 93" />
-                      </svg>
-                    </span>
-                  </span>{" "}
-                  <em>
-                    {city}?
-                    <svg
-                      aria-hidden="true"
-                      viewBox="0 0 328 18"
-                      preserveAspectRatio="none"
-                    >
-                      <path
-                        d="M4 14Q102 -2 322 9M95 14Q246 7 301 14"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="5"
-                        strokeLinecap="round"
-                      />
-                    </svg>
-                  </em>
+                  Hungry, <em>{city}?</em>
                 </h1>
                 <p className="intro">
                   {preview
                     ? "Browse local restaurants and explore their menus."
-                    : "Tell Genie your craving in English or Hinglish. Get local picks within your budget."}
+                    : "Tell Genie what you’re craving in English or Hinglish. Find local dishes within your budget."}
                 </p>
               </div>
               <div className="landingActions">
