@@ -36,3 +36,32 @@ test("browse open menus and compare starting prices on mobile", async ({
   await page.getByRole("button", { name: "Reset", exact: true }).click();
   await expect(page.getByLabel("Sort restaurants")).toHaveValue("Featured");
 });
+test("dish browsing and saved restaurants survive navigation", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(process.env.TEST_URL || "http://127.0.0.1:4317");
+  const label = page.locator(".featureMenu strong");
+  await expect(label).toBeVisible();
+  const first = await label.innerText();
+  await page.getByRole("button", { name: "Next dish" }).click();
+  await expect(label).not.toHaveText(first);
+  await page.keyboard.press("ArrowLeft");
+  await expect(label).toHaveText(first);
+  const restaurant = await page.locator(".featureMenu small").innerText();
+  await page.locator(".plate").click();
+  await expect(page.locator("dialog")).toContainText(restaurant);
+  await expect(page.locator(".menuItem").first()).toBeVisible();
+  await page.getByLabel("Close", { exact: true }).click();
+  const card = page.locator(".restaurantTile").first();
+  const savedName = await card.locator("strong").innerText();
+  await card.locator(".savePlace").click();
+  await page.reload();
+  await page.getByRole("button", { name: "Saved (1)" }).click();
+  await expect(page.locator(".card")).toHaveCount(1);
+  await expect(card.locator("strong")).toHaveText(savedName);
+  await card.locator(".savePlace").click();
+  await expect(page.locator(".card")).toHaveCount(0);
+  await page.getByText("Show all restaurants").click();
+  await expect(page.locator(".card")).toHaveCount(20);
+});

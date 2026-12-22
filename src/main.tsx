@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Dices,
+  Heart,
   Sparkles,
   ChevronDown,
   ArrowDown,
@@ -42,6 +43,7 @@ import { FoodPhoto } from "./FoodPhoto";
 import "./kitchen.css";
 import "./market.css";
 import "./landing.css";
+import { Spotlight, highlights } from "./Spotlight";
 import { GenieMark } from "./GenieMark";
 import covers from "./covers.json";
 import { CatalogPhoto } from "./FoodPhoto";
@@ -82,6 +84,27 @@ async function api(path: string, body?: any) {
   return json;
 }
 function App() {
+  const [slide, setSlide] = useState(0);
+  const [savedOnly, setSavedOnly] = useState(false);
+  const [saved, setSaved] = useState<string[]>(() => {
+    try {
+      const list = JSON.parse(localStorage.getItem("twiggy.saved") || "[]");
+      return Array.isArray(list) ? list : [];
+    } catch {
+      return [];
+    }
+  });
+  function toggleSaved(id: string) {
+    const ids = saved.includes(id)
+      ? saved.filter((x) => x !== id)
+      : [...saved, id];
+    setSaved(ids);
+    try {
+      localStorage.setItem("twiggy.saved", JSON.stringify(ids));
+    } catch {
+      /* session only */
+    }
+  }
   const menuRequest = React.useRef(0);
   const preview = import.meta.env.VITE_CATALOG_ONLY === "true";
   const [user, setUser] = useState<any>(null),
@@ -185,6 +208,7 @@ function App() {
   }, []);
   useEffect(() => {
     let live = true;
+    setSlide(0);
     setLoadingCatalog(true);
     setRows([]);
     catalogFailed("");
@@ -208,8 +232,10 @@ function App() {
     };
   }, [city, catalogAttempt]);
   const openRestaurants = rows.filter((r) => r.is_open);
+  const picks = highlights(openRestaurants);
   const results = rows.filter(
     (r) =>
+      (!savedOnly || saved.includes(r.id)) &&
       (!onlyOpen || r.is_open) &&
       (filter === "All" || r.cuisine === filter) &&
       (r.name + " " + r.cuisine)
@@ -221,6 +247,7 @@ function App() {
     results.sort((a, b) => a.min_price - b.min_price);
   if (sort === "Name") results.sort((a, b) => a.name.localeCompare(b.name));
   function resetSearch() {
+    setSavedOnly(false);
     setFilter("All");
     setSearch("");
     setOnlyOpen(false);
@@ -395,7 +422,7 @@ function App() {
           />
         )}
         {!p.city && (
-          <section className="landingHero">
+          <section className="landingHero" data-flavor={slide % 3}>
             <div className="landingCopy">
               <div className="landingTitle">
                 {location.hash.startsWith("#group=") && (
@@ -403,7 +430,7 @@ function App() {
                 )}
                 <div className="kicker">
                   <Sparkles size={16} />{" "}
-                  {preview ? "Restaurant guide" : "AI food assistant"}
+                  {preview ? "Restaurant guide" : "Your AI food genie"}
                 </div>
                 <h1>
                   Hungry, <em>{city}?</em>
@@ -411,7 +438,7 @@ function App() {
                 <p className="intro">
                   {preview
                     ? "Browse local restaurants and explore their menus."
-                    : "Pick your diet and budget, then chat with Genie in English or Hinglish."}
+                    : "Tell Genie what you’re craving in English or Hinglish. Get a meal that fits your budget."}
                 </p>
               </div>
               <div className="landingActions">
@@ -465,6 +492,21 @@ function App() {
                     </button>
                   </form>
                 )}
+                {openRestaurants.length > 0 && (
+                  <button
+                    className="surprise"
+                    aria-label="Surprise me with an open restaurant menu"
+                    onClick={() =>
+                      loadMenu(
+                        openRestaurants[
+                          Math.floor(Math.random() * openRestaurants.length)
+                        ],
+                      )
+                    }
+                  >
+                    <Dices size={18} /> Surprise me
+                  </button>
+                )}
                 <a className="landingBrowse" href="#explore">
                   Browse menus <ArrowDown size={16} aria-hidden="true" />
                 </a>
@@ -475,47 +517,12 @@ function App() {
                 )}
               </div>
             </div>
-            <div className="landingPhoto">
-              <div className="paneer">
-                <img
-                  src="/food/hero.webp"
-                  alt=""
-                  fetchPriority="high"
-                  onError={(event) => {
-                    event.currentTarget.hidden = true;
-                  }}
-                />
-              </div>
-              <svg
-                aria-hidden="true"
-                width="0"
-                height="0"
-                viewBox="0 0 90 70"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="7"
-                strokeLinecap="round"
-              >
-                <path d="M13 55l31 4M24 20l30 19M64 5l8 21" />
-              </svg>
-              {openRestaurants.length > 0 && (
-                <button
-                  className="surprise"
-                  title="Open a random restaurant menu"
-                  aria-label="Surprise me with an open restaurant menu"
-                  onClick={() =>
-                    loadMenu(
-                      openRestaurants[
-                        Math.floor(Math.random() * openRestaurants.length)
-                      ],
-                    )
-                  }
-                >
-                  <Dices size={22} aria-hidden="true" /> Surprise me{" "}
-                  <ArrowUpRight size={17} aria-hidden="true" />
-                </button>
-              )}
-            </div>
+            <Spotlight
+              picks={picks}
+              index={slide}
+              change={setSlide}
+              open={loadMenu}
+            />
           </section>
         )}
         <section
@@ -567,6 +574,7 @@ function App() {
               </select>
               {(search ||
                 filter !== "All" ||
+                savedOnly ||
                 onlyOpen ||
                 sort !== "Featured") && (
                 <button onClick={resetSearch}>Reset</button>
@@ -598,6 +606,14 @@ function App() {
                 {c}
               </button>
             ))}
+            <button
+              className="savedFilter"
+              aria-pressed={savedOnly}
+              onClick={() => setSavedOnly(!savedOnly)}
+            >
+              <Heart size={16} fill={savedOnly ? "currentColor" : "none"} />{" "}
+              Saved ({rows.filter((r) => saved.includes(r.id)).length})
+            </button>
           </nav>
           {!panel && error && (
             <p className="notice" role="alert">
@@ -628,42 +644,56 @@ function App() {
           <article>
             {results.map((r) => {
               return (
-                <button
-                  className={r.is_open ? "card" : "card closed"}
-                  key={r.id}
-                  onClick={() => loadMenu(r)}
-                >
-                  {r.id === "R112" ? (
-                    <span className="foodPhoto seafoodPair">
-                      <CatalogPhoto name="Prawn Curry" />
-                      <CatalogPhoto name="Fish Fry" />
-                    </span>
-                  ) : (
-                    <CatalogPhoto name={covers[r.id as keyof typeof covers]} />
-                  )}
-                  <div>
-                    <strong>{r.name}</strong>
-                    <p>{r.cuisine} menu</p>
-                    {Number.isFinite(r.min_price) && (
-                      <span className="menuStats">
-                        <span>From ₹{r.min_price}</span>
-                        {Number.isInteger(r.veg_count) && (
-                          <span>
-                            {r.veg_count} veg{" "}
-                            {r.veg_count === 1 ? "dish" : "dishes"}
-                          </span>
-                        )}
+                <div className="restaurantTile" key={r.id}>
+                  <button
+                    className={r.is_open ? "card" : "card closed"}
+                    onClick={() => loadMenu(r)}
+                  >
+                    {r.id === "R112" ? (
+                      <span className="foodPhoto seafoodPair">
+                        <CatalogPhoto name="Prawn Curry" />
+                        <CatalogPhoto name="Fish Fry" />
                       </span>
+                    ) : (
+                      <CatalogPhoto
+                        name={covers[r.id as keyof typeof covers]}
+                      />
                     )}
-                    <b>
-                      <Star size={14} fill="currentColor" /> {r.rating}
-                      <span className="availability">
-                        {r.is_open ? "Open" : "Closed"}
-                      </span>
-                    </b>
-                  </div>
-                  <ArrowUpRight size={18} />
-                </button>
+                    <div>
+                      <strong>{r.name}</strong>
+                      <p>{r.cuisine} menu</p>
+                      {Number.isFinite(r.min_price) && (
+                        <span className="menuStats">
+                          <span>From ₹{r.min_price}</span>
+                          {Number.isInteger(r.veg_count) && (
+                            <span>
+                              {r.veg_count} veg{" "}
+                              {r.veg_count === 1 ? "dish" : "dishes"}
+                            </span>
+                          )}
+                        </span>
+                      )}
+                      <b>
+                        <Star size={14} fill="currentColor" /> {r.rating}
+                        <span className="availability">
+                          {r.is_open ? "Open" : "Closed"}
+                        </span>
+                      </b>
+                    </div>
+                    <ArrowUpRight size={18} />
+                  </button>
+                  <button
+                    className="savePlace"
+                    aria-label={"Save " + r.name}
+                    aria-pressed={saved.includes(r.id)}
+                    onClick={() => toggleSaved(r.id)}
+                  >
+                    <Heart
+                      size={18}
+                      fill={saved.includes(r.id) ? "currentColor" : "none"}
+                    />
+                  </button>
+                </div>
               );
             })}
           </article>
@@ -676,7 +706,11 @@ function App() {
           {!results.length && rows.length > 0 && (
             <div className="emptySearch">
               <strong>No matches in {city}</strong>
-              <p>Try another cuisine or clear your filters.</p>
+              <p>
+                {savedOnly
+                  ? "Tap a heart to save a restaurant on this device, or clear your filters."
+                  : "Try another cuisine or clear your filters."}
+              </p>
               <button onClick={resetSearch}>Show all restaurants</button>
             </div>
           )}

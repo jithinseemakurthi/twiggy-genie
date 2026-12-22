@@ -148,45 +148,6 @@ body:has(.discoveryHeader) {
   font-size: 13px;
 }
 
-.landingPhoto {
-  position: absolute;
-  pointer-events: none;
-  z-index: -1;
-  width: 38%;
-  aspect-ratio: 1.05;
-  right: 4%;
-  top: 50%;
-  transform: translateY(-50%) rotate(-12deg);
-}
-.landingPhoto .paneer {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: 50%;
-  background: #fcb959 url(/genie.svg) center / 50% no-repeat;
-  box-shadow:
-    -8px 20px 32px #62160070,
-    0 0 0 24px #ffe1ad77,
-    0 0 0 25px #fff4d8,
-    0 0 0 51px #ffdeb04d,
-    0 0 0 52px #fff4d899;
-}
-.landingPhoto img {
-  position: absolute;
-  width: 281%;
-  height: auto;
-  max-width: none;
-  left: -130.5%;
-  top: -4%;
-}
-.landingPhoto > svg {
-  position: absolute;
-  width: 18%;
-  height: auto;
-  top: 1%;
-  left: 1%;
-  color: #e9571a;
-}
 main .exploreArea .browseHead {
   padding: 0;
   border: 0;
@@ -352,9 +313,6 @@ main .exploreArea .menuStats span + span {
   }
 }
 @media (max-width: 830px) {
-  .landingPhoto > svg {
-    display: none;
-  }
   .landingHero .trial {
     display: grid;
     grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
@@ -390,11 +348,6 @@ main .exploreArea .menuStats span + span {
     font-size: 14px;
     margin-top: 10px;
     max-width: 245px;
-  }
-  .landingPhoto {
-    width: min(45%, 220px);
-    right: max(-9%, -42px);
-    top: 24%;
   }
   .landingHero .trial {
     width: 100%;
@@ -450,31 +403,6 @@ main .exploreArea .menuStats span + span {
   text-transform: uppercase;
   margin-bottom: 16px;
 }
-.landingPhoto .surprise {
-  position: absolute;
-  left: -7%;
-  bottom: 18%;
-  pointer-events: auto;
-  white-space: nowrap;
-  width: max-content;
-  transform: rotate(7deg);
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  background: white;
-  color: #123e31;
-  font-weight: 800;
-  padding: 14px 19px;
-  box-shadow: 0 8px 22px #77380938;
-  border-radius: 32px;
-  border: 0;
-}
-.surprise svg:first-child {
-  color: #d94b19;
-}
-.landingPhoto .surprise:hover {
-  background: #fff3de;
-}
 
 main .exploreArea nav {
   flex-wrap: wrap;
@@ -521,12 +449,6 @@ main .exploreArea .sortControls button {
   .desk .suggestions button:hover .foodPhoto > span {
     scale: 1.055;
   }
-  .landingPhoto .surprise {
-    transition: translate 0.22s ease;
-  }
-  .landingPhoto .surprise:hover {
-    translate: 0 -4px;
-  }
 }
 @media (max-width: 700px) {
   .landingHero {
@@ -543,21 +465,6 @@ main .exploreArea .sortControls button {
   .landingHero .intro {
     font-size: 13px;
     max-width: 91%;
-  }
-  .landingPhoto .surprise {
-    bottom: 6%;
-    left: auto;
-    right: 34%;
-    font-size: 12px;
-    padding: 9px 10px;
-    gap: 5px;
-    min-height: 40px;
-  }
-  .surprise svg:last-child {
-    display: none;
-  }
-  .surprise svg:first-child {
-    width: 17px;
   }
   .discoveryHeader .links {
     display: none;
@@ -610,13 +517,504 @@ main .exploreArea .sortControls button {
   .discoveryHeader .account span {
     display: none;
   }
-  .landingPhoto .surprise {
-    bottom: 2%;
-    right: 34%;
-    font-size: 11px;
-    padding: 7px;
-  }
   .landingHero .intro {
     max-width: 90%;
+  }
+}
+/* The selected dish sets the palette for the whole welcome panel. */
+.landingHero {
+  --night: #082f2a;
+  --glow: #19775b;
+  --zest: #dbff78;
+  background:
+    radial-gradient(ellipse 44% 85% at 79% 48%, var(--glow), transparent),
+    var(--night);
+  padding: 44px 4% 34px;
+}
+.landingHero[data-flavor="1"] {
+  --night: #331438;
+  --glow: #8b315f;
+  --zest: #ffcc76;
+}
+.landingHero[data-flavor="2"] {
+  --night: #142853;
+  --glow: #385799;
+  --zest: #ffbdb6;
+}
+.landingHero h1 {
+  color: #fff9eb;
+  font:
+    850 clamp(49px, 5.7vw, 86px)/0.96 "DM Sans Variable",
+    sans-serif;
+  letter-spacing: -0.065em;
+}
+.landingHero h1 em {
+  color: var(--zest);
+  font:
+    620 italic 1em/1.07 "Fraunces Variable",
+    serif;
+  letter-spacing: -0.055em;
+}
+.landingHero .kicker,
+.landingTitle small {
+  color: var(--zest);
+}
+.landingHero .intro {
+  color: #fff9ee;
+  max-width: 445px;
+}
+.landingHero .trial .ink {
+  background: #ff5927;
+  color: #241603;
+  font-weight: 850;
+}
+.landingHero .trial .ink:hover {
+  background: #ff8041;
+}
+.landingHero .landingBrowse,
+.landingHero .demoNote {
+  color: #fffaed;
+}
+.landingHero .demoNote {
+  display: block;
+  margin: 5px 0 0;
+  opacity: 0.83;
+}
+.landingHero .surprise {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: none;
+  color: var(--zest);
+  border: 0;
+  min-height: 44px;
+  padding: 0 18px 0 0;
+  font-weight: 750;
+  font-size: 15px;
+}
+.landingHero .surprise:hover svg {
+  transform: rotate(30deg);
+}
+.landingHero button:focus-visible,
+.landingHero .landingBrowse:focus-visible {
+  outline-color: #ffae76;
+}
+.spotlight {
+  position: absolute;
+  width: 39%;
+  right: 4%;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  touch-action: pan-y;
+}
+.orbit {
+  width: min(82%, 380px);
+  aspect-ratio: 1;
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.orbit:before,
+.orbit:after {
+  content: "";
+  position: absolute;
+  inset: -3%;
+  border-radius: 50%;
+  border: 1px dashed #fff9d475;
+  pointer-events: none;
+}
+.orbit:after {
+  inset: -10%;
+  border: 1px solid #fffae42e;
+}
+.rays {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  overflow: visible;
+  color: var(--zest);
+  pointer-events: none;
+  z-index: 1;
+}
+.plate {
+  display: block;
+  padding: 0;
+  border: 0;
+  position: absolute;
+  inset: 3%;
+  border-radius: 50%;
+  background: #fff5de;
+  box-shadow:
+    0 22px 45px #0006,
+    0 0 0 7px #fff4d630;
+  overflow: hidden;
+}
+.dishTurn {
+  display: block;
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  overflow: hidden;
+}
+.dishTurn img {
+  position: absolute;
+  width: 281%;
+  left: -130.5%;
+  top: -4%;
+  max-width: none;
+}
+.dishTurn .foodPhoto {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+.score {
+  position: absolute;
+  bottom: 17%;
+  left: 0;
+  transform: rotate(-9deg);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--zest);
+  color: #1c2b1b;
+  font-weight: 900;
+  padding: 9px 15px;
+  border-radius: 30px;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+}
+.dial {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  position: relative;
+}
+.dial button {
+  border: 1px solid #fff8;
+  background: #ffffff13;
+  color: #fff;
+  border-radius: 50%;
+  height: 46px;
+  width: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  flex: none;
+}
+.dial button:hover {
+  background: var(--zest);
+  color: #172826;
+}
+.dial .featureMenu {
+  background: #fff9ef;
+  color: #18261d;
+  width: min(65%, 270px);
+  border-radius: 40px;
+  justify-content: space-between;
+  padding: 0 20px;
+  text-align: left;
+  gap: 6px;
+  height: 62px;
+}
+.featureMenu span {
+  min-width: 0;
+}
+.featureMenu strong,
+.featureMenu small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.featureMenu strong {
+  font-size: 16px;
+  letter-spacing: -0.025em;
+}
+.featureMenu small {
+  font-size: 12px;
+  color: #45524b;
+  margin-top: 2px;
+}
+.restaurantTile {
+  position: relative;
+  min-width: 0;
+}
+.restaurantTile .card {
+  width: 100%;
+}
+.restaurantTile .savePlace {
+  position: absolute;
+  right: 9px;
+  top: 9px;
+  border-radius: 50%;
+  background: #fffdf5;
+  color: #292922;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  box-shadow: 0 3px 12px #0002;
+}
+.restaurantTile .savePlace[aria-pressed="true"],
+.restaurantTile .savePlace:hover {
+  background: #fff0eb;
+  color: #ce322c;
+}
+main .exploreArea nav .savedFilter {
+  padding: 0 14px;
+  gap: 7px;
+}
+main .exploreArea nav .savedFilter[aria-pressed="true"] {
+  background: #9e3029;
+}
+.discovery .browseHead h2 {
+  font:
+    700 clamp(26px, 2.45vw, 38px)/1.14 "Fraunces Variable",
+    serif;
+  color: #103b31;
+}
+.desk .conversation:has(.welcome) {
+  background: linear-gradient(160deg, #ecf8db, #fffaf1 78%);
+}
+.desk .welcome .suggestions button {
+  box-shadow: 0 5px 14px #1538230c;
+}
+@keyframes spinIn {
+  from {
+    opacity: 0.2;
+    transform: rotate(-24deg) scale(0.81);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes popIn {
+  from {
+    opacity: 0.2;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes heartPop {
+  50% {
+    transform: scale(1.35);
+  }
+}
+@keyframes orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dishTurn {
+    animation: spinIn 0.48s cubic-bezier(0.18, 0.84, 0.22, 1);
+  }
+  .orbit:before {
+    animation: orbit 65s linear infinite;
+  }
+  .landingCopy,
+  .restaurantTile,
+  .desk .suggestions button,
+  dialog[open] .dialogTitle {
+    animation: popIn 0.32s ease-out both;
+  }
+  .desk .suggestions button:nth-child(2) {
+    animation-delay: 0.06s;
+  }
+  .desk .suggestions button:nth-child(3) {
+    animation-delay: 0.12s;
+  }
+  .desk .suggestions button:nth-child(4) {
+    animation-delay: 0.18s;
+  }
+  .savePlace[aria-pressed="true"] svg {
+    animation: heartPop 0.33s ease;
+  }
+  .dial button,
+  .plate,
+  .surprise svg,
+  .trial .ink {
+    transition:
+      transform 0.25s,
+      background-color 0.25s;
+  }
+  .dial button:hover,
+  .trial .ink:hover {
+    transform: translateY(-3px);
+  }
+  .plate:hover {
+    transform: rotate(4deg) scale(1.035);
+  }
+}
+@media (max-width: 1050px) {
+  .landingHero .intro {
+    max-width: 365px;
+  }
+  .dial {
+    gap: 6px;
+  }
+  .dial .featureMenu {
+    padding: 0 12px;
+  }
+  .featureMenu strong {
+    font-size: 14px;
+  }
+  .spotlight {
+    right: 2.5%;
+    width: 40%;
+  }
+}
+@media (max-width: 700px) {
+  .landingHero {
+    display: grid;
+    grid-template-columns: 1fr 36%;
+    padding: 22px 15px 16px;
+    background:
+      radial-gradient(ellipse 61% 50% at 88% 23%, var(--glow), transparent),
+      var(--night);
+  }
+  .landingCopy {
+    display: contents;
+  }
+  .landingHero .landingTitle {
+    grid-column: 1;
+    grid-row: 1;
+    width: 100%;
+    align-self: center;
+  }
+  .landingHero h1 {
+    font-size: clamp(29px, 8.2vw, 54px);
+  }
+  .landingHero .intro {
+    font-size: 13px;
+    max-width: 96%;
+    margin-top: 9px;
+  }
+  .spotlight {
+    display: contents;
+  }
+  .orbit {
+    grid-column: 2;
+    grid-row: 1;
+    width: 102%;
+    align-self: center;
+  }
+  .score {
+    padding: 5px 8px;
+    font-size: 12px;
+    bottom: 5%;
+    left: 1%;
+  }
+  .score svg {
+    width: 12px;
+  }
+  .dial {
+    grid-column: 1/-1;
+    grid-row: 2;
+    gap: 10px;
+    margin-top: 18px;
+  }
+  .dial .featureMenu {
+    height: 49px;
+    width: min(60%, 260px);
+    padding: 0 13px;
+  }
+  .dial button {
+    height: 42px;
+    width: 42px;
+  }
+  .featureMenu small {
+    font-size: 11px;
+    margin: 0;
+  }
+  .landingActions {
+    grid-column: 1/-1;
+    grid-row: 3;
+  }
+  .landingHero .trial {
+    margin: 13px auto 2px;
+  }
+  .landingHero .surprise,
+  .landingHero .landingBrowse {
+    font-size: 14px;
+  }
+  .landingHero .demoNote {
+    margin-top: 0;
+  }
+  .restaurantTile .savePlace {
+    width: 33px;
+    height: 33px;
+    right: 6px;
+    top: 6px;
+  }
+  .restaurantTile .savePlace svg {
+    width: 16px;
+  }
+}
+@media (max-width: 370px) {
+  .landingHero .intro {
+    font-size: 12px;
+  }
+  .landingHero h1 {
+    font-size: 8.4vw;
+  }
+  .dial {
+    gap: 5px;
+  }
+  .featureMenu strong {
+    font-size: 12px;
+  }
+  .landingHero .demoNote {
+    font-size: 11px;
+  }
+  .restaurantTile .savePlace {
+    width: 30px;
+    height: 30px;
+  }
+}
+.featureMenu small {
+  letter-spacing: normal;
+}
+@media (max-width: 700px) {
+  .featureMenu strong {
+    white-space: normal;
+    line-height: 1.06;
+    text-wrap: balance;
+  }
+  .dial .featureMenu {
+    min-height: 54px;
+    height: auto;
+    padding-block: 5px;
+  }
+  .dial .featureMenu svg {
+    flex: none;
+  }
+  .orbit,
+  .dial {
+    touch-action: pan-y;
+  }
+  .landingHero .intro {
+    text-wrap: pretty;
+  }
+}
+@media (max-width: 370px) {
+  .dial .featureMenu {
+    padding-inline: 10px;
+  }
+  .dial .featureMenu svg {
+    display: none;
   }
 }
