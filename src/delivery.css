@@ -1,0 +1,257 @@
+dialog.ordersPanel[open] {
+  width: min(96%, 540px);
+}
+.ordersPanel .dialogScroll:has(.trackedOrder) {
+  padding: 0 0 14px;
+  scrollbar-gutter: auto;
+  background: #f6f4ee;
+}
+.deliveryMap {
+  background: #eceae4;
+}
+.streetFrame {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.streetCanvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: "DM Sans Variable", sans-serif;
+}
+.routeClock,
+.followBike {
+  position: absolute;
+  top: 12px;
+  background: #fffffffa;
+  color: var(--charcoal);
+  box-shadow: 0 4px 15px #29282020;
+  border: 1px solid #00000009;
+}
+.routeClock {
+  display: grid;
+  left: 12px;
+  min-width: 94px;
+  border-radius: 18px;
+  padding: 9px 14px;
+  text-align: center;
+}
+.routeClock small {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.routeClock strong {
+  font-size: 24px;
+  line-height: 1.15;
+  font-weight: 850;
+  letter-spacing: -0.055em;
+}
+.streetFrame button.followBike {
+  right: 12px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.streetFrame .followBike[aria-pressed="true"] {
+  background: var(--charcoal);
+  color: var(--citrus);
+}
+.mapActions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  background: linear-gradient(#eceae4, #f6f4ee);
+  padding: 4px 10px 12px;
+}
+.mapActions button,
+.desk .conversation button.track {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 24px;
+  color: var(--charcoal);
+  background: white;
+  box-shadow: 0 2px 9px #2a260c12;
+  font-weight: 750;
+  font-size: 14px;
+}
+.mapActions button:first-child,
+.desk .conversation button.track {
+  background: var(--citrus);
+}
+.deliveryMap .mapActions button:hover,
+.desk .conversation button.track:hover {
+  background: var(--charcoal);
+  color: white;
+}
+.ordersPanel .trackedOrder .receipt:has(.orderProgress) {
+  border-radius: 26px;
+  margin: 0 10px;
+  padding: 20px;
+}
+.ordersPanel .trackedOrder .journeyTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #d8d8d8;
+  font-size: 12px;
+  font-weight: 500;
+  margin-bottom: 15px;
+}
+.ordersPanel .trackedOrder .receipt > b {
+  font-size: 15px;
+  letter-spacing: 0.06em;
+}
+.ordersPanel .trackedOrder .receipt > p {
+  font-size: 13px;
+  margin: 6px 0 12px;
+}
+.ordersPanel .trackedOrder .receipt > strong {
+  display: block;
+  font:
+    750 19px/1.25 "DM Sans Variable",
+    sans-serif;
+  letter-spacing: -0.035em;
+}
+.ordersPanel .trackedOrder .dishArt .foodPhoto {
+  border-radius: 17px;
+  width: 65px;
+  height: 65px;
+}
+.ordersPanel .trackedOrder .orderProgress {
+  margin-bottom: 7px;
+}
+.ordersPanel .trackedOrder .orderProgress li {
+  font-size: 12px;
+}
+.ordersPanel .trackedOrder .receipt > button {
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px;
+  border: 1px solid #ffffff77;
+  border-radius: 32px;
+  background: transparent;
+  color: #fff;
+  min-height: 44px;
+}
+.ordersPanel .trackedOrder .receipt > button:hover:not(:disabled) {
+  background: #ffeee7;
+  color: #8c2510;
+}
+.ordersPanel .historyOrder .receipt {
+  margin: 12px 10px 0;
+}
+.ordersPanel .historyOrder button {
+  min-height: 44px;
+  margin-right: 6px;
+}
+.ordersPanel .historyOrder b {
+  color: #772c13;
+}
+.ordersPanel .historyOrder .receipt > strong {
+  font-size: 16px;
+}
+@keyframes wheel {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes roadBob {
+  50% {
+    transform: translateY(-1.4px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .riding .spokes {
+    animation: wheel 0.45s linear infinite;
+    transform-origin: 50% 50%;
+    transform-box: fill-box;
+  }
+  .riding .suspension {
+    animation: roadBob 0.38s ease-in-out infinite;
+  }
+}
+@media (max-width: 440px) {
+  .routeClock {
+    top: 8px;
+    left: 8px;
+    min-width: 76px;
+    padding: 6px 10px;
+    border-radius: 14px;
+  }
+  .routeClock strong {
+    font-size: 20px;
+  }
+  .streetFrame button.followBike {
+    right: 8px;
+    top: 8px;
+  }
+  .ordersPanel .trackedOrder .receipt:has(.orderProgress) {
+    margin: 0 6px;
+    padding: 14px;
+  }
+  .ordersPanel .trackedOrder .journeyTitle {
+    font-size: 11px;
+    margin-bottom: 10px;
+  }
+  .ordersPanel .trackedOrder .orderProgress li {
+    font-size: 10px;
+  }
+  .ordersPanel .trackedOrder .receipt > strong {
+    font-size: 16px;
+  }
+  .ordersPanel .trackedOrder .dishArt .foodPhoto {
+    width: 46px;
+    height: 46px;
+  }
+  .ordersPanel .trackedOrder .receipt > p {
+    margin: 5px 0 9px;
+    font-size: 12px;
+  }
+  .mapActions button {
+    font-size: 13px;
+    padding-inline: 12px;
+  }
+}
+.ordersPanel .dialogScroll:has(.sampleTrip) {
+  padding: 0;
+  scrollbar-gutter: auto;
+}
+.ordersPanel .sampleTrip .receipt {
+  text-align: center;
+  margin: 0 10px 12px;
+  padding: 20px;
+  border: none;
+  background: var(--charcoal);
+  color: white;
+  border-radius: 22px;
+}
+.ordersPanel .sampleTrip .receipt :is(h3, p) {
+  color: white;
+  margin: 8px auto;
+  max-width: 330px;
+}
+.ordersPanel .sampleTrip .receipt a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--citrus);
+  font-weight: 750;
+}
+.ordersPanel .sampleTrip .receipt svg {
+  color: var(--citrus);
+}

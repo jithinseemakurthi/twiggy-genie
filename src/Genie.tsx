@@ -493,10 +493,14 @@ export function Genie({
             </details>
           )}
           {status && (
-            <div className="track">
-              <Check size={16} /> {status.replaceAll("_", " ")} · Simulated
-              delivery
-            </div>
+            <button
+              className="track"
+              onClick={() => shop.trackOrder(dialog.order)}
+            >
+              <Check size={16} /> {status.replaceAll("_", " ")} ·{" "}
+              {status === "CANCELLED" ? "View order" : "Track delivery"}{" "}
+              <ArrowRight size={16} />
+            </button>
           )}
           {error && (
             <p role="alert">

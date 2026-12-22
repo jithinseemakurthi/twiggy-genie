@@ -1,3 +1,4 @@
+import { pickupSeconds, deliverySeconds } from "../shared/delivery.ts";
 import { z } from "zod";
 export class RuleError extends Error {
   constructor(
@@ -115,6 +116,14 @@ export function estimate(d: any, p: any) {
 }
 export function stage(age: number) {
   return ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"][
-    age >= 120 ? 4 : age >= 60 ? 3 : age >= 30 ? 2 : age >= 10 ? 1 : 0
+    age >= deliverySeconds
+      ? 4
+      : age >= pickupSeconds
+        ? 3
+        : age >= 30
+          ? 2
+          : age >= 10
+            ? 1
+            : 0
   ];
 }

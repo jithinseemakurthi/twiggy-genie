@@ -11,6 +11,7 @@ import {
   SlidersHorizontal,
   Trash2,
 } from "lucide-react";
+import { DeliveryMap } from "./DeliveryMap";
 import { DishArt } from "./FoodPhoto";
 function Expiry({ expires }: { expires: string }) {
   const [now, tick] = useState(Date.now);
@@ -69,6 +70,12 @@ export function useCommerce(
     [matches, setMatches] = useState<any[]>([]),
     [limits, setLimits] = useState<any>({}),
     [swap, setSwap] = useState("");
+  const [loadedOrders, setLoadedOrders] = useState(false);
+  const [tracking, setTracking] = useState<string | null>(null);
+  function trackOrder(id: string) {
+    setTracking(id);
+    open("orders");
+  }
   const profile = user?.profile;
   useEffect(() => {
     if (panel !== "review" || !cart?.expires) return;
@@ -93,6 +100,8 @@ export function useCommerce(
   useEffect(() => {
     let live = true;
     setCart(null);
+    setTracking(null);
+    setLoadedOrders(false);
     setOrders([]);
     setMatches([]);
     setSwap("");
@@ -110,16 +119,36 @@ export function useCommerce(
     };
   }, [user]);
   useEffect(() => {
-    if (panel !== "orders") return;
+    if (panel !== "orders") {
+      setTracking(null);
+      return;
+    }
     let live = true;
-    const refresh = () =>
-      api("orders")
+    let refreshing = false;
+    const refresh = () => {
+      if (refreshing) return;
+      refreshing = true;
+      return api("orders")
         .then((o) => {
-          if (live) setOrders(o);
+          if (live) {
+            setLoadedOrders(true);
+            setOrders((previous) =>
+              o.map(
+                (next: any) =>
+                  previous.find(
+                    (old) => old.id === next.id && old.status === "CANCELLED",
+                  ) ?? next,
+              ),
+            );
+          }
         })
         .catch((e) => {
           if (live) warn(e.message);
+        })
+        .finally(() => {
+          refreshing = false;
         });
+    };
     refresh();
     const timer = setInterval(refresh, 5000);
     return () => {
@@ -172,7 +201,7 @@ export function useCommerce(
       setCart(null);
       finish((n) => n + 1);
       setOrders([r]);
-      open("orders");
+      trackOrder(r.id);
     });
   }
   function find(body: any = {}, target = "") {
@@ -309,47 +338,112 @@ export function useCommerce(
         ))}
       </>
     );
+  const eligible = orders.filter((o) => o.status !== "CANCELLED");
+  const selected =
+    eligible.find((o) => o.id === tracking) ??
+    eligible.find((o) => o.status !== "DELIVERED") ??
+    eligible[0];
+  const sorted = selected
+    ? [selected, ...orders.filter((o) => o.id !== selected.id)]
+    : orders;
   if (panel === "orders")
     content = (
       <>
-        <p>Simulated delivery · Updates every 5 seconds</p>
-        {!orders.length && (
-          <div className="receipt">
-            <History size={30} />
-            <h3>No orders yet</h3>
-            <p>After checkout, you can track your delivery here.</p>
+        {!orders.length &&
+          (loadedOrders ? (
+            <div className="sampleTrip">
+              <DeliveryMap
+                order={{ status: "SAMPLE", city: profile.city, items: [] }}
+              />
+              <div className="receipt">
+                <History size={26} />
+                <h3>No orders yet</h3>
+                <p>
+                  Preview the simulated route above. Once you place an order,
+                  you can follow it here.
+                </p>
+                <a
+                  href="#explore"
+                  onClick={(e) => {
+                    e.currentTarget.closest("dialog")?.close();
+                    open("");
+                  }}
+                >
+                  Browse restaurants
+                </a>
+              </div>
+            </div>
+          ) : (
+            <p role="status">Loading orders…</p>
+          ))}
+        {sorted.map((o) => (
+          <div
+            key={o.id}
+            className={selected === o ? "trackedOrder" : "historyOrder"}
+          >
+            {selected === o && <DeliveryMap order={o} />}
+            <section className="receipt">
+              {selected === o && (
+                <div className="journeyTitle">
+                  <span>{o.city} · Simulated route</span>
+                  <span>Updates every 5s</span>
+                </div>
+              )}
+              {o.items[0] && <DishArt name={o.items[0].name} />}
+              <b role="status">{o.status.replaceAll("_", " ")}</b>
+              <p>
+                {o.createdAt
+                  ? new Date(o.createdAt).toLocaleString() + " · "
+                  : ""}
+                #{o.id.slice(0, 8)}
+              </p>
+              <strong>
+                {o.items[0]?.restaurant} · ₹{o.total}
+              </strong>
+              <p>
+                {o.items
+                  .map((d: any) => d.quantity + " × " + d.name)
+                  .join(", ")}
+              </p>
+              {selected === o ? (
+                <OrderProgress status={o.status} />
+              ) : (
+                o.status !== "CANCELLED" && (
+                  <button
+                    onClick={(e) => {
+                      setTracking(o.id);
+                      const scroller = e.currentTarget.closest(".dialogScroll");
+                      scroller?.scrollTo(0, 0);
+                      scroller
+                        ?.closest("dialog")
+                        ?.querySelector<HTMLButtonElement>(".close")
+                        ?.focus();
+                    }}
+                  >
+                    Show route
+                  </button>
+                )
+              )}
+              {["PLACED", "ACCEPTED"].includes(o.status) && (
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    run(async () => {
+                      const result = await api(
+                        "orders/" + o.id + "/cancel",
+                        {},
+                      );
+                      setOrders((list) =>
+                        list.map((r) => (r.id === o.id ? result : r)),
+                      );
+                    })
+                  }
+                >
+                  Cancel order
+                </button>
+              )}
+            </section>
           </div>
-        )}
-        {orders.map((o) => (
-          <section className="receipt" key={o.id}>
-            {o.items[0] && <DishArt name={o.items[0].name} />}
-            <b>{o.status.replaceAll("_", " ")}</b>
-            <p>
-              {new Date(o.createdAt).toLocaleString()} · #{o.id.slice(0, 8)}
-            </p>
-            <strong>
-              {o.items[0]?.restaurant} · ₹{o.total}
-            </strong>
-            <p>
-              {o.items.map((d: any) => d.quantity + " × " + d.name).join(", ")}
-            </p>
-            <OrderProgress status={o.status} />
-            {["PLACED", "ACCEPTED"].includes(o.status) && (
-              <button
-                disabled={busy}
-                onClick={() =>
-                  run(async () => {
-                    const result = await api("orders/" + o.id + "/cancel", {});
-                    setOrders((list) =>
-                      list.map((r) => (r.id === o.id ? result : r)),
-                    );
-                  })
-                }
-              >
-                Cancel order
-              </button>
-            )}
-          </section>
         ))}
       </>
     );
@@ -526,5 +620,16 @@ export function useCommerce(
           </div>
         </>
       );
-  return { bar, content, busy, add, cart, setCart, edit, review, finished };
+  return {
+    trackOrder,
+    bar,
+    content,
+    busy,
+    add,
+    cart,
+    setCart,
+    edit,
+    review,
+    finished,
+  };
 }

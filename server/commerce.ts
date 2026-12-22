@@ -351,6 +351,7 @@ export function commerceService(db: DB) {
     ...o.summary,
     id: o.id,
     createdAt: o.created_at,
+    elapsedSeconds: Math.max(0,Number(o.age)),
     status: o.status === "CANCELLED" ? "CANCELLED" : stage(o.age),
   });
   async function list(owner: string) {

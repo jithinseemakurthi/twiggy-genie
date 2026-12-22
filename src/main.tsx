@@ -46,6 +46,7 @@ import "./market.css";
 import "./landing.css";
 import "./ordering.css";
 import "./studio.css";
+import "./delivery.css";
 import { Spotlight, highlights } from "./Spotlight";
 import { GenieMark } from "./GenieMark";
 import covers from "./covers.json";
