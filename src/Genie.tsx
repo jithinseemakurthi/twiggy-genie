@@ -1,5 +1,9 @@
 import React, { useState, useEffect, useRef } from "react";
 import {
+  Sparkles,
+  Star,
+  Flame,
+  Scale,
   MessageSquarePlus,
   Shuffle,
   ArrowRight,
@@ -37,6 +41,7 @@ export function Genie({
   shop: any;
   open: (s: string, limit?: number) => void;
 }) {
+  const [composing, compose] = useState(false);
   const [moreIdeas, showIdeas] = useState(false);
   const [dialog, setDialog] = useState<any>({ history: [], revision: 0 }),
     [text, type] = useState(""),
@@ -177,6 +182,7 @@ export function Genie({
     if (!ready || !message || busy) return;
     sequence.current++;
     followLatest.current = true;
+    compose(false);
     wait(true);
     warn("");
     type("");
@@ -205,6 +211,9 @@ export function Genie({
         for (const event of events) {
           if (!event.startsWith("data: ")) continue;
           const data = JSON.parse(event.slice(6));
+          if (data.type === "composing") compose(true);
+          if (data.type === "responseSource")
+            setTrace((old) => [...old, data.source + " · response"]);
           if (data.type === "planner")
             setTrace((old) => [
               ...old,
@@ -254,6 +263,7 @@ export function Genie({
                 ...history.slice(0, -1),
                 {
                   message,
+                  source: data.source,
                   reply: data.message,
                   dishName: data.dishName,
                   offer: data.offer,
@@ -386,19 +396,22 @@ export function Genie({
                 <h1>
                   What are you <em>craving?</em>
                 </h1>
-                <p>Tap a dish to ask Genie, or chat in English or Hinglish.</p>
+                <p>
+                  Tell me what you’re in the mood for. I’ll compare dishes
+                  within your budget.
+                </p>
               </div>
               <div className="suggestions">
                 {(moreIdeas
                   ? [
-                      "Dosa under ₹300",
+                      "Dosa under ₹" + Math.min(300, budget + 1),
                       "Suggest a light meal",
                       "Suggest a dessert",
-                      "Biryani under ₹500",
+                      "Biryani under ₹" + Math.min(500, budget + 1),
                     ]
                   : [
                       "Suggest a meal",
-                      "Spicy veg under ₹300",
+                      "Spicy veg under ₹" + Math.min(300, budget + 1),
                       "Bhai, kuch halka chahiye",
                       profile.diet === "nonveg"
                         ? "Suggest non-veg under ₹300"
@@ -409,7 +422,9 @@ export function Genie({
                     <button
                       key={s}
                       disabled={!ready || busy}
-                      onClick={() => send(s)}
+                      onClick={() =>
+                        send(s.startsWith("Suggest") ? s : "Suggest " + s)
+                      }
                     >
                       <FoodPhoto
                         index={
@@ -436,13 +451,36 @@ export function Genie({
               <div className="mine">{t.message}</div>
               {t.reply && (
                 <div className="author">
-                  <GenieMark size={22} /> Genie
+                  <GenieMark size={22} /> Genie{" "}
+                  {t.offer?.matched && (
+                    <span
+                      className="replySource"
+                      title="Matched by Supabase gte-small"
+                    >
+                      AI match
+                    </span>
+                  )}
+                  {t.source && (
+                    <span className="replySource" title={t.source}>
+                      {t.source === "Menu rules" ? (
+                        "Menu rules"
+                      ) : (
+                        <>
+                          <Sparkles size={12} /> AI ·{" "}
+                          {t.source.toLowerCase().includes("nemotron")
+                            ? "Nemotron"
+                            : t.source}
+                        </>
+                      )}
+                    </span>
+                  )}
                 </div>
               )}
               {t.reply && (
                 <div className={t.offer ? "bot mealOffer" : "bot"}>
                   {t.offer ? (
                     <MealOffer
+                      send={send}
                       d={t.offer}
                       current={
                         i === dialog.history.length - 1 &&
@@ -451,7 +489,9 @@ export function Genie({
                     />
                   ) : dialog.recovered && i === dialog.history.length - 1 ? (
                     "That earlier suggestion didn't match your non-veg request. Switch your saved diet to non-veg? Your cart will stay unchanged."
-                  ) : dialog.retryDiet && i === dialog.history.length - 1 ? (
+                  ) : dialog.retryDiet &&
+                    !t.source &&
+                    i === dialog.history.length - 1 ? (
                     "Your saved diet is " +
                     (profile.diet === "veg" ? "vegetarian" : profile.diet) +
                     ". I can look for non-veg options once you approve the switch."
@@ -473,11 +513,17 @@ export function Genie({
                 <i />
                 <i />
               </span>
-              Checking your request…
+              {composing
+                ? "Putting my answer together…"
+                : trace.some((t) => t.includes("get_menu"))
+                  ? "Comparing dishes…"
+                  : trace.some((t) => t.includes("search_restaurants"))
+                    ? "Checking nearby menus…"
+                    : "Checking your request…"}
             </p>
           )}
           {trace.length > 0 && (
-            <details className="trace" open={busy}>
+            <details className="trace">
               <summary>
                 Tool activity · {trace.length}{" "}
                 {trace.length === 1 ? "step" : "steps"}
@@ -672,7 +718,11 @@ export function Genie({
                 ? "Listening…"
                 : dialog.retryDiet
                   ? "Type yes or no…"
-                  : "Dosa under ₹300"
+                  : dialog.choice
+                    ? "Try “cheaper” or “faster”"
+                    : pending
+                      ? "Ask about your cart…"
+                      : "Ask in English or Hinglish…"
             }
             onChange={(e) => type(e.target.value)}
           />
@@ -862,7 +912,15 @@ export function Genie({
     </section>
   );
 }
-function MealOffer({ d, current }: { d: any; current: boolean }) {
+function MealOffer({
+  d,
+  current,
+  send,
+}: {
+  d: any;
+  current: boolean;
+  send: (s: string) => void;
+}) {
   if (!current)
     return (
       <div className="pastOffer">
@@ -879,6 +937,9 @@ function MealOffer({ d, current }: { d: any; current: boolean }) {
     );
   return (
     <>
+      {(d.explanation || d.note) && (
+        <div className="genieReason">{d.explanation || d.note}</div>
+      )}
       <div className="offerInfo">
         <DishArt name={d.name} />
         <div>
@@ -907,17 +968,57 @@ function MealOffer({ d, current }: { d: any; current: boolean }) {
               <Timer size={15} /> {d.eta} min
             </span>
           </div>
+          {d.rating != null && (
+            <div className="dishSignals">
+              <Star size={13} fill="currentColor" />
+              {d.rating}
+              <Flame size={14} /> Spice {d.spice}/5
+            </div>
+          )}
           {d.estimated && <p>City centre estimate</p>}
           {d.allergens?.length > 0 && (
             <p>Contains {d.allergens.join(", ").replaceAll("_", " ")}</p>
           )}
         </div>
       </div>
+      {!d.preview && d.picks?.length > 1 && (
+        <details
+          className="compareMeals"
+          onToggle={(e) => {
+            if (e.currentTarget.open)
+              e.currentTarget.scrollIntoView({ block: "nearest" });
+          }}
+        >
+          <summary>
+            <Scale size={16} /> Compare {d.picks.length} picks{" "}
+            <ChevronRight size={16} />
+          </summary>
+          {d.picks.map((p: any) => (
+            <button
+              type="button"
+              aria-pressed={p.selected}
+              disabled={p.selected}
+              key={p.index}
+              onClick={() => send("Show pick " + p.index)}
+            >
+              <span>{p.index}</span>
+              <div>
+                <strong>{p.name}</strong>
+                <small>
+                  {p.restaurant} · {p.eta} min · Spice {p.spice}/5
+                </small>
+              </div>
+              <b>₹{p.price}</b>
+              {p.selected ? <Check size={15} /> : <ChevronRight size={15} />}
+            </button>
+          ))}
+        </details>
+      )}
       <div className="offerNote">
         {d.preview ||
           (d.replace
             ? "Your cart is unchanged. Replace it with this meal?"
-            : "Add this to your cart for review?")}
+            : "Add this pick to your cart for review?")}
       </div>
     </>
   );

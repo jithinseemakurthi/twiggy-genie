@@ -6,8 +6,9 @@ import { createMcp } from "./mcp.js";
 import type { DB } from "./db.js";
 import { RuleError, tighten, type Limits } from "./rules.js";
 import { interpret } from "./intent.js";
+import { cloudMatch } from "./cloud-match.js";
 import { rank } from "./model.js";
-import { decide } from "./llm.js";
+import { composeReply, decide } from "./llm.js";
 import { commerceService } from "./commerce.js";
 import { rateLimit } from "express-rate-limit";
 type State = {
@@ -20,6 +21,8 @@ type State = {
   limits?: Limits;
   order?: string;
   choice?: any;
+  picks?: any[];
+  candidates?: any[];
   options?: string[];
   search?: {
     food?: string;
@@ -220,6 +223,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
   const ordinal = text.match(
     /^(?:i'll go with |i choose |go with )?(?:the )?(first|second|third|last|1st|2nd|3rd|pehla|dusra|doosra|teesra)(?: one| option| wala(?: le lo| chahiye)?)?(?: please)?[.! ]*$/,
   )?.[1];
+  const namedOptions = !!s.options;
   if (ordinal && s.options)
     food =
       s.options[
@@ -237,7 +241,32 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
     /^(?:something else|another(?: one| option)?|(?:give|show) me another(?: choice| option)?|other options?|kuch aur|koi aur(?: dikhao)?|(?:not that one,? )?(?:show me )?a different (?:option|dish))(?: please)?[.!? ]*$/.test(
       text,
     );
-  const prior = another ? s.choice : null;
+  // A comparison is read-only, even when a different dish is already in the bag.
+  const refine =
+    s.choice &&
+    /^(?:(?:can you |please )?(?:show me |find me |suggest |give me )?)?(?:something |anything |a |a bit |kuch |thoda )?(cheaper|less expensive|sasta|sasti|faster|quicker|jaldi|milder|less spicy|kam teekha|kam spicy)(?: one| option| please| dikhao)?[?!. ]*$/.exec(
+      text,
+    )?.[1];
+  const prior = another || refine ? s.choice : null;
+  const cheaperPick = !!refine && /cheap|expensive|sast/.test(refine);
+  const quickerPick = !!refine && /faster|quicker|jaldi/.test(refine);
+  const milderPick = !!refine && !cheaperPick && !quickerPick;
+  const previousPicks = s.picks;
+  const pickIndex = text.match(
+    /^(?:show|select|choose) (?:pick|option) ([123])[.! ]*$/,
+  )?.[1];
+  const index = pickIndex
+    ? Number(pickIndex) - 1
+    : ordinal && s.picks && s.choice && !namedOptions
+      ? ordinal === "last"
+        ? s.picks.length - 1
+        : /first|1st|pehla/.test(ordinal)
+          ? 0
+          : /second|2nd|dusra|doosra/.test(ordinal)
+            ? 1
+            : 2
+      : null;
+
   const streetSnack =
     !!(prior && s.search?.streetSnack) ||
     (/\bsnacks?\b/.test(text) &&
@@ -249,7 +278,18 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
     food = s.search?.food;
     restaurant = s.search?.restaurant;
   }
-  const wantsMeat = rules.diet === "nonveg" || !!(prior && s.search?.meat);
+  const meatDish =
+    !!food &&
+    /\b(chicken|mutton|fish|seafood|crab|prawn|rogan josh)\b/.test(food) &&
+    !rules.diet &&
+    !/\b(no|avoid|without|not|skip|nahi|allerg\w*|exclude|bina)\b/.test(text);
+  const wantsMeat =
+    meatDish || rules.diet === "nonveg" || !!(prior && s.search?.meat);
+  const browse =
+    /\b(diff|different|types|kinds|variety|varieties|choices|compare|options|craving|mood|feel like|hungry|starving|comfort|surprise me|tired|rainy|cozy|cosy|crunchy|filling|crispy|refreshing|something|kuch)\b/.test(
+      text,
+    ) && !/\b(order|add|swap|replace|remove|bring)\b/.test(text);
+
   const retry = s.retryDiet;
   delete s.retryDiet;
   const server = createMcp(db, user);
@@ -499,7 +539,88 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
           : "Your cart is empty.",
       );
     }
+    if (
+      s.choice &&
+      s.picks?.length &&
+      /^(?:why(?: this| that| this one| did you (?:suggest|pick|choose) (?:it|this))?|compare(?: them| these| picks| options| dishes)?|what.s the difference|which (?:one )?is (?:better|best|faster|cheaper|milder))[?!. ]*$/.test(
+        text,
+      )
+    ) {
+      const d = s.choice;
+      return reply(
+        "suggest",
+        d.name +
+          " · ₹" +
+          d.price * (s.quantity ?? 1) +
+          " · " +
+          d.eta +
+          " min · Spice " +
+          d.spice_level +
+          "/5.",
+        { choice: true, replace: d.replaceVersion != null, compare: true },
+      );
+    }
+    if (
+      /^(hi|hello|hey|hey genie|hi genie|namaste|help|what can you do)[?!. ]*$/.test(
+        text,
+      )
+    ) {
+      s.choice = null;
+      return ask(
+        "Hi! Tell me a dish, a budget or how soon you want to eat. Try “Suggest a meal under ₹" +
+          user.profile.budget +
+          "” and I’ll compare options in " +
+          user.profile.city +
+          ".",
+      );
+    }
     const cart = await tool("view_cart");
+    if (index !== null) {
+      const d = s.choice && s.picks?.[index];
+      if (!d)
+        return ask("That pick isn’t available. Ask for a new suggestion.");
+      const n = s.quantity ?? 1;
+      const { dishes } = await tool("get_menu", {
+        restaurant_id: d.restaurant_id,
+        ...s.limits,
+        quantity: n,
+      });
+      const fresh = dishes.find((item: any) => item.id === d.id);
+      const replace = s.choice.replaceVersion;
+      if (
+        !fresh ||
+        fresh.price !== d.price ||
+        (replace != null
+          ? replace !== cart.version
+          : (cart.items.length &&
+              cart.items[0].restaurant_id !== d.restaurant_id) ||
+            cart.total + n * d.price > cart.budget)
+      ) {
+        s.choice = null;
+        return ask(
+          "This selection has changed. Ask me for fresh picks before adding anything.",
+        );
+      }
+      s.choice = {
+        ...fresh,
+        ...(replace != null ? { replaceVersion: replace } : {}),
+      };
+      return reply(
+        "suggest",
+        n +
+          " × " +
+          fresh.name +
+          " from " +
+          fresh.restaurant +
+          " · ₹" +
+          fresh.price * n +
+          " · " +
+          fresh.eta +
+          " min. Your cart is unchanged.",
+        { choice: true, replace: replace != null },
+      );
+    }
+
     const separateMeal =
       cart.items.length > 0 &&
       (streetSnack ||
@@ -541,7 +662,9 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
               eggetarian: "eggetarian",
             } as Record<string, string>
           )[user.profile.diet] +
-          ". Switch your saved diet to non-veg and see a dish up to ₹" +
+          ". Switch your saved diet to non-veg to compare " +
+          (food || "non-veg") +
+          " options up to ₹" +
           cap +
           "? Your cart will stay as it is.",
         { retryDiet: s.retryDiet },
@@ -570,6 +693,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
         "I cannot verify your restriction. Clear the cart to reset this request.",
       );
     if (
+      !refine &&
       !separateMeal &&
       cart.items.length &&
       (rules.allergens?.length || rules.diet || rules.budget || rules.maxEta)
@@ -726,6 +850,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
     }
     const cheaper = /\b(cheaper|less expensive|sasta|sasti)\b/.test(text);
     const swap =
+      !refine &&
       !separateMeal &&
       /\b(swap|replace|instead|less spicy|milder|kam teekha|kam spicy|cheaper|less expensive|sasta|sasti)\b/.test(
         text,
@@ -825,6 +950,8 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
     const suggest =
       separateMeal ||
       streetSnack ||
+      browse ||
+      !!refine ||
       another ||
       inquiry ||
       /\b(find|how about|dikhao|milega|kya mil|kya hai)\b/.test(text) ||
@@ -866,7 +993,28 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       rules.maxSpice = Math.min(rules.maxSpice ?? 5, previous.spice_level - 1);
     }
     const combined = tighten(s.limits || {}, rules);
-    if (swap && rules.maxSpice != null) delete combined.minSpice;
+    if ((swap && rules.maxSpice != null) || milderPick)
+      delete combined.minSpice;
+    const keepPick = () => {
+      s.choice = prior;
+      s.picks = previousPicks;
+      s.limits = oldLimits;
+      return reply(
+        "suggest",
+        "I couldn’t find a " +
+          (cheaperPick ? "cheaper" : quickerPick ? "faster" : "milder") +
+          " match with your preferences. I kept your previous pick.",
+        { choice: true, replace: prior.replaceVersion != null, kept: true },
+      );
+    };
+    const oldLimits = s.limits;
+    if (
+      (milderPick && prior.spice_level <= 0) ||
+      (cheaperPick && prior.price <= 1) ||
+      (quickerPick && prior.eta <= 1)
+    )
+      return keepPick();
+
     s.limits = combined;
     s.choice = null;
     const n =
@@ -896,6 +1044,13 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       ...combined,
       q: term,
       quantity: n,
+      ...(cheaperPick ? { maxPrice: prior.price - 1 } : {}),
+      ...(milderPick
+        ? { maxSpice: Math.min(combined.maxSpice ?? 5, prior.spice_level - 1) }
+        : {}),
+      ...(quickerPick
+        ? { maxEta: Math.min(combined.maxEta ?? Infinity, prior.eta - 1) }
+        : {}),
       ...(swap && cheaper ? { maxPrice: previous.price - 1 } : {}),
     };
     const { restaurants } = await tool("search_restaurants", flags);
@@ -920,25 +1075,29 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
           cart.items[0].restaurant_id === r.id,
       );
     const refuse = () =>
-      reply(
-        "refuse",
-        streetSnack
-          ? "I couldn’t find a street snack within your limits. Would you like to try a different cuisine?"
-          : (hi
-              ? "Is request ka match nahi mila. "
-              : "No eligible match for " + (term || "that request") + ". ") +
-              (restaurant &&
-              cart.items.length &&
-              cart.items[0].restaurant.toLowerCase() !== restaurant
-                ? "Your cart is from " +
-                  cart.items[0].restaurant +
-                  ". Clear it first to change restaurants."
-                : restaurant
-                  ? "Check the restaurant name or choose another."
-                  : cart.items.length
-                    ? "Check the cart restaurant, budget and restrictions."
-                    : "I kept your diet, allergy, budget and delivery limits. Try a different dish or cuisine."),
-      );
+      refine
+        ? keepPick()
+        : reply(
+            "refuse",
+            streetSnack
+              ? "I couldn’t find a street snack within your limits. Would you like to try a different cuisine?"
+              : (hi
+                  ? "Is request ka match nahi mila. "
+                  : "No eligible match for " +
+                    (term || "that request") +
+                    ". ") +
+                  (restaurant &&
+                  cart.items.length &&
+                  cart.items[0].restaurant.toLowerCase() !== restaurant
+                    ? "Your cart is from " +
+                      cart.items[0].restaurant +
+                      ". Clear it first to change restaurants."
+                    : restaurant
+                      ? "Check the restaurant name or choose another."
+                      : cart.items.length
+                        ? "Check the cart restaurant, budget and restrictions."
+                        : "I kept your diet, allergy, budget and delivery limits. Try a different dish or cuisine."),
+          );
     if (!options.length) return refuse();
     const meal =
       text.match(/\b(breakfast|brunch|lunch|dinner|snack)\b/)?.[1] ??
@@ -985,8 +1144,9 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       }))
       .sort((a: any, b: any) => b.score - a.score);
     const candidates: any[] = [];
-    const cheapest = /\b(cheapest|lowest price|least expensive)\b/.test(text);
-    const fastest = /\b(fastest|quickest|soonest)\b/.test(text);
+    const cheapest =
+      cheaperPick || /\b(cheapest|lowest price|least expensive)\b/.test(text);
+    const fastest = quickerPick || /\b(fastest|quickest|soonest)\b/.test(text);
     if (cheapest || fastest)
       ranked.sort((a: any, b: any) =>
         cheapest ? a.minPrice - b.minPrice : a.minEta - b.minEta,
@@ -1053,7 +1213,9 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       if (
         !cheapest &&
         !fastest &&
-        (candidates.length >= 8 || (term && candidates.length))
+        (suggest
+          ? new Set(candidates.map((d) => d.name.split(" (")[0])).size >= 5
+          : candidates.length >= 8 || (term && candidates.length))
       )
         break;
     }
@@ -1064,7 +1226,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
           d.name.split(" (")[0] + " " + (d.spice_level >= 4 ? "spicy" : "mild"),
       ),
     );
-    const best = candidates
+    const matches = candidates
       .map((d, i) => ({
         ...d,
         score:
@@ -1084,8 +1246,46 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
         (a, b) =>
           (cheapest ? a.price - b.price : fastest ? a.eta - b.eta : 0) ||
           b.score - a.score,
-      )[0];
+      );
+    const best = matches[0];
     if (suggest || usual) {
+      // Prefer distinct dishes, then use other kitchens when the query is specific.
+      const picks = [best];
+      for (const distinct of [true, false]) {
+        for (const d of matches) {
+          if (picks.length === 3) break;
+          if (
+            picks.some((p) =>
+              distinct
+                ? p.name.split(" (")[0] === d.name.split(" (")[0]
+                : p.name === d.name && p.restaurant_id === d.restaurant_id,
+            )
+          )
+            continue;
+          picks.push(d);
+        }
+      }
+      s.picks = picks;
+      // A transient set of distinct choices for the language model. Never serialize the whole candidate pool.
+      if (
+        !usual &&
+        !refine &&
+        !prior &&
+        !cheapest &&
+        !fastest &&
+        !ordinal &&
+        !variant
+      ) {
+        s.candidates = matches
+          .filter(
+            (d, i) =>
+              matches.findIndex(
+                (m) => m.name.split(" (")[0] === d.name.split(" (")[0],
+              ) === i,
+          )
+          .slice(0, 10);
+      }
+
       s.search = {
         food: query,
         restaurant,
@@ -1227,10 +1427,138 @@ export function genie(api: Express, db: DB) {
           message,
           emit,
         );
+        let pool = state.candidates;
+        delete state.candidates;
+        let current = state.choice;
+        const mode =
+          "kept" in result
+            ? undefined
+            : result.kind === "suggest" && current
+              ? "compare" in result
+                ? "compare"
+                : "recommend"
+              : "retryDiet" in result
+                ? "diet"
+                : result.kind === "clarify" &&
+                    /^(Hi!|Which dish or cuisine are you in|Kya khana)/.test(
+                      result.message,
+                    )
+                  ? "clarify"
+                  : result.kind === "refuse" &&
+                      /^No eligible match/.test(result.message)
+                    ? "unavailable"
+                    : undefined;
+        const previous = state.history?.at(-1);
+        const request =
+          ("switched" in result && result.switched
+            ? previous?.message
+            : message) || message;
+        let matched = false;
+        if (
+          mode === "recommend" &&
+          pool?.length &&
+          process.env.GENIE_EDGE_TOKEN
+        ) {
+          emit("tool", { stage: "running", name: "Supabase · gte-small" });
+          const ranked = await cloudMatch(request, pool);
+          matched = !!ranked;
+          emit("tool", {
+            stage: matched ? "done" : "failed",
+            name: "Supabase · gte-small",
+          });
+          if (ranked) {
+            pool = ranked.slice(0, 5);
+            const best = pool[0];
+            if (pool.length > 1) state.picks = pool.slice(0, 3);
+            state.choice = current = {
+              ...best,
+              ...(current.replaceVersion != null
+                ? { replaceVersion: current.replaceVersion }
+                : {}),
+            };
+          }
+        }
+        const menu =
+          mode === "recommend" || mode === "compare"
+            ? (pool ?? [
+                current,
+                ...(state.picks ?? []).filter((d) => d.id !== current.id),
+              ])
+            : [];
+        if (mode) emit("composing", {});
+        const ai = mode
+          ? await composeReply({
+              mode,
+              menu,
+              quantity: state.quantity ?? 1,
+              fixed: !pool,
+              request,
+              previous: previous?.offer?.name || previous?.message || "",
+              language: state.lang
+                ? "conversational Hinglish in Latin letters"
+                : "English",
+            })
+          : undefined;
+        if (ai && pool && mode === "recommend") {
+          const ranked = [
+            ...new Set([...ai.picks.map((i) => pool[i - 1]), ...pool]),
+          ];
+          const best = ranked[0];
+          state.picks = ranked.length === 1 ? state.picks : ranked.slice(0, 3);
+          state.choice = {
+            ...best,
+            ...(current.replaceVersion != null
+              ? { replaceVersion: current.replaceVersion }
+              : {}),
+          };
+        }
         const dish = state.choice;
+        const source = mode ? (ai?.provider ?? "Menu rules") : undefined;
+        const answer = ai
+          ? ai.reply +
+            (mode === "recommend" || mode === "compare"
+              ? " " +
+                dish.name +
+                " from " +
+                dish.restaurant +
+                " · ₹" +
+                dish.price * (state.quantity ?? 1) +
+                " · " +
+                dish.eta +
+                " min."
+              : mode === "diet"
+                ? " Switch your saved diet to non-veg?"
+                : "")
+          : matched
+            ? dish.name +
+              " from " +
+              dish.restaurant +
+              " · ₹" +
+              dish.price * (state.quantity ?? 1) +
+              " · " +
+              dish.eta +
+              " min. Your cart is unchanged."
+            : result.message;
+        if (mode) emit("responseSource", { source });
+
         const offer =
           dish && result.kind === "suggest"
             ? {
+                matched,
+                explanation: ai?.reply,
+                spice: dish.spice_level,
+                rating: dish.rating,
+                estimated: res.locals.user.profile.estimated,
+                note: "kept" in result ? result.message : undefined,
+                picks: state.picks?.map((p, i) => ({
+                  index: i + 1,
+                  selected: p.id === dish.id,
+                  name: p.name,
+                  restaurant: p.restaurant,
+                  price: p.price * (state.quantity ?? 1),
+                  eta: p.eta,
+                  spice: p.spice_level,
+                })),
                 name: dish.name,
                 restaurant: dish.restaurant,
                 price: dish.price,
@@ -1249,7 +1577,8 @@ export function genie(api: Express, db: DB) {
           ...(state.history ?? []),
           {
             message,
-            reply: result.message,
+            reply: answer,
+            source,
             offer,
             dishName:
               state.choice && result.kind === "suggest"
@@ -1265,13 +1594,16 @@ export function genie(api: Express, db: DB) {
             row.revision,
           ],
         );
-        for (const word of result.message.match(/\S+\s*/g) || []) {
+        for (const word of answer.match(/\S+\s*/g) || []) {
           emit("delta", { word });
           if (process.env.NODE_ENV !== "test")
             await new Promise((done) => setTimeout(done, 12));
         }
         emit("done", {
           ...result,
+          ...(result.kind === "suggest" && dish ? { dishName: dish.name } : {}),
+          message: answer,
+          source,
           offer,
           requestBudget: state.limits?.budget,
           expires: state.pending?.expires,

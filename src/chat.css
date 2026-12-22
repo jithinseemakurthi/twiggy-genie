@@ -271,3 +271,118 @@
     font-size: 17px;
   }
 }
+.desk .replySource,
+.desk .dishSignals {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0;
+  color: #4e5546;
+}
+.desk .replySource {
+  padding: 4px 9px;
+  background: #eff2e5;
+  border-radius: 30px;
+  margin-left: 4px;
+}
+.desk .dishSignals svg:first-child {
+  color: #965306;
+}
+.desk .dishSignals svg + svg {
+  margin-left: 8px;
+  color: #c4441c;
+}
+.desk .genieReason {
+  padding: 14px 15px 0;
+  line-height: 1.4;
+  font-size: 15px;
+  color: #262627;
+}
+.desk .compareMeals {
+  border-top: 1px solid #ebe8df;
+}
+.desk .compareMeals summary,
+.desk .compareMeals button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 9px 14px;
+  background: white;
+  color: #252627;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  list-style: none;
+}
+.desk .compareMeals summary svg:last-child {
+  margin-left: auto;
+}
+.desk .compareMeals[open] summary svg:last-child {
+  transform: rotate(90deg);
+}
+.desk .compareMeals button {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid #eee;
+  line-height: 1.35;
+}
+.desk .compareMeals button > span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  background: #eeeae2;
+  color: #252525;
+}
+.desk .compareMeals button > div {
+  flex: 1;
+  min-width: 0;
+}
+.desk .compareMeals button small {
+  display: block;
+  font:
+    500 12px/1.4 "DM Sans Variable",
+    sans-serif;
+  letter-spacing: 0;
+  color: inherit;
+  text-transform: none;
+}
+.desk .compareMeals button[aria-pressed="true"] {
+  background: #29292b;
+  color: white;
+  opacity: 1;
+  cursor: default;
+}
+.desk .compareMeals button[aria-pressed="true"] > span,
+.desk .compareMeals button:enabled:hover,
+.desk .compareMeals summary:hover {
+  background: var(--citrus);
+}
+.desk .compareMeals button:focus-visible,
+.desk .compareMeals summary:focus-visible {
+  outline-offset: -3px;
+}
+@media (max-width: 480px) {
+  .desk .compareMeals button {
+    padding: 9px;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .desk .genieReason {
+    font-size: 14px;
+    padding: 10px 11px 0;
+  }
+  .desk .conversation .mealOffer .offerNote {
+    display: none;
+  }
+  .desk .conversation .mealOffer:not(:has(.compareMeals)) .offerNote {
+    display: block;
+  }
+}

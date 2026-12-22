@@ -229,9 +229,14 @@ test("mobile demo streams tools, asks before ordering, tracks and cancels", asyn
     375,
   );
   await click("Spicy veg under ₹300");
+  await expect(page.getByText("Add it", { exact: true })).toBeEnabled({
+    timeout: 25000,
+  });
+  await expect(page.locator(".emptyBag")).toBeVisible();
+  await click("Add it");
   await expect(page.getByText("Yes, confirm")).toBeEnabled({ timeout: 15000 });
   await expect(page.locator(".trace")).toContainText("preview order");
-  await expect(page.locator(".trace")).toContainText(/nemotron|SmolLM2/);
+  await expect(page.locator(".replySource").first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     375,
   );
@@ -332,12 +337,14 @@ test("voice transcript is editable, replies spoken and no automatic purchase", a
     "Bhai, kuch halka chahiye",
   );
   await page.getByLabel("Send message").click();
-  await expect(page.locator(".bot").last()).toContainText("confirm", {
-    timeout: 15000,
+  await expect(page.getByText("Add it", { exact: true })).toBeVisible({
+    timeout: 20000,
   });
+  await expect(page.locator(".emptyBag")).toBeVisible();
+  const spokenDish = await page.locator(".offerInfo h3").innerText();
   await expect
     .poll(() => page.evaluate(() => (window as any).spoken))
-    .toContain("confirm");
+    .toContain(spokenDish);
   await expect(page.locator(".track")).toHaveCount(0);
   await page.screenshot({ path: "test-results/desktop.png" });
 });
@@ -383,4 +390,29 @@ test("denied microphone leaves typing available and cart questions never buy", a
   expect(await page.locator("body").getAttribute("data-bad-steps")).toBeNull();
   await expect(page.getByText("Yes, confirm")).toHaveCount(0);
   await expect(page.locator(".track")).toHaveCount(0);
+});
+test("chicken variety request compares real choices and keeps the cart empty", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(base);
+  await page.getByText("Try Genie free").click();
+  await page.getByLabel("Message Genie").fill("I want chicken diff types");
+  await page.getByLabel("Send message").click();
+  await page.getByText("Switch to non-veg & suggest").click({ timeout: 20000 });
+  const picks = page.locator(".compareMeals button");
+  await page.locator(".compareMeals summary").click({ timeout: 30000 });
+  await expect(picks).toHaveCount(3);
+  const names = await picks.locator("strong").allTextContents();
+  expect(names.every((name) => /chicken/i.test(name))).toBeTruthy();
+  expect(new Set(names.map((s) => s.split(" (")[0])).size).toBe(3);
+  await picks.nth(1).click();
+  await expect(page.locator(".offerInfo h3")).toHaveText(names[1], {
+    timeout: 15000,
+  });
+  await expect(page.locator(".emptyBag")).toBeVisible();
+  await page.getByLabel("Message Genie").fill("something cheaper");
+  await page.getByLabel("Send message").click();
+  await expect(page.getByLabel("New chat")).toBeEnabled({ timeout: 25000 });
+  await expect(page.locator(".emptyBag")).toBeVisible();
 });
