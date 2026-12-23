@@ -7,7 +7,7 @@ import { connect } from "./db.js";
 import { seed } from "./import.js";
 import { stage, issue, estimate } from "./rules.js";
 import { interpret } from "./intent.js";
-import { validateCall, decide, retryDelay } from "./llm.js";
+import { validateCall, decide } from "./llm.js";
 test("LLM output cannot introduce actions, unknown IDs or new constraints", () => {
   const menu = {
     name: "get_menu" as const,
@@ -33,81 +33,34 @@ test("LLM output cannot introduce actions, unknown IDs or new constraints", () =
   ])
     assert.throws(() => call("get_menu", args));
 });
-test("planner handles valid, forged and unavailable NVIDIA responses", async (t) => {
-  const prev = process.env.NVIDIA_API_KEY;
-  process.env.NVIDIA_API_KEY = "test-placeholder";
+test("hosted planner never contacts an inference API, even with legacy credentials", async (t) => {
+  const before = { ...process.env };
   t.after(() => {
-    if (prev === undefined) delete process.env.NVIDIA_API_KEY;
-    else process.env.NVIDIA_API_KEY = prev;
+    process.env = before;
   });
-  const choices = [{ name: "view_cart" as const, args: {}, label: "basket" }];
-  const stub = t.mock.method(globalThis, "fetch", async () =>
-    Response.json({
-      choices: [
-        {
-          message: {
-            tool_calls: [{ function: { name: "view_cart", arguments: "{}" } }],
-          },
-        },
-      ],
-      usage: { total_tokens: 40 },
-    }),
-  );
-  const ok = await decide("cart", choices);
-  assert.equal(ok.tokens, 40);
-  assert.equal(ok.choice.name, "view_cart");
-  assert.equal(retryDelay("2"), 2000);
-  assert.equal(retryDelay("Thu, 01 Jan 1970 00:00:03 GMT", 1000), 2000);
-  assert.equal(retryDelay("bad header"), 0);
-  stub.mock.mockImplementationOnce(
-    async () => new Response(null, { status: 429 }),
-  );
-  const recovered = await decide("cart", choices);
-  assert.equal(recovered.attempts, 2);
-  assert.equal(recovered.provider, ok.provider);
-  assert(
-    "recoveredFrom" in recovered && recovered.recoveredFrom === "http_429",
-  );
-  stub.mock.mockImplementation(async () =>
-    Response.json({
-      choices: [
-        {
-          message: {
-            tool_calls: [
-              { function: { name: "place_order", arguments: "{}" } },
-            ],
-          },
-        },
-      ],
-    }),
-  );
-  const fallback = await decide("cart", choices);
-  assert.equal(fallback.choice.name, "view_cart");
-  assert.notEqual(fallback.provider, ok.provider);
-  stub.mock.mockImplementation(
-    async () =>
-      new Response(null, { status: 429, headers: { "Retry-After": "60" } }),
-  );
-  assert.equal((await decide("cart", choices)).choice.name, "view_cart");
-  const status = await decide("delivery status", [
-    { name: "track_order", args: {}, label: "delivery" },
-  ]);
-  assert.equal(status.choice.name, "track_order");
-  assert.equal(status.provider, "rules");
-  assert.equal(status.attempts, 1);
-  assert("reason" in status && status.reason === "http_429");
-  const deployed = process.env.VERCEL;
-  try {
-    process.env.VERCEL = "1";
-    const menu = await decide("lunch", [
-      { name: "get_menu", args: { restaurant_id: "R001" }, label: "R001" },
-    ]);
-    assert.equal(menu.provider, "rules");
-    assert.deepEqual(menu.choice.args, { restaurant_id: "R001" });
-  } finally {
-    if (deployed === undefined) delete process.env.VERCEL;
-    else process.env.VERCEL = deployed;
+  process.env.VERCEL = "1";
+  process.env.NVIDIA_API_KEY = "test-placeholder";
+  process.env.GENIE_EDGE_TOKEN = "test-placeholder";
+  const requests = t.mock.method(globalThis, "fetch", async () => {
+    throw Error("unexpected request");
+  });
+  for (const name of [
+    "view_cart",
+    "track_order",
+    "get_menu",
+    "preview_order",
+  ] as const) {
+    const choice = {
+      name,
+      args: name === "get_menu" ? { restaurant_id: "R001" } : {},
+      label: name,
+    };
+    const answer = await decide("lunch", [choice]);
+    assert.equal(answer.provider, "rules");
+    assert.equal(answer.choice, choice);
+    assert.equal(answer.tokens, 0);
   }
+  assert.equal(requests.mock.callCount(), 0);
 });
 process.env.NODE_ENV = "test";
 test("Isolation, race and agent regressions", async (t) => {

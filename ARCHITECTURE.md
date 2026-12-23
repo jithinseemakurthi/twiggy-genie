@@ -10,9 +10,9 @@ In [agent.ts](server/agent.ts), the SDK client connects to the same MCP registra
 
 ### Tool selection and privacy
 
-[The planner](server/llm.ts) sends NVIDIA a short goal made from recognized words and a list of eligible menu IDs, cuisines, ratings, minimum prices and ETAs. It omits raw messages, profile records, free-text descriptions, tokens and order IDs. For informational requests the available functions are view_cart and, when an order exists, track_order. For food search the server computes an eligible shortlist, then asks the provider to call get_menu with a restaurant_id from that list.
+The hosted planner selects the first eligible read-only tool from the ranked list. MiniLM ranks menus and dishes within the app. Chat uses menu facts, comparisons and constrained replies. Neither model inference nor reply generation calls third-party AI endpoints.
 
-Only a single validated call is accepted. The server binds identity, order ID and constraints before execution through MCP. If the first menu lacks a suitable candidate, the agent checks other eligible menus. Cart writes, cancellation, preview and placement remain server-controlled. Provider failures, extra arguments or unavailable IDs trigger the first eligible ranked option on Vercel. Local development can use constrained inference. SmolLM2 scores single-token aliases for valid calls using the final next-token logits. A deterministic option remains available if inference fails. Provider, tool and token count appear in the stream. No API keys are included.
+The server binds identity, order ID and constraints before execution through MCP. Local development can additionally rank tool choices with SmolLM2. The production function skips that download.
 
 ## Shared orders
 

@@ -8,13 +8,13 @@ Open the [live app](https://twiggy-genie-weld.vercel.app), keep Bengaluru select
 - Save a profile, use **Find dishes** or browse full menus. Every cart edit and checkout is checked server-side. Try **my usual** after a previous uncancelled order.
 - Chat supports constrained English and some Hinglish, including **do kar do**. Suggestions consider Indian local time. Voice input produces an editable transcript. Speech support depends on the browser and microphone permission. Typed chat works independently.
 - Open **Group order**, choose R001 and start a group. Open the invite privately in a second browser session and join with a demo profile. Each person controls their own lines. Only the host can approve. Invites expire after two hours.
-- The native agent shares all eight MCP tools with external clients. NVIDIA Nemotron chooses menu calls and answers cart or delivery questions through read-only tools. Try **What is my delivery status?** and **What is in my basket?** after placing an order. Watch the model and tool names in the trace. Checkout remains deterministic. See [architecture and trade-offs](ARCHITECTURE.md).
+- Genie uses read-only MCP tools to answer cart and tracking questions. Try **What is my delivery status?** or **What is in my basket?** Checkout remains deterministic.
 
 ## Model access
 
-Production uses NVIDIA NIM with the server-only NVIDIA_API_KEY secret. Set it in the deployment environment or an ignored .env file for npm start. NVIDIA_MODEL defaults to nvidia/nemotron-3.5-lightning-30b-a3b. The local eval command uses exported variables only. Keep credentials out of the frontend and source control.
+Production runs MiniLM inside the Vercel function and uses menu facts and templates to compose answers. No external inference key or AI API is required. Vercel compute, Supabase storage and other hosting usage still count toward plan limits.
 
-If NVIDIA fails or is unavailable on Vercel, Genie uses the first eligible pre-ranked tool option. Hosted requests never wait for a second language model download. Local development can use [SmolLM2-360M-Instruct](https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct) for constrained tool selection. First use downloads about 365 MB into data/llm. The trace identifies the provider used. MiniLM separately ranks eligible results. For eligible recommendations, the genie-match Supabase Edge Function scores menu items with gte-small. NVIDIA receives filtered food terms and eligible dish facts to select and explain suggestions. The chat labels generated replies and menu-rule fallbacks separately. Cart, preference and checkout operations stay server-controlled. For deployment, set GENIE_EDGE_TOKEN on Vercel to a random 32-byte hex secret and set the matching SHA-256 verifier in supabase/functions/genie-match/index.ts. Deploy the function with its own bearer authentication. The app uses the project URL in SUPABASE_URL and pins the expected host in server/cloud-match.ts.
+Local development can additionally use SmolLM2 for constrained tool selection. First use downloads about 365 MB into data/llm. The hosted planner always selects from the ranked, permitted tools without downloading this model.
 
 ## Connect an external assistant
 
@@ -91,7 +91,7 @@ The [production run](eval-live.json) on a167bf4 passed **40/40** profile and req
 
 Set EVAL_USD_PER_MILLION to change the illustrative blended rate. The estimate counts tokens reported on successful hosted planner responses only. Failed requests, CPU, hosting and embeddings are excluded. The modelApiCostUSD field stays null when the actual charge is unknown.
 
-## Second bilingual rehearsal and NVIDIA reliability
+## Historical bilingual rehearsal with the retired NVIDIA integration
 
 [First run](bilingual-baseline.json) · [Final transcripts and planner records](bilingual-results.json) · [Public sample](eval-live.json)
 
@@ -99,7 +99,7 @@ The new 15 English and 15 Hinglish conversations improved from 5/30 to 30/30. Al
 
 The earlier concurrent run used rules for 9 of 17 selections. Vercel logged 13 HTTP 429 responses across that deployment. Old logs did not identify each evaluation case. The new suite also used NVIDIA for all 34 calls on the sequential baseline despite 25 failed conversations. The language fixes and the traffic changes address separate problems.
 
-One warm server instance spaces requests 1.45 seconds apart. The planner retries a transient failure at most once within a 6.5 second budget and respects Retry-After. A long cooldown, persistent error or invalid selection still triggers a constrained fallback. Hosted API instances share PostgreSQL quotas. Apply server/schema.sql, server/runtime.sql and server/session-sync.sql in order before deploying to Supabase, then server/retention.sql as the database owner for hourly cleanup. This run does not guarantee zero fallbacks at higher traffic.
+Hosted API instances share PostgreSQL quotas. Apply server/schema.sql, server/runtime.sql and server/session-sync.sql in order before deploying to Supabase, then server/retention.sql as the database owner for hourly cleanup. This run does not guarantee zero fallbacks at higher traffic.
 
 The mobile menu now scrolls independently with a fixed close control. Chrome checked widths 320, 360, 844 (landscape), 820, 1280 and 1440. The bottom of the message box moved from 689 to 377 pixels on an 844 × 390 screen and from 605 to 541 on a 320 × 568 screen. A five-message chat stayed scrollable with checkout visible.
 
@@ -170,13 +170,8 @@ After setup, run these in a second terminal with the app running. The live evalu
     npx playwright install chromium
     npx playwright test browser.spec.ts genie.spec.ts --workers=1
 
-For production in PowerShell run the following.
+The hosted app disables evaluator bearer tokens. Keep EVAL_URL unset for the local suite. Run the isolated quota checks with `node --import tsx --test server/quotas.test.ts server/google-auth.test.ts`.
 
-    $env:EVAL_URL='https://twiggy-genie-weld.vercel.app'
-    npm.cmd run eval
-    $env:TEST_URL=$env:EVAL_URL
-    $env:REQUIRE_NVIDIA='1'
-    npx.cmd playwright test genie.spec.ts --workers=1
 
 Regression tests cover 96,000 diet and allergen combinations across the catalog, concurrent checkout, stale approvals, injected descriptions and isolated group participants. Browser tests simulate speech APIs. Physical audio and delivery of external signup emails remain unverified.
 

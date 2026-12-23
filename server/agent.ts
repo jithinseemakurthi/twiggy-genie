@@ -6,9 +6,8 @@ import { createMcp } from "./mcp.js";
 import type { DB } from "./db.js";
 import { RuleError, tighten, type Limits } from "./rules.js";
 import { interpret } from "./intent.js";
-import { cloudMatch } from "./cloud-match.js";
 import { rank } from "./model.js";
-import { composeReply, decide } from "./llm.js";
+import { decide } from "./llm.js";
 import { commerceService } from "./commerce.js";
 type State = {
   pending?: {
@@ -21,7 +20,6 @@ type State = {
   order?: string;
   choice?: any;
   picks?: any[];
-  candidates?: any[];
   options?: string[];
   search?: {
     food?: string;
@@ -1275,26 +1273,6 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
         }
       }
       s.picks = picks;
-      // A transient set of distinct choices for the language model. Never serialize the whole candidate pool.
-      if (
-        !usual &&
-        !refine &&
-        !prior &&
-        !cheapest &&
-        !fastest &&
-        !ordinal &&
-        !variant
-      ) {
-        s.candidates = matches
-          .filter(
-            (d, i) =>
-              matches.findIndex(
-                (m) => m.name.split(" (")[0] === d.name.split(" (")[0],
-              ) === i,
-          )
-          .slice(0, 10);
-      }
-
       s.search = {
         food: query,
         restaurant,
@@ -1407,256 +1385,160 @@ export function genie(api: Express, db: DB) {
       requestBudget: row?.state.limits?.budget,
     });
   });
-  api.post(
-    "/api/chat",
-    async (req, res) => {
-      const { message, revision } = z
-        .strictObject({
-          message: z.string().trim().min(1).max(600),
-          revision: z.number().int().min(0),
-        })
-        .parse(req.body);
-      const id = res.locals.digest;
-      if (!res.locals.user.profile.city)
-        throw new RuleError("PROFILE", "Please save preferences first.");
-      await db.query(
-        "insert into twiggy.dialogues(session_id) values($1) on conflict do nothing",
-        [id],
+  api.post("/api/chat", async (req, res) => {
+    const { message, revision } = z
+      .strictObject({
+        message: z.string().trim().min(1).max(600),
+        revision: z.number().int().min(0),
+      })
+      .parse(req.body);
+    const id = res.locals.digest;
+    if (!res.locals.user.profile.city)
+      throw new RuleError("PROFILE", "Please save preferences first.");
+    await db.query(
+      "insert into twiggy.dialogues(session_id) values($1) on conflict do nothing",
+      [id],
+    );
+    const [row] = await db.query(
+      "update twiggy.dialogues set busy_until=now()+interval '60 seconds',revision=revision+1 where session_id=$1 and revision=$2 and (busy_until is null or busy_until<now()) returning state,revision",
+      [id, revision],
+    );
+    if (!row)
+      throw new RuleError(
+        "STALE",
+        "Conversation changed. Refresh before continuing.",
       );
-      const [row] = await db.query(
-        "update twiggy.dialogues set busy_until=now()+interval '60 seconds',revision=revision+1 where session_id=$1 and revision=$2 and (busy_until is null or busy_until<now()) returning state,revision",
-        [id, revision],
+    res.set({
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-store, no-transform",
+      "X-Accel-Buffering": "no",
+    });
+    res.flushHeaders();
+    const emit: Emit = (type, data) => {
+      if (!res.destroyed)
+        res.write("data: " + JSON.stringify({ type, ...data }) + "\n\n");
+    };
+    const state: State = row.state;
+    try {
+      const result = await handleMessage(
+        db,
+        res.locals.user,
+        state,
+        message,
+        emit,
       );
-      if (!row)
-        throw new RuleError(
-          "STALE",
-          "Conversation changed. Refresh before continuing.",
-        );
-      res.set({
-        "Content-Type": "text/event-stream",
-        "Cache-Control": "no-store, no-transform",
-        "X-Accel-Buffering": "no",
-      });
-      res.flushHeaders();
-      const emit: Emit = (type, data) => {
-        if (!res.destroyed)
-          res.write("data: " + JSON.stringify({ type, ...data }) + "\n\n");
-      };
-      const state: State = row.state;
-      try {
-        const result = await handleMessage(
-          db,
-          res.locals.user,
-          state,
-          message,
-          emit,
-        );
-        let pool = state.candidates;
-        delete state.candidates;
-        let current = state.choice;
-        const mode =
-          "kept" in result
-            ? undefined
-            : result.kind === "suggest" && current
-              ? "compare" in result && result.compare
-                ? "compare"
-                : "recommend"
-              : "retryDiet" in result
-                ? "diet"
-                : result.kind === "clarify" &&
-                    /^(Hi!|Which dish or cuisine are you in|Kya khana)/.test(
-                      result.message,
-                    )
-                  ? "clarify"
-                  : result.kind === "refuse" &&
-                      /^No eligible match/.test(result.message)
-                    ? "unavailable"
-                    : undefined;
-        const previous = state.history?.at(-1);
-        const request =
-          ("switched" in result && result.switched
-            ? previous?.message
-            : message) || message;
-        let matched = false;
-        if (
-          mode === "recommend" &&
-          pool?.length &&
-          process.env.GENIE_EDGE_TOKEN
-        ) {
-          emit("tool", { stage: "running", name: "Supabase · gte-small" });
-          const ranked = await cloudMatch(request, pool);
-          matched = !!ranked;
-          emit("tool", {
-            stage: matched ? "done" : "failed",
-            name: "Supabase · gte-small",
-          });
-          if (ranked) {
-            pool = ranked.slice(0, 5);
-            const best = pool[0];
-            if (pool.length > 1) state.picks = pool.slice(0, 3);
-            state.choice = current = {
-              ...best,
-              ...(current.replaceVersion != null
-                ? { replaceVersion: current.replaceVersion }
-                : {}),
-            };
-          }
-        }
-        const menu =
-          mode === "recommend" || mode === "compare"
-            ? (pool ?? [
-                current,
-                ...(state.picks ?? []).filter((d) => d.id !== current.id),
-              ])
-            : [];
-        if (mode && mode !== "compare") emit("composing", {});
-        const ai =
-          mode && mode !== "compare"
-            ? await composeReply({
-                mode,
-                menu,
-                quantity: state.quantity ?? 1,
-                fixed: !pool,
-                request,
-                previous: previous?.offer?.name || previous?.message || "",
-                language: state.lang
-                  ? "conversational Hinglish in Latin letters"
-                  : "English",
-              })
-            : undefined;
-        if (ai && pool && mode === "recommend") {
-          const ranked = [
-            ...new Set([...ai.picks.map((i) => pool[i - 1]), ...pool]),
-          ];
-          const best = ranked[0];
-          state.picks = ranked.length === 1 ? state.picks : ranked.slice(0, 3);
-          state.choice = {
-            ...best,
-            ...(current.replaceVersion != null
-              ? { replaceVersion: current.replaceVersion }
-              : {}),
-          };
-        }
-        const dish = state.choice;
-        const source =
-          mode === "compare"
-            ? "Menu rules"
-            : mode
-              ? (ai?.provider ?? "Menu rules")
-              : undefined;
-        const comparison =
-          mode === "compare"
-            ? compareMenu(menu, state.quantity ?? 1)
-            : undefined;
-        const answer = ai
-          ? ai.reply +
-            (mode === "recommend"
-              ? " " +
-                dish.name +
-                " from " +
-                dish.restaurant +
-                " · ₹" +
-                dish.price * (state.quantity ?? 1) +
-                " · " +
-                dish.eta +
-                " min."
-              : "")
-          : (comparison ??
-            (matched
-              ? dish.name +
-                " from " +
-                dish.restaurant +
-                " · ₹" +
-                dish.price * (state.quantity ?? 1) +
-                " · " +
-                dish.eta +
-                " min. Your cart is unchanged."
-              : result.message));
-        if (mode) emit("responseSource", { source });
+      const dish = state.choice;
+      const mode =
+        "kept" in result
+          ? undefined
+          : result.kind === "suggest" && dish
+            ? "compare" in result && result.compare
+              ? "compare"
+              : "recommend"
+            : "retryDiet" in result
+              ? "diet"
+              : result.kind === "clarify" &&
+                  /^(Hi!|Which dish or cuisine are you in|Kya khana)/.test(
+                    result.message,
+                  )
+                ? "clarify"
+                : result.kind === "refuse" &&
+                    /^No eligible match/.test(result.message)
+                  ? "unavailable"
+                  : undefined;
+      const source = mode ? "Menu rules" : undefined;
+      const comparison =
+        mode === "compare"
+          ? compareMenu(
+              [dish, ...(state.picks ?? []).filter((d) => d.id !== dish.id)],
+              state.quantity ?? 1,
+            )
+          : undefined;
+      const answer = comparison ?? result.message;
+      if (mode) emit("responseSource", { source });
 
-        const offer =
-          dish && result.kind === "suggest"
-            ? {
-                matched,
-                explanation: ai?.reply ?? comparison,
-                spice: dish.spice_level,
-                rating: dish.rating,
-                estimated: res.locals.user.profile.estimated,
-                note: "kept" in result ? result.message : undefined,
-                picks: state.picks?.map((p, i) => ({
-                  index: i + 1,
-                  selected: p.id === dish.id,
-                  name: p.name,
-                  restaurant: p.restaurant,
-                  price: p.price * (state.quantity ?? 1),
-                  eta: p.eta,
-                  spice: p.spice_level,
-                })),
-                name: dish.name,
-                restaurant: dish.restaurant,
-                price: dish.price,
-                quantity: state.quantity ?? 1,
-                eta: dish.eta,
-                diet: dish.veg_type,
-                allergens: dish.allergens,
-                switched: "switched" in result && result.switched,
-                replace: dish.replaceVersion != null,
-                snack: state.search?.streetSnack,
-              }
-            : "previewMeal" in result
-              ? result.previewMeal
-              : undefined;
-        state.history = [
-          ...(state.history ?? []),
-          {
-            message,
-            reply: answer,
-            source,
-            offer,
-            dishName:
-              state.choice && result.kind === "suggest"
-                ? state.choice.name
-                : undefined,
-          },
-        ].slice(-12);
-        await db.query(
-          "update twiggy.dialogues set state=$1,busy_until=null where session_id=$2 and revision=$3",
-          [
-            JSON.stringify(result.kind === "reset" ? {} : state),
-            id,
-            row.revision,
-          ],
-        );
-        for (const word of answer.match(/\S+\s*/g) || []) {
-          emit("delta", { word });
-          if (process.env.NODE_ENV !== "test")
-            await new Promise((done) => setTimeout(done, 12));
-        }
-        emit("done", {
-          ...result,
-          ...(result.kind === "suggest" && dish ? { dishName: dish.name } : {}),
-          message: answer,
+      const offer =
+        dish && result.kind === "suggest"
+          ? {
+              matched: false,
+              explanation: comparison,
+              spice: dish.spice_level,
+              rating: dish.rating,
+              estimated: res.locals.user.profile.estimated,
+              note: "kept" in result ? result.message : undefined,
+              picks: state.picks?.map((p, i) => ({
+                index: i + 1,
+                selected: p.id === dish.id,
+                name: p.name,
+                restaurant: p.restaurant,
+                price: p.price * (state.quantity ?? 1),
+                eta: p.eta,
+                spice: p.spice_level,
+              })),
+              name: dish.name,
+              restaurant: dish.restaurant,
+              price: dish.price,
+              quantity: state.quantity ?? 1,
+              eta: dish.eta,
+              diet: dish.veg_type,
+              allergens: dish.allergens,
+              switched: "switched" in result && result.switched,
+              replace: dish.replaceVersion != null,
+              snack: state.search?.streetSnack,
+            }
+          : "previewMeal" in result
+            ? result.previewMeal
+            : undefined;
+      state.history = [
+        ...(state.history ?? []),
+        {
+          message,
+          reply: answer,
           source,
           offer,
-          requestBudget: state.limits?.budget,
-          expires: state.pending?.expires,
-          revision: row.revision,
-        });
-      } catch (e) {
-        console.error("Chat failed", e instanceof Error ? e.name : "unknown");
-        await db.query(
-          "update twiggy.dialogues set busy_until=null,state=state-'pending' where session_id=$1 and revision=$2",
-          [id, row.revision],
-        );
-        emit("fail", {
-          message: "Check the cart and orders before retrying.",
-          revision: row.revision,
-        });
-      } finally {
-        res.end();
+          dishName:
+            state.choice && result.kind === "suggest"
+              ? state.choice.name
+              : undefined,
+        },
+      ].slice(-12);
+      await db.query(
+        "update twiggy.dialogues set state=$1,busy_until=null where session_id=$2 and revision=$3",
+        [
+          JSON.stringify(result.kind === "reset" ? {} : state),
+          id,
+          row.revision,
+        ],
+      );
+      for (const word of answer.match(/\S+\s*/g) || []) {
+        emit("delta", { word });
+        if (process.env.NODE_ENV !== "test")
+          await new Promise((done) => setTimeout(done, 12));
       }
-    },
-  );
+      emit("done", {
+        ...result,
+        ...(result.kind === "suggest" && dish ? { dishName: dish.name } : {}),
+        message: answer,
+        source,
+        offer,
+        requestBudget: state.limits?.budget,
+        expires: state.pending?.expires,
+        revision: row.revision,
+      });
+    } catch (e) {
+      console.error("Chat failed", e instanceof Error ? e.name : "unknown");
+      await db.query(
+        "update twiggy.dialogues set busy_until=null,state=state-'pending' where session_id=$1 and revision=$2",
+        [id, row.revision],
+      );
+      emit("fail", {
+        message: "Check the cart and orders before retrying.",
+        revision: row.revision,
+      });
+    } finally {
+      res.end();
+    }
+  });
   api.get("/api/stream/:id", async (req, res) => {
     const id = z.uuid().parse(req.params.id),
       svc = commerceService(db);

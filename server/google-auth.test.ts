@@ -157,7 +157,7 @@ test("Google OAuth exchanges a browser-bound PKCE code and issues a Twiggy sessi
     });
   await t.test(
     "provider revocation blocks both the browser and its MCP child",
-    async () => {
+    async (subtest) => {
       const cookie = sid.split(";")[0];
       const current = () => fetch(base + "/api/me", { headers: { cookie } });
       const minted = await post("/api/mcp/token", cookie);
@@ -166,6 +166,33 @@ test("Google OAuth exchanges a browser-bound PKCE code and issues a Twiggy sessi
       const mcp = () =>
         fetch(base + "/mcp", { headers: { authorization: "Bearer " + token } });
       assert.equal((await mcp()).status, 405);
+      await subtest.test(
+        "MCP shares its 60-request budget across simultaneous requests",
+        async () => {
+          const statuses = await Promise.all(
+            Array.from({ length: 64 }, async () => {
+              const r = await fetch(base + "/mcp", {
+                method: "POST",
+                headers: {
+                  authorization: "Bearer " + token,
+                  "content-type": "application/json",
+                  accept: "application/json, text/event-stream",
+                },
+                body: JSON.stringify({
+                  jsonrpc: "2.0",
+                  id: 1,
+                  method: "tools/list",
+                  params: {},
+                }),
+              });
+              await r.text();
+              return r.status;
+            }),
+          );
+          assert.equal(statuses.filter((s) => s === 200).length, 60);
+          assert.equal(statuses.filter((s) => s === 429).length, 4);
+        },
+      );
       await db.query(
         "update auth.users set banned_until=now()+interval '10 minutes'",
       );

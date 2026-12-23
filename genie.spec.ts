@@ -259,7 +259,7 @@ test("mobile demo streams tools, asks before ordering, tracks and cancels", asyn
   });
   await page.reload();
   await expect(page.locator(".bot").last()).toContainText("cancelled");
-  if (process.env.REQUIRE_NVIDIA) {
+  if (process.env.CHECK_TOOL_ROUTING) {
     for (const [question, tool, answer] of [
       ["What is my delivery status?", "track order", "cancelled"],
       ["What is in my basket?", "view cart", "cart is empty"],
@@ -270,7 +270,7 @@ test("mobile demo streams tools, asks before ordering, tracks and cancels", asyn
         { timeout: 15000 },
       );
       await click("Send message");
-      expect(await (await stream).text()).toMatch(/nemotron/i);
+      expect(await (await stream).text()).not.toMatch(/nemotron|gte-small/i);
       await expect(page.locator(".conversation")).not.toContainText(
         /nemotron/i,
       );
