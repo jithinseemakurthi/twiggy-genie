@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { createServer } from "node:http";
@@ -12,6 +13,30 @@ test("Google OAuth exchanges a browser-bound PKCE code and issues a Twiggy sessi
   t.after(() => db.close());
   const challenges = new Set<string>();
   const id = randomUUID();
+  const providerId = randomUUID();
+  for (const sql of [
+    "create schema auth",
+    "create role anon",
+    "create role authenticated",
+    "create role twiggy_runtime",
+    "create table auth.users(id uuid primary key,banned_until timestamptz,deleted_at timestamptz)",
+    "create table auth.sessions(id uuid primary key,user_id uuid,not_after timestamptz)",
+    ...readFileSync("server/session-sync.sql", "utf8")
+      .trim()
+      .split(/;\r?\n(?=[a-z])/),
+  ])
+    await db.query(sql);
+  await db.query("insert into auth.users(id) values($1)", [id]);
+  await db.query("insert into auth.sessions(id,user_id) values($1,$2)", [
+    providerId,
+    id,
+  ]);
+  const accessToken =
+    "test." +
+    Buffer.from(JSON.stringify({ sub: id, session_id: providerId })).toString(
+      "base64url",
+    ) +
+    ".test";
   const provider = createServer(async (req, res) => {
     assert.equal(req.url, "/auth/v1/token?grant_type=pkce");
     const chunks = [];
@@ -28,7 +53,7 @@ test("Google OAuth exchanges a browser-bound PKCE code and issues a Twiggy sessi
       JSON.stringify(
         accepted
           ? {
-              access_token: "test-access",
+              access_token: accessToken,
               refresh_token: "test-refresh",
               expires_in: 3600,
               user: { id, email: "google-fixture@example.org" },
@@ -130,6 +155,40 @@ test("Google OAuth exchanges a browser-bound PKCE code and issues a Twiggy sessi
         allergens: [],
       }),
     });
+  await t.test(
+    "provider revocation blocks both the browser and its MCP child",
+    async () => {
+      const cookie = sid.split(";")[0];
+      const current = () => fetch(base + "/api/me", { headers: { cookie } });
+      const minted = await post("/api/mcp/token", cookie);
+      assert.equal(minted.status, 200);
+      const token = (await minted.json()).token;
+      const mcp = () =>
+        fetch(base + "/mcp", { headers: { authorization: "Bearer " + token } });
+      assert.equal((await mcp()).status, 405);
+      await db.query(
+        "update auth.users set banned_until=now()+interval '10 minutes'",
+      );
+      assert.equal((await current()).status, 401);
+      assert.equal((await mcp()).status, 401);
+      await db.query(
+        "update auth.users set banned_until=null,deleted_at=now()",
+      );
+      assert.equal((await current()).status, 401);
+      await db.query("update auth.users set deleted_at=null");
+      await db.query("update auth.sessions set not_after=now()");
+      assert.equal((await current()).status, 401);
+      await db.query(
+        "update auth.sessions set not_after=null,user_id=gen_random_uuid()",
+      );
+      assert.equal((await current()).status, 401);
+      await db.query("update auth.sessions set user_id=$1", [id]);
+      assert.equal((await current()).status, 200);
+      await db.query("delete from auth.sessions");
+      assert.equal((await current()).status, 401);
+      assert.equal((await mcp()).status, 401);
+    },
+  );
   assert.equal((await post("/api/eval/token")).status, 404);
   const demo = await post("/api/demo");
   assert.equal(demo.status, 200);

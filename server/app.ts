@@ -141,11 +141,23 @@ export function app(db: DB, local = false) {
     );
     res.json({ ...r, auth: hosted ? "supabase" : "local" });
   });
-  const issue = async (id: string, minutes: number) => {
+  const issue = async (id: string, minutes: number, providerToken?: string) => {
+    // Only Supabase SDK login responses reach this branch. Never accept client JWTs.
+    let providerId: string | null = null;
+    if (providerToken !== undefined) {
+      const claims = JSON.parse(
+        Buffer.from(providerToken.split(".")[1] ?? "", "base64url").toString(
+          "utf8",
+        ),
+      );
+      if (claims.sub !== id)
+        throw new RuleError("SESSION", "Sign in again.", 401);
+      providerId = z.string().uuid().parse(claims.session_id);
+    }
     const token = randomBytes(32).toString("hex");
     await q(
-      "insert into twiggy.sessions(digest,owner,expires) values($1,$2,now()+$3::int * interval '1 minute')",
-      [hash(token), id, minutes],
+      "insert into twiggy.sessions(digest,owner,expires,provider_id) values($1,$2,now()+$3::int * interval '1 minute',$4)",
+      [hash(token), id, minutes, providerId],
     );
     return token;
   };
@@ -195,6 +207,7 @@ export function app(db: DB, local = false) {
         .parse(req.body);
       const signup = req.path === "/api/signup";
       let id: string;
+      let providerToken: string | undefined;
       if (hosted) {
         const { auth } = createClient(
           process.env.SUPABASE_URL!,
@@ -216,6 +229,7 @@ export function app(db: DB, local = false) {
             .json({ error: "Check your credentials and email verification." });
         if (!data.session) return res.json({ verify: true });
         id = data.session.user.id;
+        providerToken = data.session.access_token;
         await q(
           "insert into twiggy.users (id,email,kind) values($1,$2,'supabase') on conflict(id) do nothing",
           [id, email],
@@ -246,7 +260,7 @@ export function app(db: DB, local = false) {
         id = u.id;
       }
       res
-        .cookie("sid", await issue(id, hosted ? 60 : 720), {
+        .cookie("sid", await issue(id, hosted ? 60 : 720, providerToken), {
           ...cookiePolicy,
           maxAge: hosted ? 3600000 : 43200000,
         })
@@ -277,6 +291,9 @@ export function app(db: DB, local = false) {
       ),
     );
   });
+  const synced = hosted
+    ? " and (u.kind='eval' or (u.kind='supabase' and twiggy.session_active(s.digest)))"
+    : "";
   api.all("/mcp", async (req, res) => {
     res.set("Cache-Control", "no-store");
     const origin = req.get("origin");
@@ -291,7 +308,8 @@ export function app(db: DB, local = false) {
     const token = sessionCredential(req.headers.authorization, undefined);
     const [user] = token
       ? await q(
-          "select u.id,u.profile from twiggy.sessions s join twiggy.users u on u.id=s.owner where s.digest=$1 and s.expires>now() and ((u.kind='eval' and $2::boolean) or (u.kind<>'eval' and s.parent_digest is not null))",
+          "select u.id,u.profile from twiggy.sessions s join twiggy.users u on u.id=s.owner where s.digest=$1 and s.expires>now() and ((u.kind='eval' and $2::boolean) or (u.kind<>'eval' and s.parent_digest is not null))" +
+            synced,
           [hash(token), !restricted],
         )
       : [];
@@ -310,7 +328,8 @@ export function app(db: DB, local = false) {
     if (!token) return res.sendStatus(401);
     const digest = hash(token);
     const [user] = await q(
-      "select u.id,u.email,u.profile,u.kind from twiggy.sessions s join twiggy.users u on s.owner=u.id where digest=$1 and expires>now() and parent_digest is null",
+      "select u.id,u.email,u.profile,u.kind from twiggy.sessions s join twiggy.users u on s.owner=u.id where digest=$1 and expires>now() and parent_digest is null" +
+        synced,
       [digest],
     );
     if (!user) return res.sendStatus(401);

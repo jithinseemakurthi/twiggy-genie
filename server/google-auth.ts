@@ -29,7 +29,7 @@ export function googleAuth(
   api: Express,
   db: DB,
   hosted: boolean,
-  issue: (id: string, minutes: number) => Promise<string>,
+  issue: (id: string, minutes: number, providerToken:string) => Promise<string>,
 ) {
   const origin = hosted ? configuredOrigin() : undefined;
   const secure = process.env.NODE_ENV === "production" || !!origin?.startsWith("https:");
@@ -99,7 +99,7 @@ export function googleAuth(
       );
       const [account] = await db.query("select id from twiggy.users where id=$1 and kind='supabase'", [identity.id]);
       if (!account) return finish("conflict");
-      res.cookie("sid", await issue(account.id, 60), { ...browserSessionPolicy(secure), maxAge: 3600000 });
+      res.cookie("sid", await issue(account.id, 60, data.session!.access_token), { ...browserSessionPolicy(secure), maxAge: 3600000 });
       return finish("ok");
     } catch {
       return finish("failed");
