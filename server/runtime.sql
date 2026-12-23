@@ -2,6 +2,12 @@
 begin;
 revoke all on schema twiggy from public, anon, authenticated;
 revoke all on all tables in schema twiggy from public, anon, authenticated;
+revoke all on all sequences in schema twiggy from public, anon, authenticated;
+revoke execute on all routines in schema twiggy from public, anon, authenticated;
+-- Defaults are scoped to objects created by the owner running this script.
+alter default privileges in schema twiggy revoke all on tables from anon, authenticated;
+alter default privileges in schema twiggy revoke all on sequences from anon, authenticated;
+-- Future routines must explicitly revoke PUBLIC execute at creation.
 grant usage on schema twiggy to twiggy_runtime;
 grant select on twiggy.restaurants, twiggy.dishes to twiggy_runtime;
 grant select (id, email, kind, profile), insert (id, email, kind, profile), update (profile)

@@ -1,3 +1,4 @@
+import { browserSessionPolicy } from "./session-policy.js";
 import type { Express } from "express";
 import { rateLimit } from "express-rate-limit";
 import { createClient } from "@supabase/supabase-js";
@@ -34,7 +35,7 @@ export function googleAuth(
   const origin = hosted ? configuredOrigin() : undefined;
   const secure = process.env.NODE_ENV === "production" || !!origin?.startsWith("https:");
   const name = secure ? "__Host-twiggy-google" : "twiggy-google";
-  const cookie = { httpOnly: true, sameSite: "lax" as const, secure, path: "/" };
+  const cookie = browserSessionPolicy(secure, true);
 
   function client(values: Record<string, string>) {
     const storage = new Map(Object.entries(values));

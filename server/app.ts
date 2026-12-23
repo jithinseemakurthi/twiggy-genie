@@ -1,3 +1,8 @@
+import {
+  allowBrowserWrite,
+  browserSessionPolicy,
+  sessionCredential,
+} from "./session-policy.js";
 import express from "express";
 import helmet from "helmet";
 import cookies from "cookie-parser";
@@ -49,6 +54,9 @@ const derive = (password: string, salt: string) =>
 export function app(db: DB, local = false) {
   const q = db.query;
   const api = express();
+  const cookiePolicy = browserSessionPolicy(
+    process.env.NODE_ENV === "production",
+  );
   const hosted = !local && !!process.env.SUPABASE_URL;
   if (
     !local &&
@@ -82,6 +90,14 @@ export function app(db: DB, local = false) {
   );
   api.use("/api", (req, res, next) => {
     res.set("Cache-Control", "no-store");
+    if (
+      req.method === "POST" &&
+      !allowBrowserWrite(req.get("Sec-Fetch-Site"), req.get("Origin"))
+    ) {
+      return res
+        .status(403)
+        .json({ error: "Use this site to submit changes." });
+    }
     if (req.method === "POST" && !req.is("application/json"))
       return res.sendStatus(415);
     next();
@@ -115,9 +131,7 @@ export function app(db: DB, local = false) {
       if (req.path === "/api/demo") {
         res
           .cookie("sid", token, {
-            httpOnly: true,
-            sameSite: "strict",
-            secure: process.env.NODE_ENV === "production",
+            ...cookiePolicy,
             maxAge: 3600000,
           })
           .json({ ok: true });
@@ -140,7 +154,13 @@ export function app(db: DB, local = false) {
         const { auth } = createClient(
           process.env.SUPABASE_URL!,
           process.env.SUPABASE_PUBLISHABLE_KEY!,
-          { auth: { persistSession: false, autoRefreshToken: false } },
+          {
+            auth: {
+              persistSession: false,
+              autoRefreshToken: false,
+              detectSessionInUrl: false,
+            },
+          },
         );
         const { data, error } = signup
           ? await auth.signUp({ email, password })
@@ -185,9 +205,7 @@ export function app(db: DB, local = false) {
       }
       res
         .cookie("sid", await issue(id, 720), {
-          httpOnly: true,
-          sameSite: "strict",
-          secure: process.env.NODE_ENV === "production",
+          ...cookiePolicy,
           maxAge: 43200000,
         })
         .json({ ok: true });
@@ -228,9 +246,7 @@ export function app(db: DB, local = false) {
             "http://127.0.0.1:" + (process.env.PORT || 4317),
           ];
     if (origin && !allowed.includes(origin)) return res.sendStatus(403);
-    const token = req.headers.authorization?.match(
-      /^Bearer ([a-f0-9]{64})$/i,
-    )?.[1];
+    const token = sessionCredential(req.headers.authorization, undefined);
     const [user] = token
       ? await q(
           "select u.id,u.profile from twiggy.sessions s join twiggy.users u on u.id=s.owner where s.digest=$1 and s.expires>now() and (u.kind='eval' or s.parent_digest is not null)",
@@ -247,16 +263,15 @@ export function app(db: DB, local = false) {
     await handleMcp(req, res, db, user);
   });
   api.use("/api", async (req, res, next) => {
-    const token = req.headers.authorization
-      ? req.headers.authorization.match(/^Bearer (.+)$/i)?.[1]
-      : req.cookies.sid;
+    const token = sessionCredential(req.headers.authorization, req.cookies.sid);
     if (!token) return res.sendStatus(401);
+    const digest = hash(token);
     const [user] = await q(
       "select u.id,u.email,u.profile,u.kind from twiggy.sessions s join twiggy.users u on s.owner=u.id where digest=$1 and expires>now() and parent_digest is null",
-      [hash(token)],
+      [digest],
     );
     if (!user) return res.sendStatus(401);
-    res.locals = { user, digest: hash(token) };
+    res.locals = { user, digest };
     next();
   });
   api.get("/api/me", (_, res) => res.json(res.locals.user));
@@ -350,7 +365,7 @@ export function app(db: DB, local = false) {
   });
   api.post("/api/logout", async (_, res) => {
     await q("delete from twiggy.sessions where digest=$1", [res.locals.digest]);
-    res.clearCookie("sid").json({ ok: true });
+    res.clearCookie("sid", cookiePolicy).json({ ok: true });
   });
   api.use(express.static("dist"));
   api.use(((e: any, _req, res, _next) => {

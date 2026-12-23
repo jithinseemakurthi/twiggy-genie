@@ -37,6 +37,36 @@ test("Twiggy Genie integration", async (t) => {
     allergens: ["peanut"],
     diet: "veg",
   };
+  await t.test(
+    "demo sessions use private cookies and same-origin writes",
+    async () => {
+      const root = "http://127.0.0.1:" + (server.address() as any).port;
+      const submit = (site: string) =>
+        fetch(root + "/api/demo", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "sec-fetch-site": site,
+          },
+          body: JSON.stringify(profile),
+        });
+      assert.equal((await submit("cross-site")).status, 403);
+      const demo = await submit("same-origin");
+      assert.equal(demo.status, 200);
+      assert.equal(demo.headers.get("cache-control"), "no-store");
+      const cookie = demo.headers.get("set-cookie")!;
+      assert.match(cookie, /HttpOnly; SameSite=Strict/);
+      const sid = cookie.split(";")[0];
+      assert.equal((await call("me", undefined, "", sid)).status, 200);
+      assert.equal((await call("mcp/token", {}, "", sid)).status, 403);
+      const logout = await call("logout", {}, "", sid);
+      assert.match(
+        logout.headers.get("set-cookie")!,
+        /HttpOnly; SameSite=Strict/,
+      );
+      assert.equal((await call("me", undefined, "", sid)).status, 401);
+    },
+  );
   await t.test("real IDs and catalog", async () => {
     assert.equal((await (await call("menu/R001")).json()).length, 25);
     assert.equal(
