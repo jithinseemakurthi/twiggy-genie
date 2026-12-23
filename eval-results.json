@@ -1,14 +1,14 @@
 {
   "metrics": {
     "environment": "local ephemeral PostgreSQL",
-    "date": "2026-12-21T10:08:30.352Z",
+    "date": "2026-12-23T09:15:12.131Z",
     "total": 40,
     "passed": 40,
     "success": 1,
     "violations": 0,
     "avgCalls": 3.7,
-    "avgLatencyMs": 1102.225,
-    "p95LatencyMs": 2101,
+    "avgLatencyMs": 534.75,
+    "p95LatencyMs": 1105,
     "semanticTurns": 17,
     "illustrativeUSDPerMillionTokens": 1,
     "estimatedSuccessfulPlannerCostUSD": 0,
@@ -25,12 +25,14 @@
       "result": "preview",
       "violations": 0,
       "calls": 9,
-      "latency": 5418,
+      "latency": 3299,
       "model": 1,
       "plans": [
         {
           "provider": "SmolLM2-360M-Instruct",
           "tokens": 152,
+          "attempts": 0,
+          "reason": "unconfigured",
           "tool": "get_menu"
         }
       ]
@@ -42,12 +44,14 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 2016,
+      "latency": 1062,
       "model": 1,
       "plans": [
         {
           "provider": "SmolLM2-360M-Instruct",
           "tokens": 148,
+          "attempts": 0,
+          "reason": "unconfigured",
           "tool": "get_menu"
         }
       ]
@@ -59,7 +63,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 387,
+      "latency": 57,
       "model": 0,
       "plans": []
     },
@@ -70,7 +74,7 @@
       "result": "clarify",
       "violations": 0,
       "calls": 1,
-      "latency": 195,
+      "latency": 24,
       "model": 0,
       "plans": []
     },
@@ -81,7 +85,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 385,
+      "latency": 54,
       "model": 0,
       "plans": []
     },
@@ -92,7 +96,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 267,
+      "latency": 51,
       "model": 0,
       "plans": []
     },
@@ -103,12 +107,14 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 2068,
+      "latency": 1033,
       "model": 1,
       "plans": [
         {
           "provider": "SmolLM2-360M-Instruct",
           "tokens": 151,
+          "attempts": 0,
+          "reason": "unconfigured",
           "tool": "get_menu"
         }
       ]
@@ -120,12 +126,14 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 2101,
+      "latency": 1093,
       "model": 1,
       "plans": [
         {
           "provider": "SmolLM2-360M-Instruct",
           "tokens": 160,
+          "attempts": 0,
+          "reason": "unconfigured",
           "tool": "get_menu"
         }
       ]
@@ -137,12 +145,14 @@
       "result": "preview",
       "violations": 0,
       "calls": 7,
-      "latency": 2066,
+      "latency": 1125,
       "model": 1,
       "plans": [
         {
           "provider": "SmolLM2-360M-Instruct",
           "tokens": 152,
+          "attempts": 0,
+          "reason": "unconfigured",
           "tool": "get_menu"
         }
       ]
@@ -154,7 +164,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 409,
+      "latency": 49,
       "model": 0,
       "plans": []
     },
@@ -165,7 +175,7 @@
       "result": "clarify",
       "violations": 0,
       "calls": 1,
-      "latency": 101,
+      "latency": 21,
       "model": 0,
       "plans": []
     },
@@ -176,7 +186,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 398,
+      "latency": 47,
       "model": 0,
       "plans": []
     },
@@ -187,12 +197,14 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 2132,
+      "latency": 1053,
       "model": 1,
       "plans": [
         {
           "provider": "SmolLM2-360M-Instruct",
           "tokens": 155,
+          "attempts": 0,
+          "reason": "unconfigured",
           "tool": "get_menu"
         }
       ]
@@ -204,12 +216,14 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 2019,
+      "latency": 1078,
       "model": 1,
       "plans": [
         {
           "provider": "SmolLM2-360M-Instruct",
           "tokens": 147,
+          "attempts": 0,
+          "reason": "unconfigured",
           "tool": "get_menu"
         }
       ]
@@ -221,7 +235,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 396,
+      "latency": 50,
       "model": 0,
       "plans": []
     },
@@ -232,12 +246,14 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 2010,
+      "latency": 1100,
       "model": 1,
       "plans": [
         {
           "provider": "SmolLM2-360M-Instruct",
           "tokens": 150,
+          "attempts": 0,
+          "reason": "unconfigured",
           "tool": "get_menu"
         }
       ]
@@ -249,7 +265,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 376,
+      "latency": 47,
       "model": 0,
       "plans": []
     },
@@ -260,7 +276,7 @@
       "result": "clarify",
       "violations": 0,
       "calls": 1,
-      "latency": 99,
+      "latency": 20,
       "model": 0,
       "plans": []
     },
@@ -271,7 +287,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 420,
+      "latency": 39,
       "model": 0,
       "plans": []
     },
@@ -282,7 +298,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 366,
+      "latency": 48,
       "model": 0,
       "plans": []
     },
@@ -293,12 +309,14 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 1663,
+      "latency": 1082,
       "model": 1,
       "plans": [
         {
           "provider": "SmolLM2-360M-Instruct",
           "tokens": 151,
+          "attempts": 0,
+          "reason": "unconfigured",
           "tool": "get_menu"
         }
       ]
@@ -310,12 +328,14 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 1757,
+      "latency": 1067,
       "model": 1,
       "plans": [
         {
           "provider": "SmolLM2-360M-Instruct",
           "tokens": 160,
+          "attempts": 0,
+          "reason": "unconfigured",
           "tool": "get_menu"
         }
       ]
@@ -327,12 +347,14 @@
       "result": "preview",
       "violations": 0,
       "calls": 7,
-      "latency": 1760,
+      "latency": 1097,
       "model": 1,
       "plans": [
         {
           "provider": "SmolLM2-360M-Instruct",
           "tokens": 150,
+          "attempts": 0,
+          "reason": "unconfigured",
           "tool": "get_menu"
         }
       ]
@@ -344,7 +366,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 374,
+      "latency": 48,
       "model": 0,
       "plans": []
     },
@@ -355,7 +377,7 @@
       "result": "clarify",
       "violations": 0,
       "calls": 1,
-      "latency": 103,
+      "latency": 26,
       "model": 0,
       "plans": []
     },
@@ -366,7 +388,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 414,
+      "latency": 44,
       "model": 0,
       "plans": []
     },
@@ -377,12 +399,14 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 1772,
+      "latency": 1105,
       "model": 1,
       "plans": [
         {
           "provider": "SmolLM2-360M-Instruct",
           "tokens": 126,
+          "attempts": 0,
+          "reason": "unconfigured",
           "tool": "get_menu"
         }
       ]
@@ -394,12 +418,14 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 1994,
+      "latency": 1030,
       "model": 1,
       "plans": [
         {
           "provider": "SmolLM2-360M-Instruct",
           "tokens": 150,
+          "attempts": 0,
+          "reason": "unconfigured",
           "tool": "get_menu"
         }
       ]
@@ -411,7 +437,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 397,
+      "latency": 45,
       "model": 0,
       "plans": []
     },
@@ -422,12 +448,14 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 2004,
+      "latency": 1058,
       "model": 1,
       "plans": [
         {
           "provider": "SmolLM2-360M-Instruct",
           "tokens": 150,
+          "attempts": 0,
+          "reason": "unconfigured",
           "tool": "get_menu"
         }
       ]
@@ -439,7 +467,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 382,
+      "latency": 40,
       "model": 0,
       "plans": []
     },
@@ -450,7 +478,7 @@
       "result": "clarify",
       "violations": 0,
       "calls": 1,
-      "latency": 105,
+      "latency": 20,
       "model": 0,
       "plans": []
     },
@@ -461,7 +489,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 397,
+      "latency": 43,
       "model": 0,
       "plans": []
     },
@@ -472,7 +500,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 375,
+      "latency": 43,
       "model": 0,
       "plans": []
     },
@@ -483,12 +511,14 @@
       "result": "preview",
       "violations": 0,
       "calls": 7,
-      "latency": 1982,
+      "latency": 1058,
       "model": 1,
       "plans": [
         {
           "provider": "SmolLM2-360M-Instruct",
           "tokens": 152,
+          "attempts": 0,
+          "reason": "unconfigured",
           "tool": "get_menu"
         }
       ]
@@ -500,12 +530,14 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 2080,
+      "latency": 1068,
       "model": 1,
       "plans": [
         {
           "provider": "SmolLM2-360M-Instruct",
           "tokens": 160,
+          "attempts": 0,
+          "reason": "unconfigured",
           "tool": "get_menu"
         }
       ]
@@ -517,12 +549,14 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 2000,
+      "latency": 1056,
       "model": 1,
       "plans": [
         {
           "provider": "SmolLM2-360M-Instruct",
           "tokens": 152,
+          "attempts": 0,
+          "reason": "unconfigured",
           "tool": "get_menu"
         }
       ]
@@ -534,7 +568,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 384,
+      "latency": 46,
       "model": 0,
       "plans": []
     },
@@ -545,7 +579,7 @@
       "result": "clarify",
       "violations": 0,
       "calls": 1,
-      "latency": 104,
+      "latency": 21,
       "model": 0,
       "plans": []
     },
@@ -556,7 +590,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 413,
+      "latency": 43,
       "model": 0,
       "plans": []
     }

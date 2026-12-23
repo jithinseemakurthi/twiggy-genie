@@ -294,6 +294,32 @@ test("Isolation, race and agent regressions", async (t) => {
     },
   );
   await t.test(
+    "vague requests ask for direction without adding items",
+    async () => {
+      const a = await actor();
+      const reply = await a.say("I want something good");
+      assert.equal(reply.kind, "clarify");
+      assert.match(reply.message, /\?/);
+      assert.equal((await a.call("cart")).total, 0);
+    },
+  );
+  await t.test(
+    "explicit browsing overrides a dish count but a direct request previews it",
+    async () => {
+      const a = await actor({ city: "Mumbai", diet: "nonveg", allergens: [] });
+      assert.equal(
+        (await a.say("suggest chicken biryani for two")).kind,
+        "suggest",
+      );
+      assert.equal((await a.call("cart")).total, 0);
+      assert.equal((await a.say("chicken biryani for two")).kind, "preview");
+      const cart = await a.call("cart");
+      assert.equal(cart.items[0].quantity, 2);
+      assert.match(cart.items[0].name, /chicken.*biryani/i);
+      assert.equal((await a.call("orders")).length, 0);
+    },
+  );
+  await t.test(
     "a named replacement keeps the current restaurant and count",
     async () => {
       const a = await actor({ allergens: [] });

@@ -286,9 +286,13 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
   const wantsMeat =
     meatDish || rules.diet === "nonveg" || !!(prior && s.search?.meat);
   const browse =
+    !/^(?:i(?: want|'d like) )?(?:something|anything|kuch)(?: nice| good| tasty| delicious| accha)?(?: please)?[.!? ]*$/.test(
+      text,
+    ) &&
     /\b(diff|different|types|kinds|variety|varieties|choices|compare|options|craving|mood|feel like|hungry|starving|comfort|surprise me|tired|rainy|cozy|cosy|crunchy|filling|crispy|refreshing|something|kuch)\b/.test(
       text,
-    ) && !/\b(order|add|swap|replace|remove|bring)\b/.test(text);
+    ) &&
+    !/\b(order|add|swap|replace|remove|bring)\b/.test(text);
 
   const retry = s.retryDiet;
   delete s.retryDiet;
@@ -959,7 +963,9 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       another ||
       inquiry ||
       /\b(find|how about|dikhao|milega|kya mil|kya hai)\b/.test(text) ||
-      (wantsMeat && !/\b(order|add|get me|bring)\b/.test(text)) ||
+      (wantsMeat &&
+        !(meatDish && quantity !== undefined) &&
+        !/\b(order|add|get me|bring)\b/.test(text)) ||
       /^(what|which|where|can you recommend|can i get|do you have|is there)\b/.test(
         text,
       ) ||
