@@ -28,7 +28,7 @@ test("menu to cart, timed review, simulated delivery and cancellation", async ({
     .filter({ hasText: "Mysore Masala Dosa" })
     .getByRole("button", { name: "Add" })
     .click();
-  const total = await page.locator(".billTotal strong").innerText();
+  const total = (await page.locator(".billTotal strong").textContent())!;
   await page.getByText("Add more dishes").click();
   await expect(page.locator(".inBag")).toHaveText("1 in cart");
   await page.locator(".menuBag").click();

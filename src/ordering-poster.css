@@ -1,0 +1,582 @@
+/* The same ink, paper and screened rays as the featured dish. */
+.desk,
+dialog:is(.restaurantMenu, .cartPanel, .reviewPanel) {
+  --ink: #291917;
+  --stock: #fff2da;
+  --orange: #ff7739;
+  --print: url("/food/spice-print.svg") center / 370px auto;
+  --checks: repeating-conic-gradient(#2d1918 0 25%, #ffcc95 0 50%) 0 0 / 18px
+    18px;
+  --rays:
+    radial-gradient(#80311245 1px, transparent 1.3px) 0 0 / 5px 5px,
+    repeating-conic-gradient(
+      from 6deg,
+      #fff2c233 0 8deg,
+      transparent 8deg 18deg
+    ),
+    radial-gradient(#ffc268, #ff642c 70%);
+  --headline: Anton, Impact, sans-serif;
+}
+main .desk .conversation:has(.welcome) {
+  background:
+    var(--print), linear-gradient(130deg, #251719, #45231c 72%, #311b19);
+  border-color: #ffb78060;
+}
+main .desk .conversation .welcome .chatCover h1,
+main .desk .conversation .welcome .chatCover h1 em,
+main .desk .genieHeading strong,
+dialog:is(.restaurantMenu, .cartPanel, .reviewPanel) .dialogTitle h2,
+dialog:is(.cartPanel, .reviewPanel) .billTotal strong {
+  font: 400 29px/1.15 var(--headline);
+  text-transform: uppercase;
+  letter-spacing: 0.005em;
+}
+main .desk .genieHeading strong {
+  font-size: 24px;
+}
+main .desk .conversation .welcome .chatCover h1 {
+  font-size: clamp(28px, 7.4cqw, 64px);
+  max-width: 80%;
+  margin: 8px 0 10px;
+  color: var(--stock);
+}
+main .desk .conversation .welcome .chatCover h1 em {
+  display: inline-block;
+  font-size: inherit;
+  transform: rotate(-4deg);
+  color: var(--citrus);
+}
+.chatBurst {
+  position: absolute;
+  right: 1%;
+  top: 50%;
+  transform: translateY(-50%) rotate(9deg);
+  width: 17%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: var(--rays);
+  border-radius: 50%;
+  box-shadow:
+    0 4px #2a1613,
+    0 0 0 1px #ffbc74;
+}
+.chatBurst img {
+  width: 82%;
+  filter: drop-shadow(1px 4px 0 #441c19);
+}
+.chatBurst:after {
+  content: "";
+  position: absolute;
+  inset: -6%;
+  border: 1px dashed #ffc880a8;
+  border-radius: 50%;
+}
+main .desk .welcome .suggestions button {
+  background: var(--stock);
+  border: 1px solid #411f1a;
+  color: var(--ink);
+  box-shadow: 0 4px #bf552e;
+}
+
+main .desk .welcome .suggestions button:is(:hover, :focus-visible) {
+  background: var(--citrus);
+  box-shadow: 0 4px var(--orange);
+}
+main .desk .conversation .compose {
+  background: #fff9ef;
+  border: 1px solid #b9623740;
+  box-shadow: 0 4px #bb542b;
+}
+main .desk .conversation .compose .send:enabled {
+  background: var(--citrus);
+  color: var(--ink);
+  box-shadow: 0 2px var(--ink);
+}
+main .desk .conversation:not(:has(.welcome)) {
+  background: linear-gradient(#ffe6c4, #fff5e5 80%);
+  border-color: #ffd9a7;
+}
+
+main .desk .conversation .mine {
+  background: var(--ink);
+  color: var(--stock);
+  box-shadow: 0 3px var(--orange);
+}
+main .desk .conversation .bot {
+  background: #fffcf3;
+  border: 1px solid #c77d4f72;
+  color: var(--ink);
+  box-shadow: 0 3px #dfac7d;
+}
+main .desk .conversation .offerNote {
+  border-top: 1px dashed #ae6844;
+  background: #ffdfb0;
+}
+main .desk .conversation .actions .ink,
+main .desk .basket .checkout {
+  box-shadow: 0 3px var(--ink);
+}
+main .desk .basket {
+  background: var(--print), linear-gradient(140deg, #fff6df, #ffdfb9);
+  color: var(--ink);
+  border-color: #efa86c;
+}
+main .desk .basket .genieHeading {
+  border-bottom: 2px dashed #a2543452;
+}
+main .desk .basket .genieHeading strong {
+  color: var(--ink);
+}
+main .desk .basket .emptyBag {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid #a35b34;
+  background: #fff6e3;
+  box-shadow: 0 3px #d48b58;
+  min-height: 104px;
+  padding-left: 34%;
+}
+main .desk .basket .emptyBag:before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: -14%;
+  width: 46%;
+  aspect-ratio: 1;
+  top: 50%;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: var(--rays);
+}
+.emptyBag .orderArt {
+  position: absolute;
+  left: 0;
+  width: 34%;
+  top: 50%;
+  transform: translateY(-50%);
+}
+main .desk .basket .emptyBag :is(a, strong) {
+  grid-column: 1/-1;
+}
+main .desk .basket .budgetBox,
+dialog:is(.reviewPanel, .cartPanel) .dialogScroll .billSummary {
+  background: var(--print), linear-gradient(120deg, #28191a, #48231b);
+  color: var(--stock);
+  box-shadow: 0 4px #b64d27;
+}
+main .desk .basket .budgetBox .editBudget {
+  color: var(--ink);
+}
+dialog:is(.restaurantMenu, .cartPanel, .reviewPanel)[open] {
+  background: #fff1d9;
+  color: var(--ink);
+  box-shadow: 0 24px 100px #14080796;
+  outline: 1px solid #ffcf9860;
+}
+dialog:is(.restaurantMenu, .cartPanel, .reviewPanel)::backdrop {
+  background: #1b0b08aa;
+  backdrop-filter: blur(6px);
+}
+dialog:is(.restaurantMenu, .cartPanel, .reviewPanel) .dialogTitle {
+  background: var(--print), linear-gradient(115deg, #2b1919 25%, #612d1b);
+  color: var(--stock);
+  isolation: isolate;
+  overflow: hidden;
+  padding-bottom: 24px;
+}
+dialog:is(.restaurantMenu, .cartPanel, .reviewPanel) .dialogTitle:before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 43%;
+  right: -6%;
+  top: 50%;
+  transform: translateY(-38%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--rays);
+}
+dialog:is(.restaurantMenu, .cartPanel, .reviewPanel) .dialogTitle:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 9px;
+  background: var(--checks);
+}
+.dialogTitle .orderArt {
+  position: absolute;
+  height: 80px;
+  max-height: 82%;
+  max-width: 27%;
+  right: clamp(58px, 10vw, 75px);
+  top: 5%;
+  filter: drop-shadow(1px 3px #321a19);
+  pointer-events: none;
+}
+dialog:is(.restaurantMenu, .cartPanel, .reviewPanel) .dialogTitle h2 {
+  margin-right: 42%;
+  font-size: clamp(26px, 5.9vw, 38px);
+}
+dialog:is(.restaurantMenu, .cartPanel, .reviewPanel) .dialogTitle .close {
+  background: var(--stock);
+  color: var(--ink);
+  box-shadow: 0 3px var(--ink);
+  top: calc(50% - 26px);
+}
+dialog:is(.restaurantMenu, .cartPanel, .reviewPanel) .dialogTitle .close:hover {
+  background: var(--citrus);
+}
+dialog:is(.restaurantMenu, .cartPanel, .reviewPanel) .stageTitle {
+  color: var(--citrus);
+  max-width: 61%;
+}
+dialog.restaurantMenu .dialogScroll .menuTools {
+  background: #fff1d9;
+}
+dialog.restaurantMenu .menuTools button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--citrus);
+}
+dialog.restaurantMenu .dialogScroll .menuItem,
+dialog.cartPanel .dialogScroll .billItem,
+dialog.reviewPanel .dialogScroll .billItem {
+  background: #fffaf0;
+  border: 1px solid #e7b98b;
+  box-shadow: 0 3px #e8b789;
+  color: var(--ink);
+}
+dialog.restaurantMenu .menuItem .dishCopy h3 {
+  color: var(--ink);
+  font-style: normal;
+  letter-spacing: -0.03em;
+}
+dialog.restaurantMenu .menuItem select {
+  background-color: #ffe9c9;
+  color: var(--ink);
+}
+dialog.restaurantMenu .menuPhoto > span {
+  background: var(--stock);
+  color: var(--ink);
+  border: 1px solid var(--ink);
+  box-shadow: 0 2px var(--ink);
+}
+dialog.restaurantMenu .dialogScroll .dishBuy button,
+dialog:is(.reviewPanel, .cartPanel) .dialogScroll .checkoutActions button.ink {
+  background: var(--citrus);
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
+  box-shadow: 0 3px var(--ink);
+}
+dialog.restaurantMenu .menuBag {
+  background: var(--ink);
+  color: var(--citrus);
+}
+dialog:is(.cartPanel, .reviewPanel) .trip span {
+  background: var(--ink);
+  color: var(--citrus);
+}
+dialog.cartPanel .stepper button {
+  color: var(--ink);
+  background: #ffeed5;
+  border-color: #c99874;
+}
+dialog.cartPanel .stepper button:nth-child(2) {
+  background: var(--citrus);
+  border-color: var(--ink);
+}
+dialog:is(.cartPanel, .reviewPanel) .billTotal strong {
+  font-size: clamp(24px, 5vw, 31px);
+  color: var(--stock);
+}
+dialog:is(.cartPanel, .reviewPanel) .billTotal {
+  padding-bottom: 10px;
+  border-bottom: 1px dashed #ffdab266;
+}
+dialog:is(.cartPanel, .reviewPanel) .dialogScroll .checkoutActions {
+  background: #fff1d9;
+  border-color: #a5663e88;
+}
+dialog:is(.cartPanel, .reviewPanel) .checkoutActions button:not(.ink) {
+  background: #fff9ed;
+  color: var(--ink);
+  border-color: #cf9475;
+}
+dialog:is(.cartPanel, .reviewPanel) .dialogScroll .billSummary .expiry {
+  color: var(--citrus);
+}
+@media (max-width: 515px) {
+  dialog:is(.restaurantMenu, .cartPanel, .reviewPanel) .dialogTitle:before {
+    width: 50%;
+    right: -10%;
+  }
+  .dialogTitle .orderArt {
+    right: 56px;
+    max-width: 23%;
+  }
+  dialog:is(.restaurantMenu, .cartPanel, .reviewPanel) .stageTitle {
+    font-size: 9px;
+    letter-spacing: 0.045em;
+  }
+  dialog:is(.restaurantMenu, .cartPanel, .reviewPanel) .dialogTitle h2 {
+    font-size: 25px;
+  }
+  main .desk .conversation .welcome .chatCover h1 {
+    font-size: 7.8cqw;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chatBurst,
+  .dialogTitle .orderArt {
+    transition: rotate 0.28s;
+  }
+  .chatBurst:hover,
+  .dialogTitle:hover .orderArt {
+    rotate: -7deg;
+  }
+  dialog.restaurantMenu .menuPhoto .foodPhoto > span {
+    transition: scale 0.28s;
+  }
+  dialog.restaurantMenu .menuItem:hover .foodPhoto > span {
+    scale: 1.05;
+  }
+}
+/* Preserve the same identity when the first prompt replaces the welcome cards. */
+main .desk .conversation:not(:has(.welcome)) .genieHeading {
+  background: var(--print), linear-gradient(105deg, #271617, #602e1b);
+  padding: 8px 10px;
+  border-radius: 17px;
+  border-bottom: 3px solid var(--orange);
+}
+main .desk .conversation:not(:has(.welcome)) .genieHeading :is(strong, p) {
+  color: var(--stock);
+}
+main .desk .conversation:not(:has(.welcome)) .genieHeading .budgetShortcut {
+  color: var(--citrus);
+  background: none;
+}
+main .desk .conversation .genieHeading button:not(.budgetShortcut) {
+  background: var(--stock);
+  color: var(--ink);
+}
+main .desk .conversation .genieHeading button:not(.budgetShortcut):hover {
+  background: var(--citrus);
+}
+main .desk .conversation .mealOffer .offerInfo h3 {
+  font: 400 clamp(19px, 2.1vw, 27px)/1.15 var(--headline);
+  letter-spacing: 0.01em;
+  color: var(--ink);
+}
+main .desk .basket .genieHeading strong {
+  font: 400 24px/1.12 var(--headline);
+  letter-spacing: 0.01em;
+}
+main .desk .conversation .welcome .suggestions button {
+  background: var(--stock);
+}
+main
+  .desk
+  .conversation
+  .welcome
+  .suggestions
+  button:is(:focus-visible, :hover) {
+  background: var(--citrus);
+}
+main .desk .basket .cartDish {
+  border-color: #bb744c70;
+}
+main .desk .basket .cartDish .adjust button {
+  color: var(--ink);
+  background: #fff7eb;
+  border-color: #deaf80;
+}
+main .desk .basket .cartDish .adjust button:enabled:hover,
+dialog.cartPanel .stepper button:enabled:hover {
+  background: #ffd193;
+}
+@media (max-width: 515px) {
+  main .desk .conversation:not(:has(.welcome)) .genieHeading {
+    padding: 6px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog:is(.restaurantMenu, .cartPanel, .reviewPanel)
+    :is(.dishBuy button, .checkoutActions button.ink),
+  main .desk .welcome .suggestions button {
+    transition:
+      translate 0.18s,
+      box-shadow 0.18s,
+      background-color 0.18s;
+  }
+  dialog:is(.restaurantMenu, .cartPanel, .reviewPanel)
+    :is(.dishBuy button, .checkoutActions button.ink):enabled:active,
+  main .desk .welcome .suggestions button:enabled:active {
+    translate: 0 3px;
+    box-shadow: none;
+  }
+  dialog[open] .dialogTitle .orderArt {
+    animation: stamp-in 0.32s ease-out;
+  }
+  @keyframes stamp-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px) rotate(-10deg) scale(0.8);
+    }
+  }
+}
+/* Make food and pricing the focus of the catalogue. */
+main .exploreArea nav[aria-label="Cuisine"] button {
+  font-size: 14px;
+  padding-inline: 15px;
+}
+main .exploreArea article .restaurantTile .card {
+  padding: 0;
+  border-radius: 20px;
+  background: #fff1d9;
+  border: 1px solid #5f392a;
+  box-shadow:
+    0 4px #a84e29,
+    0 10px 18px #16090530;
+}
+main .exploreArea article .restaurantTile .card > div {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  padding: 14px;
+  gap: 5px;
+  text-align: left;
+}
+main .exploreArea article .restaurantTile .card > .foodPhoto {
+  height: clamp(148px, 14vw, 220px);
+  border-radius: 0;
+  overflow: hidden;
+}
+main .exploreArea article .restaurantTile .card strong {
+  color: #321d19;
+  font-weight: 800;
+  font-size: clamp(16px, 1.4vw, 21px);
+  line-height: 1.18;
+  letter-spacing: -0.035em;
+  padding: 0;
+}
+main .exploreArea article .restaurantTile .card p.coverDish {
+  margin: 0;
+  font-size: 14px;
+  color: #644431;
+  line-height: 1.35;
+}
+.foodCuisine {
+  order: -1;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: #994019;
+  text-transform: uppercase;
+  font-weight: 800;
+}
+main .exploreArea article .restaurantTile .card .menuStats {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  flex-wrap: wrap;
+  border-top: 1px dashed #cf996c;
+  width: 100%;
+  padding-top: 9px;
+  color: #311b13;
+  font-size: 14px;
+  font-weight: 800;
+}
+main
+  .exploreArea
+  article
+  .restaurantTile
+  .card
+  .menuStats
+  span:last-child:not(:first-child) {
+  font-size: 12px;
+  font-weight: 650;
+  color: #346134;
+}
+main
+  .exploreArea
+  article
+  .restaurantTile
+  .card
+  .menuStats
+  span:last-child:not(:first-child):before {
+  display: none;
+}
+main .exploreArea article .restaurantTile .card b {
+  top: 10px;
+  left: 10px;
+  background: #231713ed;
+  color: #fff5df;
+}
+main .exploreArea .restaurantTile .savePlace {
+  top: 8px;
+  right: 8px;
+}
+main .exploreArea article .restaurantTile .card:focus-visible {
+  outline: 3px solid var(--citrus);
+  outline-offset: 3px;
+}
+main .desk .basket .emptyBag .orderArt {
+  max-height: 94%;
+  left: 16%;
+  transform: translate(-50%, -50%);
+}
+main .desk .conversation .author {
+  color: #72331d;
+  font-weight: 800;
+}
+main .desk .conversation .trace code {
+  font: inherit;
+  display: block;
+}
+main .desk .conversation .dishSignals {
+  gap: 5px;
+}
+@media (max-width: 700px) {
+  main .exploreArea article .restaurantTile .card > div {
+    padding: 10px;
+    gap: 5px;
+  }
+  main .exploreArea article .restaurantTile .card > .foodPhoto {
+    height: clamp(118px, 36vw, 185px);
+  }
+  main .exploreArea article .restaurantTile .card p.coverDish {
+    font-size: 13px;
+  }
+  main .exploreArea nav[aria-label="Cuisine"] button {
+    padding-inline: 11px;
+    font-size: 13px;
+  }
+  main .exploreArea article .restaurantTile .card .menuStats {
+    font-size: 13px;
+  }
+  main .exploreArea article .restaurantTile .card b {
+    left: 7px;
+    top: 9px;
+    font-size: 12px;
+  }
+  main .exploreArea .restaurantTile .savePlace {
+    right: 5px;
+    top: 5px;
+  }
+}
+
+main .returnBar {
+  background: #2d1918;
+  border: 1px solid #ffce9866;
+  box-shadow:
+    0 4px #ae5029,
+    0 10px 22px #1a06093d;
+}
+main .returnBar button:last-child {
+  background: var(--citrus);
+  color: #291917;
+}

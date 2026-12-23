@@ -1,3 +1,4 @@
+import { OrderArt } from "./OrderArt";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -40,7 +41,7 @@ import "@fontsource-variable/dm-sans";
 import "@fontsource-variable/fraunces";
 import "./dining.css";
 import { RestaurantMenu } from "./RestaurantMenu";
-import { FoodPhoto } from "./FoodPhoto";
+
 import "./kitchen.css";
 import "./market.css";
 import "./landing.css";
@@ -51,6 +52,7 @@ import "./feast.css";
 import "./spice.css";
 import "@fontsource/anton/latin-400.css";
 import "./poster.css";
+import "./ordering-poster.css";
 import { Feast } from "./Feast";
 import { Spotlight, highlights } from "./Spotlight";
 import { GenieMark } from "./GenieMark";
@@ -683,11 +685,6 @@ function App() {
                   });
                 }}
               >
-                {c === "All" ? (
-                  <Soup size={20} />
-                ) : (
-                  <FoodPhoto index={cuisines.indexOf(c)} />
-                )}
                 {c}
               </button>
             ))}
@@ -746,7 +743,10 @@ function App() {
                     )}
                     <div>
                       <strong>{r.name}</strong>
-                      <p>{r.cuisine} menu</p>
+                      <p className="coverDish">
+                        {covers[r.id as keyof typeof covers] || r.cuisine}
+                      </p>
+                      <small className="foodCuisine">{r.cuisine}</small>
                       {Number.isFinite(r.min_price) && (
                         <span className="menuStats">
                           <span>From ₹{r.min_price}</span>
@@ -765,7 +765,6 @@ function App() {
                         </span>
                       </b>
                     </div>
-                    <ArrowUpRight size={18} />
                   </button>
                   <button
                     className="savePlace"
@@ -894,6 +893,9 @@ function App() {
           onCancel={() => open("")}
         >
           <div className="dialogTitle">
+            {(panel === "menu" || panel === "cart" || panel === "review") && (
+              <OrderArt stage={panel} />
+            )}
             {["cart", "review", "menu", "orders"].includes(panel) && (
               <div className="stageTitle">
                 {panel === "menu" ? (

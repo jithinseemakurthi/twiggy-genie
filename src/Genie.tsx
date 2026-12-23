@@ -1,9 +1,7 @@
+import { OrderArt } from "./OrderArt";
 import React, { useState, useEffect, useRef } from "react";
 import {
-  Sparkles,
   Star,
-  Flame,
-  Scale,
   MessageSquarePlus,
   Shuffle,
   ArrowRight,
@@ -216,20 +214,6 @@ export function Genie({
           if (!event.startsWith("data: ")) continue;
           const data = JSON.parse(event.slice(6));
           if (data.type === "composing") compose(true);
-          if (data.type === "responseSource")
-            setTrace((old) => [...old, data.source + " · response"]);
-          if (data.type === "planner")
-            setTrace((old) => [
-              ...old,
-              data.provider +
-                " · " +
-                data.tool +
-                (data.reason
-                  ? " · fallback (" + data.reason + ")"
-                  : data.attempts > 1
-                    ? " · retry succeeded"
-                    : ""),
-            ]);
           if (data.type === "tool")
             setTrace((old) =>
               data.stage === "running"
@@ -399,9 +383,8 @@ export function Genie({
           {!dialog.history.length && (
             <div className="welcome">
               <div className="chatCover">
-                <span className="chatSpices" aria-hidden="true">
-                  <img src="/food/pepper.webp" alt="" />
-                  <img src="/food/basil.webp" alt="" />
+                <span className="chatBurst" aria-hidden="true">
+                  <img src="/genie-chat.svg" alt="" />
                 </span>
                 <small>
                   <GenieMark size={20} /> {profile.city} ·{" "}
@@ -457,7 +440,6 @@ export function Genie({
                         }
                       />
                       <span>{s}</span>
-                      <ChevronRight size={17} />
                     </button>
                   );
                 })}
@@ -467,33 +449,7 @@ export function Genie({
           {dialog.history.map((t: any, i: number) => (
             <div key={i}>
               <div className="mine">{t.message}</div>
-              {t.reply && (
-                <div className="author">
-                  <GenieMark size={22} /> Genie{" "}
-                  {t.offer?.matched && (
-                    <span
-                      className="replySource"
-                      title="Matched by Supabase gte-small"
-                    >
-                      AI match
-                    </span>
-                  )}
-                  {t.source && (
-                    <span className="replySource" title={t.source}>
-                      {t.source === "Menu rules" ? (
-                        "Menu rules"
-                      ) : (
-                        <>
-                          <Sparkles size={12} /> AI ·{" "}
-                          {t.source.toLowerCase().includes("nemotron")
-                            ? "Nemotron"
-                            : t.source}
-                        </>
-                      )}
-                    </span>
-                  )}
-                </div>
-              )}
+              {t.reply && <div className="author">Genie</div>}
               {t.reply && (
                 <div className={t.offer ? "bot mealOffer" : "bot"}>
                   {t.offer ? (
@@ -544,7 +500,7 @@ export function Genie({
           {trace.length > 0 && (
             <details className="trace">
               <summary>
-                Tool activity · {trace.length}{" "}
+                Activity · {trace.length}{" "}
                 {trace.length === 1 ? "step" : "steps"}
               </summary>
               {trace.map((t, i) => (
@@ -767,24 +723,7 @@ export function Genie({
         </div>
         {!count ? (
           <div className="emptyBag">
-            <svg className="parcel" viewBox="0 0 172 112" aria-hidden="true">
-              <ellipse cx="85" cy="99" rx="60" ry="6" fill="#183f3420" />
-              <circle cx="86" cy="54" r="51" fill="#fce7ae" />
-              <g
-                stroke="#16483b"
-                strokeWidth="3"
-                strokeLinejoin="round"
-                strokeLinecap="round"
-              >
-                <path d="M74 47V29a14 14 0 0 1 28 0v18" fill="none" />
-                <path fill="#e3a040" d="M53 36l67 -4 8 61-19 6-64 -5z" />
-                <path fill="#ffca63" d="M53 36l54 4 2 59-64 -5z" />
-                <path d="M66 47V32a14 14 0 0 1 28 0v16" fill="none" />
-                <path d="M66 63v4m20-4v4m-16 8q6 7 12 0" fill="none" />
-                <circle cx="26" cy="38" r="4" fill="#ffca63" />
-                <circle cx="141" cy="62" r="3" fill="#ffca63" />
-              </g>
-            </svg>
+            <OrderArt stage="cart" />
             <strong>Your cart is empty</strong>
             <p>Ask Genie for a dish or browse nearby menus.</p>
             <a href="#explore">
@@ -985,15 +924,12 @@ function MealOffer({
           <p>{d.restaurant}</p>
           <div className="offerStats">
             <b>₹{d.price * d.quantity}</b>
-            <span>
-              <Timer size={15} /> {d.eta} min
-            </span>
+            <span>{d.eta} min</span>
           </div>
           {d.rating != null && (
             <div className="dishSignals">
               <Star size={13} fill="currentColor" />
-              {d.rating}
-              <Flame size={14} /> Spice {d.spice}/5
+              {d.rating}· Spice {d.spice}/5
             </div>
           )}
           {d.estimated && <p>City centre estimate</p>}
@@ -1011,8 +947,7 @@ function MealOffer({
           }}
         >
           <summary>
-            <Scale size={16} /> Compare {d.picks.length} picks{" "}
-            <ChevronRight size={16} />
+            Compare {d.picks.length} picks <ChevronRight size={16} />
           </summary>
           {d.picks.map((p: any) => (
             <button

@@ -271,7 +271,6 @@
     font-size: 17px;
   }
 }
-.desk .replySource,
 .desk .dishSignals {
   display: inline-flex;
   align-items: center;
@@ -281,12 +280,7 @@
   letter-spacing: 0;
   color: #4e5546;
 }
-.desk .replySource {
-  padding: 4px 9px;
-  background: #eff2e5;
-  border-radius: 30px;
-  margin-left: 4px;
-}
+
 .desk .dishSignals svg:first-child {
   color: #965306;
 }

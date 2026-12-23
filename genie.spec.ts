@@ -236,7 +236,11 @@ test("mobile demo streams tools, asks before ordering, tracks and cancels", asyn
   await click("Add it");
   await expect(page.getByText("Yes, confirm")).toBeEnabled({ timeout: 15000 });
   await expect(page.locator(".trace")).toContainText("preview order");
-  await expect(page.locator(".replySource").first()).toBeVisible();
+  await expect(page.locator(".replySource")).toHaveCount(0);
+  await expect(page.locator(".author").last()).toHaveText("Genie");
+  await expect(page.locator(".conversation")).not.toContainText(
+    /Nemotron|Menu rules|AI match|Supabase/i,
+  );
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     375,
   );
@@ -261,10 +265,15 @@ test("mobile demo streams tools, asks before ordering, tracks and cancels", asyn
       ["What is in my basket?", "view cart", "cart is empty"],
     ]) {
       await page.getByLabel("Message Genie").fill(question);
+      const stream = page.waitForResponse(
+        (r) => r.url().endsWith("/api/chat") && r.request().method() === "POST",
+        { timeout: 15000 },
+      );
       await click("Send message");
-      await expect(page.locator(".trace")).toContainText("nemotron", {
-        timeout: 15000,
-      });
+      expect(await (await stream).text()).toMatch(/nemotron/i);
+      await expect(page.locator(".conversation")).not.toContainText(
+        /nemotron/i,
+      );
       await expect(page.locator(".trace")).toContainText("✓ " + tool);
       await expect(page.locator(".bot").last()).toContainText(answer);
     }

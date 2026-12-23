@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Clock3, Plus, Search, Star, Flame } from "lucide-react";
+import { Plus, Search, Star } from "lucide-react";
 import { DishArt } from "./FoodPhoto";
 import "./menu.css";
 const suffix = / \((Regular|Large|Combo|Special)\)$/;
@@ -169,9 +169,7 @@ export function RestaurantMenu({
               </small>
               <h3>{name}</h3>
               <div className="dishFacts">
-                <Clock3 size={13} />
-                {d.prep_minutes} min prep <Flame size={13} />
-                Spice {d.spice_level}/5
+                {d.prep_minutes} min prep · Spice {d.spice_level}/5
               </div>
               <p>
                 {d.allergens.length
