@@ -274,6 +274,7 @@ export function app(db: DB, local = false) {
       await q(
         `select r.id,r.name,r.lat,r.lng,r.cuisine,r.is_open,r.rating,r.open_hours,
           min(d.price) as min_price,
+          array_agg(distinct split_part(d.name,' (',1) order by split_part(d.name,' (',1)) filter(where d.name is not null) as dishes,
           count(distinct split_part(d.name,' (',1)) filter (where d.veg_type='veg')::int as veg_count
          from twiggy.restaurants r left join twiggy.dishes d on d.restaurant_id=r.id
          where r.city=$1 and strpos(lower(r.name||' '||r.cuisine),lower($2))>0

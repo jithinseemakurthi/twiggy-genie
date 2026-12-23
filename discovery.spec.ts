@@ -138,3 +138,19 @@ test("send a homepage craving once and leave the cart untouched", async ({
   await expect(page.locator(".emptyBag")).toBeVisible();
   expect(chats).toBe(1);
 });
+
+test("searching a dish opens a filtered menu and clearing it restores the catalog", async ({
+  page,
+}) => {
+  await page.goto(process.env.TEST_URL || "http://127.0.0.1:4317");
+  const input = page.locator("#explore input[type=search]");
+  await input.fill("idli");
+  const first = page.locator(".card").first();
+  await expect(first.locator(".coverDish")).toContainText(/idli/i);
+  await first.click();
+  await expect(page.getByLabel("Search this menu")).toHaveValue("idli");
+  await expect(page.locator(".menuItem").first()).toContainText(/idli/i);
+  await page.getByLabel("Close", { exact: true }).click();
+  await page.getByRole("button", { name: "Reset", exact: true }).click();
+  await expect(page.locator(".card")).toHaveCount(20);
+});

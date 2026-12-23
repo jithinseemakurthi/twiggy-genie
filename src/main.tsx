@@ -53,11 +53,24 @@ import "./spice.css";
 import "@fontsource/anton/latin-400.css";
 import "./poster.css";
 import "./ordering-poster.css";
+import "./explore.css";
 import { Feast } from "./Feast";
 import { Spotlight, highlights } from "./Spotlight";
 import { GenieMark } from "./GenieMark";
 import covers from "./covers.json";
-import { CatalogPhoto } from "./FoodPhoto";
+import { CatalogPhoto, photoKey } from "./FoodPhoto";
+
+const cuisineArt: Record<string, string> = {
+  All: "Veg Thali",
+  "North Indian": "Paneer Butter Masala",
+  "South Indian": "Idli Sambar",
+  Biryani: "Egg Biryani",
+  "Street Food": "Pani Puri",
+  Chinese: "Veg Hakka Noodles",
+  Healthy: "Quinoa Salad",
+  Seafood: "Fish Fry",
+  Desserts: "Rasmalai",
+};
 
 async function readList(
   load: Promise<unknown>,
@@ -249,14 +262,21 @@ function App() {
   }, [city, catalogAttempt]);
   const openRestaurants = rows.filter((r) => r.is_open);
   const picks = highlights(openRestaurants);
+  const cityCuisines = [
+    "All",
+    ...cuisines.filter((c) => rows.some((r) => r.cuisine === c)),
+  ];
+  const term = search.trim().toLowerCase();
+  const matchDish = (r: any): string | undefined =>
+    term
+      ? r.dishes?.find((name: string) => name.toLowerCase().includes(term))
+      : undefined;
   const results = rows.filter(
     (r) =>
       (!savedOnly || saved.includes(r.id)) &&
       (!onlyOpen || r.is_open) &&
       (filter === "All" || r.cuisine === filter) &&
-      (r.name + " " + r.cuisine)
-        .toLowerCase()
-        .includes(search.trim().toLowerCase()),
+      ((r.name + " " + r.cuisine).toLowerCase().includes(term) || matchDish(r)),
   );
   if (sort === "Top rated") results.sort((a, b) => b.rating - a.rating);
   if (sort === "Lowest price")
@@ -374,6 +394,7 @@ function App() {
         budget: Number(demoBudget),
       });
       const guest = await refresh();
+      if (!craving.trim()) window.scrollTo({ top: 0, behavior: "instant" });
       if (guest?.kind === "eval" && craving.trim())
         startTurn({ id: guest.id, message: craving.trim() });
       ask("");
@@ -618,27 +639,61 @@ function App() {
           {!loadingCatalog && rows.length > 0 && (
             <div className="cityPulse">
               <span />
-              {openRestaurants.length} open now in {city} <i />{" "}
-              {new Set(rows.map((r) => r.cuisine)).size} cuisines
+              {city} <i /> {openRestaurants.length} open now
             </div>
           )}
           <div className="browseHead">
             <h2>
-              Explore restaurants{" "}
-              <span aria-live="polite">
-                {loadingCatalog ? "…" : results.length}
-              </span>
+              Explore <em>restaurants</em>
             </h2>
             <label className="search catalog">
               <Search size={18} />
               <input
                 type="search"
-                aria-label="Search restaurants or cuisines"
-                placeholder="Search restaurants or cuisines"
+                aria-label="Search restaurants or cuisines, or find a dish"
+                placeholder="Search dishes, places or cuisines"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
             </label>
+          </div>
+          <nav aria-label="Cuisine">
+            <select
+              aria-label="Filter by cuisine"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+            >
+              {cityCuisines.map((c) => (
+                <option key={c} value={c}>
+                  {c === "All" ? "All cuisines" : c}
+                </option>
+              ))}
+            </select>
+            {cityCuisines.map((c) => (
+              <button
+                key={c}
+                aria-pressed={filter === c}
+                onClick={(e) => {
+                  setFilter(c);
+                  e.currentTarget.scrollIntoView({
+                    block: "nearest",
+                    inline: "nearest",
+                  });
+                }}
+              >
+                <CatalogPhoto name={cuisineArt[c]} />
+                <span className="categoryName">{c}</span>
+              </button>
+            ))}
+          </nav>
+          <div className="marketActions">
+            <span role="status" className="resultCount">
+              {loadingCatalog
+                ? "Loading…"
+                : results.length +
+                  " " +
+                  (results.length === 1 ? "place" : "places")}
+            </span>
             <div className="sortControls">
               <button
                 aria-pressed={onlyOpen}
@@ -671,27 +726,6 @@ function App() {
                 <button onClick={resetSearch}>Reset</button>
               )}
             </div>
-          </div>
-          {shop.bar}
-          <nav aria-label="Cuisine">
-            {[
-              "All",
-              ...cuisines.filter((c) => rows.some((r) => r.cuisine === c)),
-            ].map((c) => (
-              <button
-                key={c}
-                aria-pressed={filter === c}
-                onClick={(e) => {
-                  setFilter(c);
-                  e.currentTarget.scrollIntoView({
-                    block: "nearest",
-                    inline: "nearest",
-                  });
-                }}
-              >
-                {c}
-              </button>
-            ))}
             <button
               className="savedFilter"
               aria-pressed={savedOnly}
@@ -700,7 +734,8 @@ function App() {
               <Heart size={16} fill={savedOnly ? "currentColor" : "none"} />{" "}
               Saved ({rows.filter((r) => saved.includes(r.id)).length})
             </button>
-          </nav>
+            {shop.bar}
+          </div>
           {!panel && error && (
             <p className="notice" role="alert">
               {error}
@@ -729,27 +764,34 @@ function App() {
           )}
           <article>
             {results.map((r) => {
+              const match = matchDish(r);
+              const feature =
+                match || covers[r.id as keyof typeof covers] || r.cuisine;
               return (
                 <div className="restaurantTile" key={r.id}>
                   <button
                     className={r.is_open ? "card" : "card closed"}
-                    onClick={() => loadMenu(r)}
+                    onClick={() =>
+                      loadMenu({ ...r, menuSearch: match ? term : "" })
+                    }
                   >
-                    {r.id === "R112" ? (
+                    {r.id === "R112" && !match ? (
                       <span className="foodPhoto seafoodPair">
                         <CatalogPhoto name="Prawn Curry" />
                         <CatalogPhoto name="Fish Fry" />
                       </span>
                     ) : (
                       <CatalogPhoto
-                        name={covers[r.id as keyof typeof covers]}
+                        name={
+                          photoKey(feature)
+                            ? feature
+                            : covers[r.id as keyof typeof covers]
+                        }
                       />
                     )}
                     <div>
                       <strong>{r.name}</strong>
-                      <p className="coverDish">
-                        {covers[r.id as keyof typeof covers] || r.cuisine}
-                      </p>
+                      <p className="coverDish">{feature}</p>
                       <small className="foodCuisine">{r.cuisine}</small>
                       {Number.isFinite(r.min_price) && (
                         <span className="menuStats">
@@ -962,6 +1004,7 @@ function App() {
                     viewCart={() => open("cart")}
                     key={selected.id}
                     restaurant={selected}
+                    initialSearch={selected.menuSearch}
                     dishes={menu.filter((d) => d.restaurant_id === selected.id)}
                     profile={user?.profile}
                     shop={shop}

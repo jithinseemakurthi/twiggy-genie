@@ -26,6 +26,7 @@ if (!process.env.DATABASE_URL) {
         const menu = dishes.filter((d) => d.restaurant_id === r.id);
         return {
           ...r,
+          dishes: [...new Set(menu.map((d) => d.name.split(" (")[0]))].sort(),
           min_price: menu.length ? Math.min(...menu.map((d) => d.price)) : null,
           veg_count: new Set(
             menu

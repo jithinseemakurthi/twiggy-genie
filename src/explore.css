@@ -1,0 +1,645 @@
+#explore {
+  --ink: #2d1b16;
+  --pap: #fff8ed;
+  --accent: #b93513;
+  --line: #dfd3c1;
+  position: relative;
+  isolation: isolate;
+  color: var(--ink);
+  padding: 38px 0 102px;
+  margin-top: 36px;
+  scroll-margin-top: 0;
+}
+#explore::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  transform: none;
+  width: auto;
+  height: auto;
+  background: var(--pap);
+  box-shadow: 0 0 0 100vmax var(--pap);
+  clip-path: inset(0 -100vmax);
+}
+#explore .cityPulse {
+  margin: 0 0 9px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: #654838;
+  font-weight: 750;
+  font-size: 14px;
+}
+#explore .cityPulse span {
+  background: #36844a;
+  box-shadow: 0 0 0 4px #d9e8cf;
+  margin-left: 4px;
+}
+#explore .cityPulse i {
+  background: #a1846a;
+}
+#explore .browseHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin: 0 0 24px;
+}
+#explore .browseHead h2 {
+  margin: 0;
+  font:
+    400 clamp(34px, 4vw, 62px)/1.18 Anton,
+    sans-serif;
+  letter-spacing: -0.018em;
+  color: var(--ink);
+  text-transform: uppercase;
+}
+#explore h2 em {
+  font-style: normal;
+  color: var(--accent);
+}
+#explore .catalog {
+  border-radius: 16px;
+  border: 1px solid #dfd1bf;
+  box-shadow: 0 4px 10px #66391409;
+  background: #fff;
+  min-height: 52px;
+  width: min(41%, 460px);
+  margin: 0;
+  flex: none;
+  padding: 0 16px;
+}
+#explore .catalog svg {
+  color: var(--accent);
+  flex: none;
+}
+#explore .catalog input[type="search"] {
+  width: 100%;
+  min-width: 0;
+  color: var(--ink);
+  font-size: 16px;
+  background: transparent;
+  padding: 0;
+}
+#explore .catalog input::placeholder {
+  color: #766458;
+}
+#explore .catalog:focus-within {
+  box-shadow: 0 0 0 3px #e2613436;
+  border-color: var(--accent);
+}
+#explore nav {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 14px;
+  overflow: visible;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  background: none;
+  border: 0;
+}
+#explore nav button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: end;
+  justify-content: flex-start;
+  height: clamp(88px, 8.4vw, 126px);
+  min-width: 0;
+  padding: 14px;
+  border: 0;
+  border-radius: 18px;
+  background: #402016;
+  color: #fff;
+  box-shadow: none;
+  transform: none;
+}
+#explore nav button .foodPhoto {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  z-index: -2;
+}
+#explore nav button:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    175deg,
+    #19090005 16%,
+    #19090036 40%,
+    #190900e8 100%
+  );
+}
+#explore .categoryName {
+  font-size: clamp(15px, 1.38vw, 21px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.13;
+  text-shadow: 0 1px 6px #160502a6;
+}
+#explore nav button[aria-pressed="true"] {
+  outline: 3px solid #ca461d;
+  outline-offset: 3px;
+}
+#explore nav button[aria-pressed="true"] .categoryName {
+  color: #fff;
+}
+#explore .marketActions,
+#explore .marketActions .sortControls,
+#explore .marketActions .tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  position: static;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  width: auto;
+  margin: 0;
+  color: var(--ink);
+}
+#explore .marketActions {
+  margin: 24px 0 20px;
+  padding: 0 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+#explore .resultCount {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  margin-right: 10px;
+}
+#explore .marketActions .tools {
+  margin-left: auto;
+}
+#explore .marketActions :is(button, select) {
+  background: #fffdf8;
+  color: var(--ink);
+  color-scheme: light;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  margin: 0;
+  min-height: 44px;
+  min-width: 44px;
+  width: auto;
+  padding: 0 15px;
+  font:
+    700 14px "DM Sans Variable",
+    sans-serif;
+  box-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+#explore .marketActions select {
+  padding-right: 8px;
+}
+#explore .marketActions button:hover {
+  border-color: #ad6a40;
+  background: #ffedda;
+}
+#explore .marketActions button:is(.ink, [aria-pressed="true"]) {
+  color: white;
+  background: var(--ink);
+  border-color: var(--ink);
+}
+#explore article {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 26px 20px;
+  margin: 0;
+}
+#explore .restaurantTile {
+  position: relative;
+  min-width: 0;
+  --photo: clamp(168px, 14.7vw, 234px);
+}
+#explore .restaurantTile .card {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  align-items: stretch;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  background: #fff;
+  border: 0;
+  border-radius: 22px;
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow:
+    0 0 0 1px #43271c12,
+    0 6px 18px #5d37200c;
+  transform: none;
+  transition: box-shadow 0.22s ease;
+}
+#explore .card > .foodPhoto {
+  height: var(--photo);
+  width: 100%;
+  border-radius: 0;
+  position: relative;
+  inset: auto;
+  transform: none;
+}
+#explore .card > .foodPhoto:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 38%, #17090115 50%, #190a02e0);
+}
+#explore .card > div {
+  padding: 16px;
+  gap: 6px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  text-align: left;
+  width: 100%;
+  position: static;
+}
+#explore .card strong {
+  font-size: clamp(17px, 1.48vw, 23px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.18;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+#explore .card p.coverDish {
+  position: absolute;
+  bottom: calc(100% - var(--photo) + 14px);
+  left: 16px;
+  right: 14px;
+  color: white;
+  font:
+    650 clamp(19px, 1.62vw, 26px)/1.12 "Fraunces Variable",
+    serif;
+  letter-spacing: -0.035em;
+  text-shadow: 0 2px 6px #1709048c;
+  white-space: normal;
+  overflow: visible;
+  margin: 0;
+}
+#explore .card .foodCuisine {
+  order: 0;
+  font-size: 14px;
+  text-transform: none;
+  letter-spacing: 0;
+  color: #716057;
+  font-weight: 550;
+}
+#explore .card .menuStats {
+  margin-top: auto;
+  border: 0;
+  padding-top: 6px;
+  display: flex;
+  gap: 3px 6px;
+  flex-wrap: wrap;
+  font-size: 15px;
+  color: var(--ink);
+  font-weight: 800;
+}
+#explore .card .menuStats span:last-child:not(:first-child) {
+  font-size: 13px;
+  color: #3e6941;
+}
+#explore .card b {
+  flex-direction: row;
+  top: 13px;
+  left: 13px;
+  background: #154f38;
+  color: white;
+  border: 0;
+  box-shadow: none;
+  gap: 5px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 9px;
+  font-size: 14px;
+  line-height: 1;
+}
+#explore .card b svg {
+  position: static;
+  color: #fff3c1;
+  width: 13px;
+  height: 13px;
+}
+#explore .card:not(.closed) .availability {
+  display: none;
+}
+#explore .card.closed b .availability {
+  margin: 0;
+}
+#explore .card.closed b {
+  background: #3e312c;
+}
+#explore .card.closed > .foodPhoto {
+  filter: saturate(0.45);
+}
+#explore .savePlace {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 44px;
+  height: 44px;
+  background: #fffdf8;
+  color: #3d2217;
+  border: none;
+  box-shadow: 0 2px 7px #2d1b1622;
+}
+#explore .savePlace[aria-pressed="true"] {
+  color: #bf3117;
+  background: #fff0e5;
+}
+#explore
+  :is(
+    .catalogStatus,
+    .disclaimer,
+    .emptySearch,
+    .emptySearch p,
+    .emptySearch strong
+  ) {
+  color: #624e41;
+}
+#explore :is(button, select, a):focus-visible {
+  outline: 3px solid #1b65c8;
+  outline-offset: 3px;
+  scroll-margin-block: 90px;
+}
+@media (hover: hover) {
+  #explore .restaurantTile:hover .card {
+    box-shadow: 0 8px 26px #51231225;
+  }
+  #explore nav button:hover .foodPhoto > span {
+    transform: translate(-50%, -50%) scale(1.07);
+  }
+}
+@media (max-width: 1100px) {
+  #explore article {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+  #explore .resultCount {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  #explore nav button {
+    padding: 10px;
+    white-space: normal;
+    text-align: left;
+  }
+  #explore .marketActions :is(button, select) {
+    padding: 0 10px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 820px) {
+  #explore .restaurantTile {
+    --photo: clamp(140px, 30vw, 212px);
+  }
+  #explore article {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  #explore .catalog {
+    width: 100%;
+    min-height: 46px;
+  }
+  #explore .browseHead {
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  #explore nav {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  #explore nav:has(button:nth-of-type(7)) {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  #explore nav:has(button:nth-of-type(7)) button {
+    grid-column: span 3;
+  }
+  #explore nav:has(button:nth-of-type(7)) button:nth-last-child(-n + 3) {
+    grid-column: span 4;
+  }
+  #explore nav:has(button:nth-of-type(5):last-child) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  #explore nav:has(button:nth-of-type(5):last-child) button {
+    grid-column: span 2;
+  }
+  #explore
+    nav:has(button:nth-of-type(5):last-child)
+    button:nth-last-child(-n + 2) {
+    grid-column: span 3;
+  }
+  #explore nav button {
+    height: 65px;
+    border-radius: 13px;
+    padding: 8px;
+  }
+  #explore .categoryName {
+    font-size: 14px;
+  }
+  #explore .marketActions {
+    margin: 14px 0;
+    padding-bottom: 12px;
+  }
+  #explore .marketActions .tools {
+    margin: 0;
+  }
+  #explore .marketActions .tools button svg {
+    display: block;
+  }
+}
+@media (max-width: 540px) {
+  #explore {
+    padding-top: 20px;
+    margin-top: 18px;
+  }
+  #explore .cityPulse {
+    font-size: 12px;
+    margin-bottom: 6px;
+  }
+  #explore .browseHead h2 {
+    font-size: clamp(27px, 8.6vw, 40px);
+  }
+  #explore .catalog input::placeholder {
+    font-size: 14px;
+  }
+  #explore .marketActions,
+  #explore .marketActions .sortControls,
+  #explore .marketActions .tools {
+    gap: 5px;
+  }
+  #explore .marketActions :is(button, select) {
+    font-size: 12px;
+    padding: 0 9px;
+    gap: 4px;
+  }
+  #explore .marketActions .tools {
+    width: 100%;
+  }
+  #explore .marketActions .tools button {
+    flex: 1;
+    white-space: nowrap;
+  }
+  #explore .marketActions .tools .ink {
+    flex: auto;
+  }
+  #explore .marketActions .sortControls {
+    display: contents;
+  }
+  #explore .marketActions .savedFilter {
+    margin-left: auto;
+  }
+  #explore .restaurantTile {
+    --photo: clamp(118px, 38vw, 190px);
+  }
+  #explore article {
+    gap: 16px 12px;
+  }
+  #explore .restaurantTile .card {
+    border-radius: 16px;
+  }
+  #explore .card > div {
+    padding: 11px;
+    gap: 4px;
+  }
+  #explore .card strong {
+    font-size: 16px;
+  }
+  #explore .card .foodCuisine {
+    font-size: 13px;
+  }
+  #explore .card p.coverDish {
+    left: 10px;
+    right: 8px;
+    bottom: calc(100% - var(--photo) + 10px);
+    font-size: 17px;
+  }
+  #explore .card b {
+    top: 9px;
+    left: 8px;
+    font-size: 12px;
+    padding: 6px;
+  }
+  #explore .savePlace {
+    top: 3px;
+    right: 3px;
+    background: radial-gradient(circle, #fffdf8 56%, transparent 58%);
+    box-shadow: none;
+  }
+  #explore .card .menuStats {
+    font-size: 13px;
+    flex-direction: column;
+    align-items: start;
+  }
+  #explore .card .menuStats span:last-child:not(:first-child) {
+    font-size: 12px;
+  }
+}
+@media (max-width: 370px) {
+  #explore .marketActions :is(button, select) {
+    padding-inline: 6px;
+  }
+  #explore .marketActions svg {
+    display: none;
+  }
+  #explore .marketActions .tools button svg {
+    display: none;
+  }
+  #explore .categoryName {
+    font-size: 12px;
+  }
+  #explore .marketActions select {
+    max-width: 94px;
+  }
+  #explore .card strong {
+    font-size: 15px;
+  }
+  #explore .card p.coverDish {
+    font-size: 15px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #explore * {
+    transition: none !important;
+    animation: none !important;
+  }
+  #explore .foodPhoto > span {
+    transform: translate(-50%, -50%) !important;
+  }
+}
+#explore nav select {
+  display: none;
+}
+#explore .marketActions .tools button svg {
+  flex-shrink: 0;
+}
+#explore .marketActions .tools button {
+  min-width: fit-content;
+}
+@media (max-width: 540px) {
+  #explore .marketActions .tools button {
+    padding-inline: 7px;
+  }
+  #explore nav:has(button:nth-of-type(7)) button {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 540px) and (max-height: 680px) {
+  #explore {
+    padding-top: 12px;
+  }
+  #explore .cityPulse {
+    display: none;
+  }
+  #explore .browseHead {
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  #explore nav {
+    display: block;
+  }
+  #explore nav button {
+    display: none;
+  }
+  #explore nav select {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    padding-inline: 12px;
+    border-radius: 14px;
+    background: white;
+    color: var(--ink);
+    border: 1px solid var(--line);
+    font:
+      650 14px "DM Sans Variable",
+      sans-serif;
+  }
+  #explore .marketActions {
+    margin: 8px 0 12px;
+    padding-bottom: 8px;
+  }
+}

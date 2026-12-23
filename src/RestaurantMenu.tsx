@@ -34,6 +34,7 @@ export function RestaurantMenu({
   shop,
   preview,
   viewCart,
+  initialSearch = "",
 }: {
   restaurant: any;
   dishes: Dish[];
@@ -41,8 +42,9 @@ export function RestaurantMenu({
   shop: any;
   preview: boolean;
   viewCart: () => void;
+  initialSearch?: string;
 }) {
-  const [q, search] = useState(""),
+  const [q, search] = useState(initialSearch),
     [order, sort] = useState("Recommended"),
     [filter, choose] = useState("All"),
     [selection, select] = useState<Record<string, string>>({});
