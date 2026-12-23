@@ -18,4 +18,8 @@ grant select,insert,update,delete on twiggy.cart_items,twiggy.confirmations to t
 grant select,insert,update(status) on twiggy.orders to twiggy_runtime;
 grant select,insert on twiggy.order_items to twiggy_runtime;
 grant select,insert,update on twiggy.rooms,twiggy.dialogues to twiggy_runtime;
+grant select,insert,update on twiggy.quotas to twiggy_runtime;
+alter table twiggy.quotas enable row level security;
+drop policy if exists runtime_quota on twiggy.quotas;
+create policy runtime_quota on twiggy.quotas to twiggy_runtime using (true) with check (true);
 commit;

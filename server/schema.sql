@@ -43,3 +43,7 @@ create table if not exists twiggy.dialogues(
  session_id text primary key references twiggy.sessions(digest) on delete cascade,
  state jsonb not null default '{}', revision int not null default 0, busy_until timestamptz
 );
+create table if not exists twiggy.quotas(
+  bucket text primary key, hits integer not null, expires timestamptz not null
+);
+create index if not exists quota_expiry on twiggy.quotas(expires);

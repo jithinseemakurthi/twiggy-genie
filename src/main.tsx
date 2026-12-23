@@ -299,9 +299,13 @@ function App() {
         open("");
       } else {
         const result = await api(panel, Object.fromEntries(form));
-        if (result.verify) {
+        if (result.verify || result.signIn) {
           open("login");
-          warn("Check your email to confirm, then sign in.");
+          warn(
+            result.signIn
+              ? "Sign in with your email and password."
+              : "Check your email to confirm, then sign in.",
+          );
           return;
         }
         const u = await refresh();

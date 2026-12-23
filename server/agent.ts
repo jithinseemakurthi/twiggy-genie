@@ -10,7 +10,6 @@ import { cloudMatch } from "./cloud-match.js";
 import { rank } from "./model.js";
 import { composeReply, decide } from "./llm.js";
 import { commerceService } from "./commerce.js";
-import { rateLimit } from "express-rate-limit";
 type State = {
   pending?: {
     confirmation_id: string;
@@ -1410,7 +1409,6 @@ export function genie(api: Express, db: DB) {
   });
   api.post(
     "/api/chat",
-    rateLimit({ limit: 240, windowMs: 60000 }),
     async (req, res) => {
       const { message, revision } = z
         .strictObject({

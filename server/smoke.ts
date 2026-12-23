@@ -13,12 +13,14 @@ async function request(
     method: body ? "POST" : "GET",
     headers: {
       "Content-Type": "application/json",
-      ...(token ? { Authorization: "Bearer " + token } : {}),
+      ...(token ? { Cookie: token } : {}),
     },
     body: JSON.stringify(body),
   });
   console.log(path, r.status);
   assert.equal(r.status, expected);
+  if (path === "demo")
+    return { token: r.headers.get("set-cookie")?.split(";")[0] };
   return r.json().catch(() => null);
 }
 const health = await request("health");
@@ -32,8 +34,8 @@ const profile = {
   allergens: ["peanut"],
   budget: 500,
 };
-const a = (await request("eval/token", profile)).token;
-const b = (await request("eval/token", profile)).token;
+const a = (await request("demo", profile)).token;
+const b = (await request("demo", profile)).token;
 assert.ok(a && b && a !== b);
 const first = await request("me", undefined, a);
 await request(

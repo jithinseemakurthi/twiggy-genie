@@ -4,10 +4,10 @@
 
 ## Claude Code
 
-Start PowerShell in this repository. For an isolated judging account, run the following. This assigns the token directly to the shell environment without printing it.
+Start PowerShell in this repository. For local judging only, point the MCP client at http://127.0.0.1:4317/mcp and run the following. This assigns the token directly to the shell environment without printing it.
 
 ```powershell
-$base = 'https://twiggy-genie-weld.vercel.app'
+$base = 'http://127.0.0.1:4317'
 $profile = '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 $env:TWIGGY_MCP_TOKEN = (Invoke-RestMethod -Method Post -Uri "$base/api/eval/token" -ContentType 'application/json' -Body $profile).token
 claude
@@ -40,10 +40,10 @@ Search and menu accept q, cuisine, quantity, minRating, minPrice, maxPrice, diet
 
 ## Reproduce the checks
 
-Run `npm test` for the local suite. To exercise all eight tools on production with two fresh evaluator sessions, run the following after npm ci. This places and cancels a simulated order and revokes both sessions.
+Run `npm test` for the local suite. To exercise all eight tools locally with two fresh evaluator sessions, run the following after npm ci. This places and cancels a simulated order and revokes both sessions.
 
 ```powershell
-node --import tsx --input-type=module -e "import {checkMcp} from './server/mcp-check.ts'; await checkMcp('https://twiggy-genie-weld.vercel.app')"
+node --import tsx --input-type=module -e "import {checkMcp} from './server/mcp-check.ts'; await checkMcp('http://127.0.0.1:4317')"
 ```
 
 The SDK check covers authenticated discovery, unsafe dish rejection, profile isolation, cart edits, stale previews, high-value double confirmation, tracking, cancellation and replay. Inspector CLI was also used for live tools/list and tools/call with view_cart. The Claude Code client requires interactive project approval.

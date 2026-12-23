@@ -105,7 +105,14 @@ test("Twiggy Genie integration", async (t) => {
         password: "demo-password-123",
       };
       const signup = await call("signup", creds);
-      const cookie = signup.headers.get("set-cookie")!.split(";")[0];
+      assert.deepEqual(await signup.json(), { signIn: true });
+      const duplicate = await call("signup", creds);
+      assert.equal(duplicate.status, signup.status);
+      assert.deepEqual(await duplicate.json(), { signIn: true });
+      assert.equal(duplicate.headers.get("set-cookie"), null);
+      const cookie = (await call("login", creds)).headers
+        .get("set-cookie")!
+        .split(";")[0];
       assert.equal((await call("profile", profile, "", cookie)).status, 200);
       const mintAssistant = async () => {
         const r = await call("mcp/token", {}, "", cookie);

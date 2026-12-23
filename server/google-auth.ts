@@ -1,6 +1,5 @@
 import { browserSessionPolicy } from "./session-policy.js";
 import type { Express } from "express";
-import { rateLimit } from "express-rate-limit";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { DB } from "./db.ts";
@@ -54,7 +53,7 @@ export function googleAuth(
     return { auth, storage };
   }
 
-  api.post("/api/auth/google", rateLimit({ limit: 30, windowMs: 60000 }), async (req, res) => {
+  api.post("/api/auth/google", async (req, res) => {
     if (!origin)
       return res.status(503).json({ error: "Google sign-in is unavailable here. Use email or try the demo." });
     if (req.get("origin") !== origin) return res.sendStatus(403);
@@ -71,7 +70,7 @@ export function googleAuth(
       .json({ url: data.url });
   });
 
-  api.get(callbackPath, rateLimit({ limit: 30, windowMs: 60000 }), async (req, res) => {
+  api.get(callbackPath, async (req, res) => {
     res.clearCookie(name, cookie);
     res.set("Referrer-Policy", "no-referrer");
     let context: z.infer<typeof flowCookie> | undefined;
@@ -100,7 +99,7 @@ export function googleAuth(
       );
       const [account] = await db.query("select id from twiggy.users where id=$1 and kind='supabase'", [identity.id]);
       if (!account) return finish("conflict");
-      res.cookie("sid", await issue(account.id, 720), { ...cookie, maxAge: 43200000 });
+      res.cookie("sid", await issue(account.id, 60), { ...browserSessionPolicy(secure), maxAge: 3600000 });
       return finish("ok");
     } catch {
       return finish("failed");

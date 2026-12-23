@@ -25,6 +25,10 @@ test("local mobile signup, browse and logout", async ({ page }) => {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.locator("dialog .ink").click();
+  await expect(page.getByText("Sign in with your email and password.")).toBeVisible();
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.locator("dialog .ink").click();
   await page.getByLabel("Home city").selectOption("Pune");
   await page.getByLabel("Delivery address").fill("Test address");
   await page.getByLabel("peanut").check();

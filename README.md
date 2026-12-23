@@ -20,11 +20,11 @@ If NVIDIA fails or is unavailable on Vercel, Genie uses the first eligible pre-r
 
 Use Streamable HTTP at `https://twiggy-genie-weld.vercel.app/mcp`. This endpoint accepts authenticated MCP POSTs. Opening it in a browser without credentials returns 401. [Integration guide and example calls](MCP.md).
 
-For an existing account open **Profile → Connect an AI assistant → Create 1-hour token**. For judging, POST a fresh JSON profile to `/api/eval/token` as shown below and use the returned token in the same way. Keep tokens out of prompts, commits and screenshots.
+For an existing account open **Profile → Connect an AI assistant → Create 1-hour token**. For local judging only, POST a fresh JSON profile to `/api/eval/token` as shown below and use the returned token in the same way. Keep tokens out of prompts, commits and screenshots.
 
 ## Commerce API
 
-Use a session cookie or the evaluator bearer token. Send JSON for POST requests. All prices are rupees, with no fees. Each cart belongs to one user and one restaurant.
+Use a session cookie or a local evaluator bearer token. Send JSON for POST requests. All prices are rupees, with no fees. Each cart belongs to one user and one restaurant.
 
 | Method and path | Request or result |
 |---|---|
@@ -69,7 +69,7 @@ Run `node --import tsx server/smoke.ts https://twiggy-genie-weld.vercel.app` to 
 For the hosted app, seed privately with a schema owner, provision a dedicated non-owner login named twiggy_runtime without elevated privileges, and apply server/runtime.sql as owner. Use the runtime login with a TLS-enabled transaction pooler URL for DATABASE_URL on Vercel. Configure SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY alongside it. Redeploy and check that /api/health reports supabase with 120 restaurants. Test the evaluator endpoint and sign-in separately. Do not put the owner connection or Supabase secret key into Vercel.
 Run npm test for in-memory integration tests. For mobile UI testing, start the local app, run npx playwright install chromium and npx playwright test browser.spec.ts. This creates a test account. Optional CHROME_PATH selects an existing Chromium executable.
 
-GET /api/health reports restaurant count and auth mode. POST /api/eval/token accepts JSON and creates a fresh isolated profile with a one-hour bearer session.
+GET /api/health reports restaurant count and auth mode. Only local development accepts evaluator requests. POST /api/eval/token accepts JSON and creates a fresh isolated profile with a one-hour bearer session.
 
     {"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}
 
@@ -99,7 +99,7 @@ The new 15 English and 15 Hinglish conversations improved from 5/30 to 30/30. Al
 
 The earlier concurrent run used rules for 9 of 17 selections. Vercel logged 13 HTTP 429 responses across that deployment. Old logs did not identify each evaluation case. The new suite also used NVIDIA for all 34 calls on the sequential baseline despite 25 failed conversations. The language fixes and the traffic changes address separate problems.
 
-One warm server instance spaces requests 1.45 seconds apart. The planner retries a transient failure at most once within a 6.5 second budget and respects Retry-After. A long cooldown, persistent error or invalid selection still triggers a constrained fallback. Separate serverless instances do not share a quota counter. This run does not guarantee zero fallbacks at higher traffic.
+One warm server instance spaces requests 1.45 seconds apart. The planner retries a transient failure at most once within a 6.5 second budget and respects Retry-After. A long cooldown, persistent error or invalid selection still triggers a constrained fallback. Hosted API instances share PostgreSQL quotas. Apply server/schema.sql and server/runtime.sql before deploying, then server/retention.sql as the database owner for hourly cleanup. This run does not guarantee zero fallbacks at higher traffic.
 
 The mobile menu now scrolls independently with a fixed close control. Chrome checked widths 320, 360, 844 (landscape), 820, 1280 and 1440. The bottom of the message box moved from 689 to 377 pixels on an 844 × 390 screen and from 605 to 541 on a 320 × 568 screen. A five-message chat stayed scrollable with checkout visible.
 

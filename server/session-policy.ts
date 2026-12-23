@@ -25,8 +25,10 @@ export function sessionCredential(
 export function allowBrowserWrite(
   site: string | undefined,
   origin: string | undefined,
+  expected?: string,
 ) {
   return (
-    origin !== "null" && (!site || site === "same-origin" || site === "none")
+    (origin === undefined || (origin !== "null" && origin === expected)) &&
+    (!site || site === "same-origin" || site === "none")
   );
 }

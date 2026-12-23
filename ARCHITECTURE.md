@@ -24,7 +24,7 @@ Only a single validated call is accepted. The server binds identity, order ID an
                                                             ↓
     Web application → /api routes → authenticated user → commerceService → PostgreSQL
 
-Each HTTP request has a fresh MCP server and stateless transport. No worker stores client identity between requests. SQL resolves the bearer token to one owner. An evaluator session or a child session created in Profile can use MCP. Browser session cookies alone cannot. A child session cannot access standard profile routes, expires after at most an hour and is removed when the parent is deleted. One child per session is enforced by a unique index.
+Each HTTP request has a fresh MCP server and stateless transport. No worker stores client identity between requests. SQL resolves the bearer token to one owner. Hosted MCP requires a child session created in Profile. Local judging also accepts evaluator tokens. Browser session cookies alone cannot. A child session cannot access standard profile routes, expires after at most an hour and is removed when the parent is deleted. One child per session is enforced by a unique index.
 
 Zod validates inputs and projects outputs to the tool contract, excluding private addresses, raw coordinates and free-text descriptions. The tool responses include structuredContent and serialized text. Approved orders are simulated. The client must actually obtain consent before it passes confirmed=true. An MCP flag cannot independently demonstrate human consent.
 
@@ -34,7 +34,7 @@ Zod validates inputs and projects outputs to the tool contract, excluding privat
                       ↓                       (PGlite locally)
                Supabase Auth when configured
 
-The browser receives an HTTP-only SameSite Strict cookie. A random opaque session token is stored as a digest in the database. Local passwords use salted scrypt. In hosted mode Supabase verifies credentials and the API issues its own 12-hour session. Signing out removes that session. Supabase-side revocations are not synchronized with active app sessions.
+The browser receives an HTTP-only SameSite Strict cookie. A random opaque session token is stored as a digest in the database. Local passwords use salted scrypt. In hosted mode Supabase verifies credentials and the API issues its own one-hour session. Signing out removes that session. Supabase-side revocations are not synchronized with active app sessions.
 
 The server resolves identity from a cookie or bearer session. Profile updates use only that identity. Evaluator accounts have no password and use independent tokens. Catalog reads are public. Restaurant descriptions are untrusted and excluded from listing responses.
 
@@ -44,7 +44,11 @@ The server resolves identity from a cookie or bearer session. Profile updates us
 
 The importer runs a transaction and preserves organizer IDs. Embedded PostgreSQL keeps development reproducible without Docker. The Vercel API uses a three-connection pool per instance against Supabase's transaction pooler. The database owner seeds through a separate connection. The runtime role can read the catalog and manage profiles and sessions but cannot create tables or read evaluation answers. The anonymous and authenticated Data API roles have no access to the private schema.
 
-Before heavier traffic, add scheduled cleanup of expired sessions and evaluation users and a distributed rate limiter.
+Hosted deployments use atomic PostgreSQL quotas across instances. Vercel requests use the platform client address header. Other environments use the socket address. Every hosted API and MCP request counts toward 300 requests per minute per network address. Sign-in and OAuth share 30 per minute. Demo creation allows five per address and 60 globally per hour. Hosted evaluator bearer issuance is disabled. Demo sessions use cookies only.
+
+Chat permits 12 turns per session per minute, 20 per demo account or 100 per member per hour, and separate hourly totals of 240 demo and 1,200 member turns. These count requests rather than provider tokens or dollars. Group creation, streams, MCP, reads and commerce writes have additional account limits in server/quotas.ts.
+
+Run server/retention.sql as the owner after applying the schema and grants. At minute 17 hourly, the job removes expired counters, sessions with their dialogues and expired rooms. It removes up to 500 demo accounts older than seven days per run with their carts and simulated orders, skipping accounts with sessions or hosted rooms. Registered accounts and orders are retained.
 
 ## Checkout and simulation
 

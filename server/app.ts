@@ -7,6 +7,7 @@ import express from "express";
 import helmet from "helmet";
 import cookies from "cookie-parser";
 import { rateLimit } from "express-rate-limit";
+import { allowed, network, accountLimits } from "./quotas.js";
 import { z } from "zod";
 import {
   randomBytes,
@@ -74,6 +75,11 @@ export function app(db: DB, local = false) {
     throw Error("Incomplete hosted configuration");
   if (process.env.NODE_ENV === "production" && !hosted && !local)
     throw Error("Hosted database and auth required in production");
+  const restricted =
+    hosted || (process.env.NODE_ENV === "production" && !local);
+  const siteOrigin = restricted
+    ? process.env.GOOGLE_AUTH_ORIGIN || "https://twiggy-genie-weld.vercel.app"
+    : undefined;
   api.use(
     helmet({
       strictTransportSecurity: false,
@@ -92,7 +98,11 @@ export function app(db: DB, local = false) {
     res.set("Cache-Control", "no-store");
     if (
       req.method === "POST" &&
-      !allowBrowserWrite(req.get("Sec-Fetch-Site"), req.get("Origin"))
+      !allowBrowserWrite(
+        req.get("Sec-Fetch-Site"),
+        req.get("Origin"),
+        siteOrigin ?? "http://" + req.get("host"),
+      )
     ) {
       return res
         .status(403)
@@ -102,6 +112,29 @@ export function app(db: DB, local = false) {
       return res.sendStatus(415);
     next();
   });
+  if (!restricted && !local) {
+    api.use(
+      ["/api/demo", "/api/eval/token"],
+      rateLimit({ limit: 120, windowMs: 60000 }),
+    );
+    api.use("/api/chat", rateLimit({ limit: 240, windowMs: 60000 }));
+  }
+  api.use(["/api", "/mcp"], async (req, res, next) => {
+    if (
+      restricted &&
+      !(await allowed(db, res, ["network:" + network(req), 300]))
+    )
+      return;
+    next();
+  });
+  api.use(
+    ["/api/login", "/api/signup", "/api/auth/google"],
+    async (req, res, next) => {
+      if (!local && !(await allowed(db, res, ["auth:" + network(req), 30])))
+        return;
+      next();
+    },
+  );
   api.get("/api/health", async (_, res) => {
     const [r] = await q(
       "select count(*)::int restaurants from twiggy.restaurants",
@@ -119,16 +152,28 @@ export function app(db: DB, local = false) {
   googleAuth(api, db, hosted, issue);
   api.post(
     ["/api/eval/token", "/api/demo"],
-    rateLimit({ limit: 120, windowMs: 60000 }),
+
     async (req, res) => {
+      const demo = req.path.toLowerCase().replace(/\/+$/, "") === "/api/demo";
+      if (restricted && !demo) return res.sendStatus(404);
       const p = profile.parse(req.body);
+      if (
+        restricted &&
+        !(await allowed(
+          db,
+          res,
+          ["demo:" + network(req), 5, 3600],
+          ["demo-global", 60, 3600],
+        ))
+      )
+        return;
       const id = randomUUID();
       await q("insert into twiggy.users(id,kind,profile)values($1,'eval',$2)", [
         id,
         JSON.stringify(p),
       ]);
       const token = await issue(id, 60);
-      if (req.path === "/api/demo") {
+      if (demo) {
         res
           .cookie("sid", token, {
             ...cookiePolicy,
@@ -140,7 +185,7 @@ export function app(db: DB, local = false) {
   );
   api.post(
     ["/api/signup", "/api/login"],
-    rateLimit({ limit: 30, windowMs: 60000 }),
+
     async (req, res) => {
       const { email, password } = z
         .object({
@@ -178,7 +223,7 @@ export function app(db: DB, local = false) {
       } else if (signup) {
         const salt = randomBytes(16).toString("hex");
         id = randomUUID();
-        const created = await q(
+        await q(
           "insert into twiggy.users(id,email,password_hash,kind)values($1,$2,$3,'local') on conflict(email) do nothing returning id",
           [
             id,
@@ -186,10 +231,7 @@ export function app(db: DB, local = false) {
             salt + ":" + (await derive(password, salt)).toString("hex"),
           ],
         );
-        if (!created.length)
-          return res
-            .status(409)
-            .json({ error: "Account unavailable. Try signing in." });
+        return res.json({ signIn: true });
       } else {
         const [u] = await q(
           "select * from twiggy.users where email=$1 and kind='local'",
@@ -204,9 +246,9 @@ export function app(db: DB, local = false) {
         id = u.id;
       }
       res
-        .cookie("sid", await issue(id, 720), {
+        .cookie("sid", await issue(id, hosted ? 60 : 720), {
           ...cookiePolicy,
-          maxAge: 43200000,
+          maxAge: hosted ? 3600000 : 43200000,
         })
         .json({ ok: true });
     },
@@ -238,19 +280,19 @@ export function app(db: DB, local = false) {
   api.all("/mcp", async (req, res) => {
     res.set("Cache-Control", "no-store");
     const origin = req.get("origin");
-    const allowed =
+    const allowedOrigins =
       process.env.NODE_ENV === "production"
         ? ["https://twiggy-genie-weld.vercel.app"]
         : [
             "http://localhost:" + (process.env.PORT || 4317),
             "http://127.0.0.1:" + (process.env.PORT || 4317),
           ];
-    if (origin && !allowed.includes(origin)) return res.sendStatus(403);
+    if (origin && !allowedOrigins.includes(origin)) return res.sendStatus(403);
     const token = sessionCredential(req.headers.authorization, undefined);
     const [user] = token
       ? await q(
-          "select u.id,u.profile from twiggy.sessions s join twiggy.users u on u.id=s.owner where s.digest=$1 and s.expires>now() and (u.kind='eval' or s.parent_digest is not null)",
-          [hash(token)],
+          "select u.id,u.profile from twiggy.sessions s join twiggy.users u on u.id=s.owner where s.digest=$1 and s.expires>now() and ((u.kind='eval' and $2::boolean) or (u.kind<>'eval' and s.parent_digest is not null))",
+          [hash(token), !restricted],
         )
       : [];
     if (!user)
@@ -260,6 +302,7 @@ export function app(db: DB, local = false) {
         .json({ error: "Valid MCP bearer token required." });
     if (req.method !== "POST") return res.set("Allow", "POST").sendStatus(405);
     if (!req.is("application/json")) return res.sendStatus(415);
+    if (restricted && !(await allowed(db, res, ["mcp:" + user.id, 60]))) return;
     await handleMcp(req, res, db, user);
   });
   api.use("/api", async (req, res, next) => {
@@ -271,6 +314,17 @@ export function app(db: DB, local = false) {
       [digest],
     );
     if (!user) return res.sendStatus(401);
+    if (restricted && user.kind === "eval" && req.headers.authorization)
+      return res.sendStatus(401);
+    if (
+      restricted &&
+      !(await allowed(
+        db,
+        res,
+        ...accountLimits(req, user.id, digest, user.kind === "eval"),
+      ))
+    )
+      return;
     res.locals = { user, digest };
     next();
   });
