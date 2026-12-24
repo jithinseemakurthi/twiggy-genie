@@ -160,3 +160,25 @@ test("two HTTP instances share production quotas and serve recommendations offli
   }
   assert.equal(external.mock.callCount(), 0);
 });
+
+test("signup and resend share a global ceiling and a per-address cooldown", async (t) => {
+  const db = await connect(true);
+  t.after(() => db.close());
+  await seed(db);
+  const { take, verificationLimits } = await import("./quotas.js");
+  const attempt = async (n: number, resend: boolean, address = String(n)) => {
+    for (const limit of verificationLimits(
+      "test-" + n,
+      address + "@example.test",
+      resend,
+    ))
+      if (!(await take(db, limit))) return false;
+    return true;
+  };
+  assert(await attempt(1, false));
+  assert.equal(await attempt(2, true, "1"), false);
+  const results = await Promise.all(
+    Array.from({ length: 12 }, (_, i) => attempt(i + 3, i % 2 === 0)),
+  );
+  assert.equal(results.filter(Boolean).length, 9);
+});

@@ -1279,13 +1279,35 @@ function App() {
                         disabled={busy}
                         onClick={signInWithGoogle}
                       >
-                        Continue with Google
+                        <img
+                          src="/google-sign-in.svg"
+                          width="180"
+                          height="40"
+                          alt="Sign in with Google"
+                        />
                       </button>
                       <p className="authHelp">
-                        {panel === "signup"
-                          ? "Use Google for instant access. Verification emails are limited to project team addresses during this demo."
-                          : "Use Google or sign in with your verified email."}
+                        Google shares your email and basic profile with Supabase
+                        to sign you in to Twiggy Genie.{" "}
+                        <a
+                          href="/privacy.html"
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          Privacy policy
+                        </a>
                       </p>
+                      <div className="emailDivider">
+                        {panel === "signup"
+                          ? "Or create an account with email"
+                          : "Or sign in with email"}
+                      </div>
+                      {panel === "signup" && (
+                        <small>
+                          We’ll send a verification link. Check your spam folder
+                          if it doesn’t arrive.
+                        </small>
+                      )}
                       <label>
                         Email
                         <input type="email" name="email" required />

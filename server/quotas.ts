@@ -3,6 +3,20 @@ import type { Request, Response } from "express";
 import type { DB } from "./db.js";
 
 export type Budget = [string, number, number?];
+// A 24-hour period can overlap at most 25 of these one-hour buckets.
+// Cap app-initiated verification attempts at 250 even across a bucket reset.
+export function verificationLimits(
+  ip: string,
+  email: string,
+  resend: boolean,
+): Budget[] {
+  return [
+    ...(resend ? [["resend:" + ip, 3, 3600] as Budget] : []),
+    ["verification-ip:" + ip, 6, 3600],
+    ["verification-address:" + email, 1, 60],
+    ["verification-global", 10, 3600],
+  ];
+}
 export async function take(db: DB, [key, limit, seconds = 60]: Budget) {
   const bucket = createHash("sha256").update(key).digest("hex");
   const rows = await db.query(

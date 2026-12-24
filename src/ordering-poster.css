@@ -611,7 +611,12 @@ main .genieHome:is(:hover, :focus-visible) {
 .desk .micFeedback button { margin-left: auto; color: #762a10; background: transparent; text-decoration: underline }
 main .desk .compose button[aria-pressed="true"] { background: #c43716; color: white; border-radius: 50% }
 dialog .authHelp { color: #56372b; background: #fff1d6; padding: 12px; border-radius: 14px; line-height: 1.45; font-size: 15px }
-dialog form button.googleEntry { background: #fff; color: #2b1916; border: 1px solid #cb9778; font-weight: 750 }
+dialog form button.googleEntry { background: transparent; border: 0; padding: 2px; box-shadow: none; justify-self: center; margin: 0 auto; }
+dialog .googleEntry img { display: block; width: 180px; height: 40px }
+dialog .googleEntry:hover img { filter: drop-shadow(0 2px 3px #27191526) }
+dialog .authHelp a { color: #763311; text-decoration: underline }
+dialog .emailDivider { display: flex; align-items: center; gap: 10px; color: #654331; font-weight: 650; font-size: 14px; text-align: center }
+dialog .emailDivider:before, dialog .emailDivider:after {content:""; flex: 1; height: 1px; background:#dcc7b3}
 dialog:is(.loginPanel,.signupPanel) .dialogTitle {
   background: #351b17 url("/food/spice-print.svg") center / 410px;
   padding: 18px 16px;

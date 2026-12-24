@@ -7,7 +7,12 @@ import express from "express";
 import helmet from "helmet";
 import cookies from "cookie-parser";
 import { rateLimit } from "express-rate-limit";
-import { allowed, network, accountLimits } from "./quotas.js";
+import {
+  allowed,
+  network,
+  accountLimits,
+  verificationLimits,
+} from "./quotas.js";
 import { z } from "zod";
 import {
   randomBytes,
@@ -231,47 +236,41 @@ export function app(db: DB, local = false) {
           },
         );
         const options = { emailRedirectTo: siteOrigin };
+        if (
+          (signup || resend) &&
+          !(await allowed(
+            db,
+            res,
+            ...verificationLimits(network(req), email, resend),
+          ))
+        )
+          return;
         if (resend) {
-          if (
-            !(await allowed(
-              db,
-              res,
-              ["resend:" + network(req), 3, 3600],
-              ["resend-email:" + email, 1, 60],
-            ))
-          )
-            return;
           const { error } = await auth.resend({
             type: "signup",
             email,
             options,
           });
           if (error)
-            return res
-              .status(error.status === 429 ? 429 : 400)
-              .json({
-                error:
-                  "Could not send a link. Wait a few minutes or continue with Google.",
-              });
+            return res.status(error.status === 429 ? 429 : 400).json({
+              error:
+                "Could not send a link. Wait a few minutes or continue with Google.",
+            });
           return res.json({ verify: true });
         }
         const { data, error } = signup
           ? await auth.signUp({ email, password, options })
           : await auth.signInWithPassword({ email, password });
         if (error?.status === 429)
-          return res
-            .status(429)
-            .json({
-              error:
-                "Too many requests. Please wait before trying again or continue with Google.",
-            });
+          return res.status(429).json({
+            error:
+              "Too many requests. Please wait before trying again or continue with Google.",
+          });
         if (signup && error)
-          return res
-            .status(400)
-            .json({
-              error:
-                "Could not create the account. Check your address and password or continue with Google.",
-            });
+          return res.status(400).json({
+            error:
+              "Could not create the account. Check your address and password or continue with Google.",
+          });
         if (error)
           return res
             .status(401)
