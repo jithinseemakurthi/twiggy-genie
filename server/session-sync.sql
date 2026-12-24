@@ -17,4 +17,18 @@ as $check$
 $check$;
 revoke all on function twiggy.session_active(text) from public, anon, authenticated;
 grant execute on function twiggy.session_active(text) to twiggy_runtime;
+create or replace function twiggy.session_identity(token_digest text)
+returns table (display_name text, photo text)
+language sql stable security definer set search_path = ''
+as $identity$
+ select left(coalesce(nullif(trim(u.raw_user_meta_data->>'full_name'),''),
+                      nullif(trim(u.raw_user_meta_data->>'name'),'')), 100),
+        left(coalesce(nullif(u.raw_user_meta_data->>'avatar_url',''),
+                      u.raw_user_meta_data->>'picture'), 1024)
+ from twiggy.sessions s join auth.users u on u.id=s.owner
+ where s.digest=token_digest and s.parent_digest is null
+   and twiggy.session_active(token_digest);
+$identity$;
+revoke all on function twiggy.session_identity(text) from public, anon, authenticated;
+grant execute on function twiggy.session_identity(text) to twiggy_runtime;
 commit;

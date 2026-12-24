@@ -91,7 +91,12 @@ export function app(db: DB, local = false) {
       referrerPolicy: { policy: "strict-origin-when-cross-origin" },
       contentSecurityPolicy: {
         directives: {
-          "img-src": ["'self'", "data:", "https://tile.openstreetmap.org"],
+          "img-src": [
+            "'self'",
+            "data:",
+            "https://tile.openstreetmap.org",
+            "https://lh3.googleusercontent.com",
+          ],
           "connect-src": ["'self'", "https://routing.openstreetmap.de"],
         },
       },
@@ -252,11 +257,9 @@ export function app(db: DB, local = false) {
             !confirmed?.email_confirmed_at ||
             confirmed.email?.toLowerCase() !== email
           ) {
-            return res
-              .status(401)
-              .json({
-                error: "Check the address or open a fresh verification link.",
-              });
+            return res.status(401).json({
+              error: "Check the address or open a fresh verification link.",
+            });
           }
           const restored = await auth.setSession(tokens);
           if (
@@ -264,20 +267,16 @@ export function app(db: DB, local = false) {
             restored.data.user?.id !== confirmed.id ||
             restored.data.session?.access_token !== tokens.access_token
           )
-            return res
-              .status(401)
-              .json({
-                error:
-                  "This link has expired. Sign in with your original password.",
-              });
+            return res.status(401).json({
+              error:
+                "This link has expired. Sign in with your original password.",
+            });
           const update = await auth.updateUser({ password });
           if (update.error && update.error.code !== "same_password")
-            return res
-              .status(400)
-              .json({
-                error:
-                  "Could not set this password. Try a stronger password or use your original one.",
-              });
+            return res.status(400).json({
+              error:
+                "Could not set this password. Try a stronger password or use your original one.",
+            });
         }
         if (
           (signup || resend) &&
@@ -439,7 +438,25 @@ export function app(db: DB, local = false) {
     res.locals = { user, digest };
     next();
   });
-  api.get("/api/me", (_, res) => res.json(res.locals.user));
+  api.get("/api/me", async (_, res) => {
+    const { user, digest } = res.locals;
+    if (!hosted || user.kind !== "supabase") return res.json(user);
+    const [identity] = await q("select * from twiggy.session_identity($1)", [
+      digest,
+    ]);
+    if (!identity) return res.sendStatus(401);
+    const photo = z
+      .string()
+      .url()
+      .max(1024)
+      .regex(/^https:\/\/lh3\.googleusercontent\.com\//)
+      .safeParse(identity.photo);
+    return res.json({
+      ...user,
+      displayName: identity.display_name || undefined,
+      avatarUrl: photo.success ? photo.data : undefined,
+    });
+  });
   api.post("/api/mcp/:action", async (req, res) => {
     if (
       !req.cookies.sid ||

@@ -265,3 +265,48 @@ test("repeat signup keeps sign-in available while verification cools down", asyn
     dialog.getByRole("button", { name: "Sign in", exact: true }),
   ).toBeEnabled();
 });
+
+test("profile shows the member photo and name, with a compact mobile fallback", async ({
+  page,
+}) => {
+  const avatarUrl = "https://lh3.googleusercontent.com/a/fixture";
+  await page.route("**/api/me", (route) =>
+    route.fulfill({
+      json: {
+        id: "member",
+        email: "member@example.org",
+        displayName: "Anu Kumar",
+        avatarUrl,
+        kind: "supabase",
+        profile: {},
+      },
+    }),
+  );
+  await page.route(avatarUrl, (route) =>
+    route.fulfill({
+      path: "public/genie-chat.svg",
+      contentType: "image/svg+xml",
+    }),
+  );
+  await page.goto(process.env.TEST_URL || "http://127.0.0.1:4317");
+  const account = page.getByLabel("Profile", { exact: true });
+  await expect(account.locator(".accountFirstName")).toHaveText("Anu");
+  await expect(account.locator("img")).toBeVisible();
+  for (const width of [1280, 1051, 820, 390, 320]) {
+    await page.setViewportSize({ width, height: 820 });
+    await expect(account.locator("img")).toBeInViewport();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+  await account.click();
+  await expect(page.locator(".accountSummary")).toContainText("Anu Kumar");
+  await expect(page.locator(".accountSummary")).toContainText(
+    "member@example.org",
+  );
+  await page.unroute(avatarUrl);
+  await page.route(avatarUrl, (route) => route.abort());
+  await page.reload();
+  await expect(account.locator(".accountPortrait")).toHaveText("AK");
+  await expect(account.locator(".accountPortrait")).toBeVisible();
+});

@@ -631,3 +631,60 @@ dialog:is(.loginPanel,.signupPanel) form button.ink {
 dialog:is(.loginPanel,.signupPanel) .dialogScroll { background: #fffaf0 }
 dialog.loginPanel form label.passwordChoice {display:flex;align-items:center;gap:10px;line-height:1.4;cursor:pointer}
 dialog.loginPanel form label.passwordChoice input {width:20px;height:20px;min-height:20px;flex:none;accent-color:#351b17}
+#root > header button.account.hasIdentity {
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:4px 13px 4px 5px;
+  border-radius:32px;
+  min-height:44px;
+}
+#root > header .account.hasIdentity .accountPortrait,
+dialog .accountSummary .accountPortrait {
+  display:inline-grid;
+  place-items:center;
+  width:36px;
+  height:36px;
+  flex:none;
+  background:#381e18;
+  color:#fff1d6;
+  border-radius:50%;
+  overflow:hidden;
+  font:750 14px/1 "DM Sans Variable",sans-serif;
+  letter-spacing:0;
+}
+#root .accountPortrait img {
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  border-radius:50%;
+}
+#root > header .account .accountFirstName {
+  max-width: min(10vw,130px);
+  text-overflow:ellipsis;
+  overflow:hidden;
+  white-space:nowrap;
+}
+dialog .accountSummary {
+  display:flex;
+  align-items:center;
+  gap:14px;
+  padding:16px;
+  border-radius:20px;
+  color:#fff1d6;
+  background:#351b17 url("/food/spice-print.svg") center / 400px;
+  overflow-wrap:anywhere;
+}
+dialog .accountSummary .accountPortrait {
+  width:56px;
+  height:56px;
+  font-size:20px;
+  outline:2px solid #e8fa41;
+}
+dialog .accountSummary strong {color:#fff1d6;font-size:19px;line-height:1.2}
+dialog.profilePanel .accountSummary .accountEmail {color:#ffdcc0;margin:4px 0 0;font-size:14px}
+@media(max-width:1050px){
+  #root > header button.account.hasIdentity {width:44px;padding:4px;justify-content:center}
+  #root > header .account.hasIdentity :is(.accountFirstName,svg) {display:none}
+}

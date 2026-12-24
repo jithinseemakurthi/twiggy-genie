@@ -113,6 +113,42 @@ async function api(path: string, body?: any) {
     );
   return json;
 }
+function accountName(user: any): string {
+  if (user?.kind === "eval") return "Demo guest";
+  const name = user?.displayName?.trim();
+  if (name) return name;
+  const handle = user?.email
+    ?.split("@")[0]
+    .split("+")[0]
+    .replace(/[._-]+/g, " ")
+    .trim();
+  return handle
+    ? handle.charAt(0).toUpperCase() + handle.slice(1)
+    : "My account";
+}
+
+function Portrait({ user }: { user: any }) {
+  const [failed, setFailed] = useState("");
+  const names = accountName(user).split(/\s+/);
+  const initials = (
+    names[0][0] + (names.length > 1 ? names[names.length - 1][0] : "")
+  ).toUpperCase();
+  return (
+    <span className="accountPortrait" aria-hidden="true">
+      {user.avatarUrl && failed !== user.avatarUrl ? (
+        <img
+          src={user.avatarUrl}
+          referrerPolicy="no-referrer"
+          alt=""
+          onError={() => setFailed(user.avatarUrl)}
+        />
+      ) : (
+        initials
+      )}
+    </span>
+  );
+}
+
 function App() {
   const [authEmail, setAuthEmail] = useState("");
   const [emailWait, setEmailWait] = useState(0);
@@ -527,13 +563,27 @@ function App() {
           {city} <ChevronDown size={15} aria-hidden="true" />
         </button>
         <button
-          className="ink account"
+          className={user ? "ink account hasIdentity" : "ink account"}
+          title={user ? accountName(user) : undefined}
+          aria-haspopup="dialog"
           aria-label={preview ? "Preview" : user ? "Profile" : "Sign in"}
           disabled={preview}
           onClick={() => open(user ? "profile" : "login")}
         >
-          <UserRound size={17} />
-          <span>{preview ? "Preview" : user ? "Profile" : "Sign in"}</span>
+          {user ? (
+            <>
+              <Portrait user={user} />
+              <span className="accountFirstName">
+                {accountName(user).split(/\s+/)[0]}
+              </span>
+              <ChevronDown size={15} aria-hidden="true" />
+            </>
+          ) : (
+            <>
+              <UserRound size={17} />
+              <span>{preview ? "Preview" : "Sign in"}</span>
+            </>
+          )}
         </button>
         {p.city && (
           <button
@@ -1172,7 +1222,15 @@ function App() {
                     </>
                   ) : panel === "profile" ? (
                     <>
-                      {user.email && <p>{user.email}</p>}
+                      <div className="accountSummary">
+                        <Portrait user={user} />
+                        <div>
+                          <strong>{accountName(user)}</strong>
+                          <div className="accountEmail">
+                            {user.email || "Temporary demo account"}
+                          </div>
+                        </div>
+                      </div>
                       <h3>
                         <MapPin size={17} />
                         Delivery

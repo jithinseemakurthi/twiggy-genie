@@ -19,7 +19,7 @@ test("Google OAuth exchanges a browser-bound PKCE code and issues a Twiggy sessi
     "create role anon",
     "create role authenticated",
     "create role twiggy_runtime",
-    "create table auth.users(id uuid primary key,banned_until timestamptz,deleted_at timestamptz)",
+    "create table auth.users(id uuid primary key,banned_until timestamptz,deleted_at timestamptz, raw_user_meta_data jsonb)",
     "create table auth.sessions(id uuid primary key,user_id uuid,not_after timestamptz)",
     ...readFileSync("server/session-sync.sql", "utf8")
       .trim()
@@ -273,10 +273,20 @@ test("Google OAuth exchanges a browser-bound PKCE code and issues a Twiggy sessi
     .getSetCookie()
     .find((cookie) => cookie.startsWith("sid="))!;
   assert.match(sid, /HttpOnly; SameSite=Strict/);
+  await db.query("update auth.users set raw_user_meta_data=$1 where id=$2", [
+    JSON.stringify({
+      full_name: "Anu Kumar",
+      picture: "https://lh3.googleusercontent.com/a/test",
+      unrelated: "private",
+    }),
+    id,
+  ]);
   const me = await fetch(base + "/api/me", {
     headers: { cookie: sid.split(";")[0] },
   });
   assert.deepEqual(await me.json(), {
+    displayName: "Anu Kumar",
+    avatarUrl: "https://lh3.googleusercontent.com/a/test",
     id,
     email: "google-fixture@example.org",
     profile: {},
