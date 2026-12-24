@@ -1,3 +1,4 @@
+import { GoogleEntry } from "./GoogleEntry";
 import { OrderArt } from "./OrderArt";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -432,17 +433,18 @@ function App() {
     return () => observer.disconnect();
   }, [onHome]);
   const shop = useCommerce(api, user, panel, open, warn, rows, loadMenu);
-  async function signInWithGoogle() {
+  async function signInWithGoogle(credential: string) {
     wait(true);
     warn("");
     try {
-      const result = await api("auth/google", {
-        city,
-        group: location.hash.startsWith("#group=") ? location.hash : "",
-      });
-      location.assign(result.url);
-    } catch (e: any) {
-      warn(e.message);
+      await api("auth/google/credential", { credential });
+      const params = new URLSearchParams({ google: "ok", city });
+      location.replace(
+        "/?" +
+          params +
+          (location.hash.startsWith("#group=") ? location.hash : ""),
+      );
+    } finally {
       wait(false);
     }
   }
@@ -1310,19 +1312,11 @@ function App() {
                     </>
                   ) : (
                     <>
-                      <button
-                        type="button"
-                        className="googleEntry"
-                        disabled={busy}
-                        onClick={signInWithGoogle}
-                      >
-                        <img
-                          src="/google-sign-in.svg"
-                          width="180"
-                          height="40"
-                          alt="Sign in with Google"
-                        />
-                      </button>
+                      <GoogleEntry
+                        api={api}
+                        busy={busy}
+                        onCredential={signInWithGoogle}
+                      />
                       <p className="authHelp">
                         Google shares your email and basic profile with Supabase
                         to sign you in to Twiggy Genie.{" "}

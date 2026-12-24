@@ -54,6 +54,29 @@ test("Google OAuth exchanges a browser-bound PKCE code and issues a Twiggy sessi
     ".dGVzdA";
   let passwordChanges = 0;
   const provider = createServer(async (req, res) => {
+    if (req.url === "/auth/v1/token?grant_type=id_token") {
+      const body = [];
+      for await (const part of req) body.push(part);
+      const { provider, id_token, nonce } = JSON.parse(
+        Buffer.concat(body).toString(),
+      );
+      const ok =
+        provider === "google" &&
+        id_token === createHash("sha256").update(nonce).digest("hex");
+      res.writeHead(ok ? 200 : 400, { "Content-Type": "application/json" });
+      return res.end(
+        JSON.stringify(
+          ok
+            ? {
+                access_token: accessToken,
+                refresh_token: "test-refresh",
+                expires_in: 3600,
+                user: verified,
+              }
+            : { message: "Invalid token" },
+        ),
+      );
+    }
     if (req.url === "/auth/v1/user") {
       res.setHeader("Content-Type", "application/json");
       if (req.headers.authorization !== "Bearer " + signupToken) {
@@ -117,6 +140,45 @@ test("Google OAuth exchanges a browser-bound PKCE code and issues a Twiggy sessi
   });
   await once(server, "listening");
   const base = "http://127.0.0.1:" + (server.address() as AddressInfo).port;
+  await t.test(
+    "Google browser credentials require the originating browser challenge and Supabase verification",
+    async () => {
+      const post = (
+        path: string,
+        cookie = "",
+        credential = "",
+        source = origin,
+      ) =>
+        fetch(base + "/api/auth/google/" + path, {
+          method: "POST",
+          headers: {
+            Origin: source,
+            cookie,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ credential }),
+        });
+      const start = await post("nonce");
+      assert.equal(start.status, 200);
+      const challenge = (await start.json()).nonce;
+      const cookie = start.headers.get("set-cookie")!.split(";")[0];
+      assert.match(
+        start.headers.get("set-cookie")!,
+        /HttpOnly; SameSite=Strict/,
+      );
+      assert.equal((await post("credential", "", challenge)).status, 400);
+      assert.equal(
+        (await post("credential", cookie, challenge, "https://wrong.example"))
+          .status,
+        403,
+      );
+      assert.equal((await post("credential", cookie, "other")).status, 401);
+      const done = await post("credential", cookie, challenge);
+      assert.equal(done.status, 200);
+      assert.match(done.headers.get("set-cookie")!, /sid=.*HttpOnly/);
+      assert.deepEqual(await done.json(), { ok: true });
+    },
+  );
   await t.test(
     "duplicate signup returns the actual cooldown without spending hourly sends",
     async () => {

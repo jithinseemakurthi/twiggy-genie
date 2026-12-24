@@ -201,11 +201,16 @@ session. Local database mode continues to support email sign-in and demos.
 Set `GOOGLE_AUTH_ORIGIN` to the exact site origin that initiates sign-in. Use
 that origin for both the browser URL and the application configuration.
 
-When configuring the provider, enable Google in Supabase Auth with a Google
-OAuth web client. Register the callback shown by Supabase in the Google
-client, typically `https://<project-ref>.supabase.co/auth/v1/callback`. Add
-`<GOOGLE_AUTH_ORIGIN>/api/auth/google/callback` to the Supabase redirect
-allowlist. Keep the Google client secret in the provider configuration.
+Enable Google in Supabase Auth. Register the exact production origin under
+Authorized JavaScript origins on the same Google OAuth web client used in
+`src/GoogleEntry.tsx`. The client ID is public. Keep the secret in Supabase.
+Google Identity Services returns a credential through a popup. The server
+exchanges it with Supabase using the browser's HttpOnly nonce cookie. Leave
+nonce checking enabled. Google controls the name shown during brand review.
+
+For the earlier PKCE flow, retain the Supabase callback in Google's redirect
+URIs and `<GOOGLE_AUTH_ORIGIN>/api/auth/google/callback` in the Supabase
+redirect allowlist while previously opened pages may still use those routes.
 
 The city picker lists the six cities in the supplied dataset. An alternate
 spelling such as Bangalore resolves to the catalog name Bengaluru. Searching
