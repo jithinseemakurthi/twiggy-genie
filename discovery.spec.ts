@@ -230,3 +230,38 @@ test("signup returns discard credentials and handle expired links", async ({
   await page.getByText("Resend verification email").click();
   await expect(page.getByRole("alert")).toContainText("newest link");
 });
+
+test("repeat signup keeps sign-in available while verification cools down", async ({
+  page,
+}) => {
+  await page.route("**/api/signup", (route) =>
+    route.fulfill({
+      status: 429,
+      json: {
+        retryAfter: 42,
+        error: "Check your inbox and spam folder for the latest link.",
+      },
+    }),
+  );
+  await page.goto(process.env.TEST_URL || "http://127.0.0.1:4317");
+  await page.getByLabel("Sign in", { exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  const signup = dialog.getByRole("button", {
+    name: "Create account",
+    exact: true,
+  });
+  await signup.click();
+  await dialog.locator("input[type=email]").fill("test@example.org");
+  await dialog.locator("input[type=password]").fill("test-password");
+  await signup.click();
+  await expect(dialog.getByRole("alert")).toContainText("Check your inbox");
+  await expect(dialog.locator("input[type=email]")).toHaveValue(
+    "test@example.org",
+  );
+  await expect(
+    dialog.getByRole("button", { name: /Resend in 0:/ }),
+  ).toBeDisabled();
+  await expect(
+    dialog.getByRole("button", { name: "Sign in", exact: true }),
+  ).toBeEnabled();
+});

@@ -118,6 +118,31 @@ test("Google OAuth exchanges a browser-bound PKCE code and issues a Twiggy sessi
   await once(server, "listening");
   const base = "http://127.0.0.1:" + (server.address() as AddressInfo).port;
   await t.test(
+    "duplicate signup returns the actual cooldown without spending hourly sends",
+    async () => {
+      const { take, verificationLimits } = await import("./quotas.js");
+      const email = "cooldown@example.org";
+      const limits = verificationLimits("127.0.0.1", email, false);
+      for (const limit of limits) assert(await take(db, limit));
+      for (let i = 0; i < 7; i++) {
+        const response = await fetch(base + "/api/signup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Origin: origin },
+          body: JSON.stringify({ email, password: "dummy-password" }),
+        });
+        assert.equal(response.status, 429);
+        const data = await response.json();
+        assert.match(data.error, /inbox/);
+        assert(data.retryAfter > 0 && data.retryAfter <= 60);
+        assert.equal(
+          response.headers.get("retry-after"),
+          String(data.retryAfter),
+        );
+      }
+      assert(await take(db, ["verification-ip:127.0.0.1", 6, 3600]));
+    },
+  );
+  await t.test(
     "password choice requires the verified email and a valid link before normal sign-in",
     async () => {
       const login = (email: string, token: string) =>

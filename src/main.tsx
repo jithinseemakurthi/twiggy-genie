@@ -105,10 +105,21 @@ async function api(path: string, body?: any) {
   const json = await r.json().catch(() => {
     throw Error("Service unavailable. Please retry.");
   });
-  if (!r.ok) throw Error(json?.error || "Please retry or sign in again.");
+  if (!r.ok)
+    throw Object.assign(
+      Error(json?.error || "Please retry or sign in again."),
+      { retryAfter: json?.retryAfter },
+    );
   return json;
 }
 function App() {
+  const [authEmail, setAuthEmail] = useState("");
+  const [emailWait, setEmailWait] = useState(0);
+  useEffect(() => {
+    if (!emailWait) return;
+    const timer = setTimeout(() => setEmailWait(emailWait - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [emailWait]);
   const signupLink = React.useRef<{
     access_token: string;
     refresh_token: string;
@@ -371,6 +382,8 @@ function App() {
             : {}),
         });
         if (result.verify || result.signIn) {
+          setAuthEmail(String(form.get("email") ?? ""));
+          if (result.verify) setEmailWait(60);
           open("login");
           warn(
             result.signIn
@@ -381,8 +394,14 @@ function App() {
         }
         const u = await refresh();
         open(u?.profile.city ? "" : "profile");
+        setAuthEmail("");
       }
     } catch (e: any) {
+      if (panel === "signup" && e.retryAfter) {
+        setAuthEmail(String(form.get("email") ?? ""));
+        setEmailWait(e.retryAfter);
+        open("login");
+      }
       warn(e.message);
     } finally {
       wait(false);
@@ -1328,7 +1347,20 @@ function App() {
                       )}
                       <label>
                         Email
-                        <input type="email" name="email" required />
+                        <input
+                          type="email"
+                          name="email"
+                          required
+                          defaultValue={authEmail}
+                          autoComplete="email"
+                          onChange={(e) => {
+                            if (
+                              e.target.value.trim().toLowerCase() !==
+                              authEmail.trim().toLowerCase()
+                            )
+                              setEmailWait(0);
+                          }}
+                        />
                       </label>
                       {panel === "login" && signupLink.current && (
                         <label className="passwordChoice">
@@ -1378,7 +1410,7 @@ function App() {
                   {panel === "login" && (
                     <button
                       type="button"
-                      disabled={busy}
+                      disabled={busy || emailWait > 0}
                       onClick={async (event) => {
                         const input =
                           event.currentTarget.form?.elements.namedItem(
@@ -1388,17 +1420,28 @@ function App() {
                         wait(true);
                         try {
                           await api("resend", { email: input.value });
+                          setAuthEmail(input.value);
+                          setEmailWait(60);
                           warn(
                             "If your address is eligible, check your inbox and spam folder for the newest link.",
                           );
                         } catch (e: any) {
+                          if (e.retryAfter) {
+                            setAuthEmail(input.value);
+                            setEmailWait(e.retryAfter);
+                          }
                           warn(e.message);
                         } finally {
                           wait(false);
                         }
                       }}
                     >
-                      Resend verification email
+                      {emailWait
+                        ? "Resend in " +
+                          Math.floor(emailWait / 60) +
+                          ":" +
+                          String(emailWait % 60).padStart(2, "0")
+                        : "Resend verification email"}
                     </button>
                   )}
                   {panel === "budget" ? (
