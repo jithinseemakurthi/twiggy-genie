@@ -208,6 +208,15 @@ test("signup returns discard credentials and handle expired links", async ({
   );
   await expect(page.getByRole("dialog")).toContainText("Sign in to finish");
   await expect(page).toHaveURL(base + "/");
+  await page.getByLabel("Choose a new password for this account").check();
+  await expect(
+    page.getByRole("button", { name: "Set password and sign in" }),
+  ).toBeVisible();
+  await page.getByLabel("Close", { exact: true }).click();
+  await page.getByLabel("Sign in", { exact: true }).click();
+  await expect(
+    page.getByLabel("Choose a new password for this account"),
+  ).toHaveCount(0);
   await page.goto(base + "/?error_code=otp_expired#error=access_denied");
   await expect(page.getByRole("dialog")).toContainText("invalid or expired");
   await expect(page).toHaveURL(base + "/");

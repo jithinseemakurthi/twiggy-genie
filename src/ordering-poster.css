@@ -629,3 +629,5 @@ dialog:is(.loginPanel,.signupPanel) form button.ink {
   background:#e8fa41; color:#271915; border-color:#271915;
 }
 dialog:is(.loginPanel,.signupPanel) .dialogScroll { background: #fffaf0 }
+dialog.loginPanel form label.passwordChoice {display:flex;align-items:center;gap:10px;line-height:1.4;cursor:pointer}
+dialog.loginPanel form label.passwordChoice input {width:20px;height:20px;min-height:20px;flex:none;accent-color:#351b17}

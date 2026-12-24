@@ -236,6 +236,49 @@ export function app(db: DB, local = false) {
           },
         );
         const options = { emailRedirectTo: siteOrigin };
+        // Allow an explicit password choice after following a signup link.
+        // Never use the supplied credentials to issue a Twiggy cookie.
+        if (path === "/api/login" && req.body.confirmation) {
+          const tokens = z
+            .strictObject({
+              access_token: z.string().min(1).max(8192),
+              refresh_token: z.string().min(1).max(1024),
+            })
+            .parse(req.body.confirmation);
+          const {
+            data: { user: confirmed },
+          } = await auth.getUser(tokens.access_token);
+          if (
+            !confirmed?.email_confirmed_at ||
+            confirmed.email?.toLowerCase() !== email
+          ) {
+            return res
+              .status(401)
+              .json({
+                error: "Check the address or open a fresh verification link.",
+              });
+          }
+          const restored = await auth.setSession(tokens);
+          if (
+            restored.error ||
+            restored.data.user?.id !== confirmed.id ||
+            restored.data.session?.access_token !== tokens.access_token
+          )
+            return res
+              .status(401)
+              .json({
+                error:
+                  "This link has expired. Sign in with your original password.",
+              });
+          const update = await auth.updateUser({ password });
+          if (update.error && update.error.code !== "same_password")
+            return res
+              .status(400)
+              .json({
+                error:
+                  "Could not set this password. Try a stronger password or use your original one.",
+              });
+        }
         if (
           (signup || resend) &&
           !(await allowed(

@@ -109,6 +109,11 @@ async function api(path: string, body?: any) {
   return json;
 }
 function App() {
+  const signupLink = React.useRef<{
+    access_token: string;
+    refresh_token: string;
+  } | null>(null);
+  const [choosePassword, setChoosePassword] = useState(false);
   const [craving, ask] = useState("");
   const [firstTurn, startTurn] = useState<{
     id: string;
@@ -163,6 +168,8 @@ function App() {
     [busy, wait] = useState(false),
     [selected, select] = useState<any>(null);
   function open(name: string, limit?: number) {
+    signupLink.current = null;
+    setChoosePassword(false);
     if (name === "profile") chooseDelivery(p.city || city);
     if (name !== "menu") menuRequest.current++;
     if (name === "budget")
@@ -238,10 +245,16 @@ function App() {
         url.searchParams.delete(key);
       history.replaceState(history.state, "", url);
       open("login");
+      if (confirmation && !expired && fragment.get("refresh_token")) {
+        signupLink.current = {
+          access_token: fragment.get("access_token")!,
+          refresh_token: fragment.get("refresh_token")!,
+        };
+      }
       warn(
         expired
           ? "This verification link is invalid or expired. Enter your email and request a fresh link."
-          : "You’re back at Twiggy. Sign in to finish verifying your account.",
+          : "Sign in to finish. Use the email address that received the link.",
       );
     }
     const google = url.searchParams.get("google");
@@ -351,7 +364,12 @@ function App() {
         updated((n) => n + 1);
         open("");
       } else {
-        const result = await api(panel, Object.fromEntries(form));
+        const result = await api(panel, {
+          ...Object.fromEntries(form),
+          ...(panel === "login" && choosePassword && signupLink.current
+            ? { confirmation: signupLink.current }
+            : {}),
+        });
         if (result.verify || result.signIn) {
           open("login");
           warn(
@@ -1312,9 +1330,27 @@ function App() {
                         Email
                         <input type="email" name="email" required />
                       </label>
+                      {panel === "login" && signupLink.current && (
+                        <label className="passwordChoice">
+                          <input
+                            type="checkbox"
+                            checked={choosePassword}
+                            onChange={(e) =>
+                              setChoosePassword(e.target.checked)
+                            }
+                          />
+                          Choose a new password for this account
+                        </label>
+                      )}
                       <label>
-                        Password
+                        {choosePassword ? "New password" : "Password"}
                         <input
+                          key={String(choosePassword)}
+                          autoComplete={
+                            choosePassword || panel === "signup"
+                              ? "new-password"
+                              : "current-password"
+                          }
                           type="password"
                           name="password"
                           minLength={8}
@@ -1334,7 +1370,9 @@ function App() {
                       : panel === "profile"
                         ? "Save preferences"
                         : panel === "login"
-                          ? "Sign in"
+                          ? choosePassword
+                            ? "Set password and sign in"
+                            : "Sign in"
                           : "Create account"}
                   </button>
                   {panel === "login" && (

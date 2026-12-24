@@ -37,7 +37,43 @@ test("Google OAuth exchanges a browser-bound PKCE code and issues a Twiggy sessi
       "base64url",
     ) +
     ".test";
+  const verified = {
+    id,
+    email: "google-fixture@example.org",
+    email_confirmed_at: new Date().toISOString(),
+  };
+  const signupToken =
+    "eyJhbGciOiJIUzI1NiJ9." +
+    Buffer.from(
+      JSON.stringify({
+        sub: id,
+        session_id: providerId,
+        exp: Math.floor(Date.now() / 1000) + 3600,
+      }),
+    ).toString("base64url") +
+    ".dGVzdA";
+  let passwordChanges = 0;
   const provider = createServer(async (req, res) => {
+    if (req.url === "/auth/v1/user") {
+      res.setHeader("Content-Type", "application/json");
+      if (req.headers.authorization !== "Bearer " + signupToken) {
+        res.writeHead(401);
+        return res.end(JSON.stringify({ message: "Invalid token" }));
+      }
+      if (req.method === "PUT") passwordChanges++;
+      return res.end(JSON.stringify(verified));
+    }
+    if (req.url === "/auth/v1/token?grant_type=password") {
+      res.setHeader("Content-Type", "application/json");
+      return res.end(
+        JSON.stringify({
+          access_token: accessToken,
+          refresh_token: "test-refresh",
+          expires_in: 3600,
+          user: verified,
+        }),
+      );
+    }
     assert.equal(req.url, "/auth/v1/token?grant_type=pkce");
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
@@ -81,6 +117,34 @@ test("Google OAuth exchanges a browser-bound PKCE code and issues a Twiggy sessi
   });
   await once(server, "listening");
   const base = "http://127.0.0.1:" + (server.address() as AddressInfo).port;
+  await t.test(
+    "password choice requires the verified email and a valid link before normal sign-in",
+    async () => {
+      const login = (email: string, token: string) =>
+        fetch(base + "/api/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Origin: origin },
+          body: JSON.stringify({
+            email,
+            password: "test-password",
+            confirmation: {
+              access_token: token,
+              refresh_token: "test-refresh",
+            },
+          }),
+        });
+      assert.equal(
+        (await login("another@example.org", signupToken)).status,
+        401,
+      );
+      assert.equal((await login(verified.email, "invalid")).status, 401);
+      assert.equal(passwordChanges, 0);
+      const signedIn = await login(verified.email, signupToken);
+      assert.equal(signedIn.status, 200);
+      assert.equal(passwordChanges, 1);
+      assert.match(signedIn.headers.get("set-cookie") ?? "", /sid=.*HttpOnly/);
+    },
+  );
   const start = (requestOrigin: string) =>
     fetch(base + "/api/auth/google", {
       method: "POST",
