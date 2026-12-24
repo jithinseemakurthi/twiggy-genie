@@ -115,6 +115,9 @@ for (const width of [360, 1280])
       await item.getByRole("button", { name: "Add" }).click();
       await expect(page.locator("dialog .receipt")).toBeVisible();
       await page.getByLabel("Close", { exact: true }).click();
+      await page.getByRole("button", { name: "Back to home" }).click();
+      await page.getByRole("button", { name: "Open Genie" }).click();
+      await expect(page.locator(".basket")).toContainText("Mysore Masala Dosa");
       await page.locator(".basket .adjust button").last().click();
       await expect(page.locator(".notice")).toContainText(
         "Proposed total ₹686 exceeds your ₹500 budget. Cart unchanged.",

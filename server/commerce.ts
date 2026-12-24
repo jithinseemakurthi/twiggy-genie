@@ -1,3 +1,4 @@
+import { matchesFood } from "./preparation.js";
 import type { Express } from "express";
 import type { DB } from "./db.ts";
 import { randomUUID, createHash } from "node:crypto";
@@ -75,9 +76,10 @@ export function commerceService(db: DB) {
           (!f.restaurant || d.restaurant_id === f.restaurant) &&
           (!f.exactType || d.veg_type === f.exactType) &&
           (!f.cuisine || d.cuisine.toLowerCase() === f.cuisine.toLowerCase()) &&
-          (d.name + " " + d.restaurant + " " + d.cuisine)
-            .toLowerCase()
-            .includes(f.q.toLowerCase()) &&
+          (matchesFood(d.name, f.q.toLowerCase()) ||
+            (d.restaurant + " " + d.cuisine)
+              .toLowerCase()
+              .includes(f.q.toLowerCase())) &&
           d.price >= f.minPrice &&
           d.price <= (f.maxPrice ?? Infinity) &&
           d.price * f.quantity <= l.budget! &&
@@ -352,7 +354,7 @@ export function commerceService(db: DB) {
     ...o.summary,
     id: o.id,
     createdAt: o.created_at,
-    elapsedSeconds: Math.max(0,Number(o.age)),
+    elapsedSeconds: Math.max(0, Number(o.age)),
     status: o.status === "CANCELLED" ? "CANCELLED" : stage(o.age),
   });
   async function list(owner: string) {

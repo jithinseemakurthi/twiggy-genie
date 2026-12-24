@@ -27,6 +27,7 @@ import { FoodPhoto, DishArt } from "./FoodPhoto";
 import { GenieMark } from "./GenieMark";
 type Api = (path: string, body?: any) => Promise<any>;
 export function Genie({
+  active,
   firstMessage,
   onStarted,
   refresh,
@@ -35,6 +36,7 @@ export function Genie({
   shop,
   open,
 }: {
+  active: boolean;
   firstMessage?: string;
   onStarted: () => void;
   api: Api;
@@ -52,6 +54,7 @@ export function Genie({
     [trace, setTrace] = useState<string[]>([]),
     [error, warn] = useState(""),
     [voice, speak] = useState(false),
+    [micNote, notifyMic] = useState(""),
     [listening, listen] = useState(false),
     [status, setStatus] = useState(""),
     [ready, setReady] = useState(false);
@@ -99,7 +102,7 @@ export function Genie({
   useEffect(() => {
     sync().catch((e) => warn(e.message));
     return () => {
-      mic.current?.abort();
+      cancelVoice();
       window.speechSynthesis?.cancel();
     };
   }, [user.id]);
@@ -144,44 +147,91 @@ export function Genie({
     };
     return () => s.close();
   }, [dialog.order]);
+  function cancelVoice() {
+    const current = mic.current;
+    mic.current = null;
+    current?.abort();
+    listen(false);
+    notifyMic("");
+  }
+  useEffect(() => {
+    if (!active) cancelVoice();
+  }, [active]);
   function record() {
-    if (listening) {
+    if (mic.current) {
       mic.current.stop();
       return;
     }
     const Recognition =
       (window as any).SpeechRecognition ||
       (window as any).webkitSpeechRecognition;
-    if (!Recognition) {
-      warn(
-        "Voice input is unavailable in this browser. Type your order below.",
+    if (!Recognition || !window.isSecureContext) {
+      notifyMic(
+        "Try Chrome for voice input. On Windows, click the message box and press Win + H for dictation.",
       );
       return;
     }
     try {
       const m = (mic.current = new Recognition());
       m.lang = "en-IN";
-      m.interimResults = false;
+      m.interimResults = true;
+      const prefix = text.trim();
+      let heard = false;
+      const silence = "No speech detected. Tap the mic and speak again.";
       m.onresult = (e: any) => {
-        type(e.results[0][0].transcript);
+        if (mic.current !== m) return;
+        const words = Array.from(e.results, (r: any) => r[0].transcript.trim())
+          .join(" ")
+          .trim();
+        if (!words) return;
+        heard = true;
+        type([prefix, words].filter(Boolean).join(" ").slice(0, 600));
         speak(true);
       };
-      m.onerror = () =>
-        warn(
-          "Voice input interrupted. Type instead or check microphone access.",
+      m.onerror = (event: any) => {
+        if (mic.current !== m) return;
+        mic.current = null;
+        listen(false);
+        const errors: Record<string, string> = {
+          "not-allowed":
+            "Allow microphone access in site and device settings, then tap the mic again.",
+          "service-not-allowed":
+            "This browser blocks speech recognition. Try Chrome or keyboard dictation.",
+          "audio-capture":
+            "Check your microphone and close other recording apps.",
+          "no-speech": silence,
+          network:
+            "Speech recognition could not connect. Check your connection or use keyboard dictation.",
+          "language-not-supported":
+            "English (India) isn't supported here. Try keyboard dictation.",
+        };
+        notifyMic(
+          errors[event.error] ??
+            "Voice input interrupted. Tap the mic to retry.",
         );
-      m.onend = () => listen(false);
+      };
+      m.onend = () => {
+        if (mic.current !== m) return;
+        mic.current = null;
+        listen(false);
+        if (!heard) notifyMic(silence);
+      };
       window.speechSynthesis?.cancel();
-      m.start();
       listen(true);
-      warn("");
+      notifyMic("");
+      m.start();
     } catch {
-      warn("Microphone unavailable. You can still type.");
+      mic.current = null;
+      listen(false);
+      notifyMic(
+        "Microphone unavailable. Check microphone access in site settings.",
+      );
     }
   }
   async function send(input: string) {
     const message = input.trim();
-    if (!ready || !message || busy) return;
+    if (!ready || !message || busy || mic.current) return;
+    notifyMic("");
     sequence.current++;
     followLatest.current = true;
     compose(false);
@@ -668,6 +718,16 @@ export function Genie({
             </button>
           </div>
         )}
+        {(listening || micNote) && (
+          <div className="micFeedback" role={listening ? "status" : "alert"}>
+            {listening ? "Listening… Tap the mic to finish." : micNote}
+            {!listening && (
+              <button type="button" onClick={() => notifyMic("")}>
+                Dismiss
+              </button>
+            )}
+          </div>
+        )}
         <form
           className="compose"
           onSubmit={(e) => {
@@ -680,6 +740,7 @@ export function Genie({
             title="Dictate and review before sending"
             aria-label="Voice input"
             aria-pressed={listening}
+            disabled={busy}
             onClick={record}
           >
             <Mic size={19} />
@@ -699,7 +760,11 @@ export function Genie({
                       ? "Ask about your cart…"
                       : "Ask in English or Hinglish…"
             }
-            onChange={(e) => type(e.target.value)}
+            readOnly={listening}
+            onChange={(e) => {
+              notifyMic("");
+              type(e.target.value);
+            }}
           />
           <button
             className="send"

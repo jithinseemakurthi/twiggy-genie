@@ -6,6 +6,7 @@ import { createMcp } from "./mcp.js";
 import type { DB } from "./db.js";
 import { RuleError, tighten, type Limits } from "./rules.js";
 import { interpret } from "./intent.js";
+import { matchesFood } from "./preparation.js";
 import { rank } from "./model.js";
 import { decide } from "./llm.js";
 import { commerceService } from "./commerce.js";
@@ -1208,9 +1209,8 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
             (!usual || d.id === last.id) &&
             (!variant || d.name.toLowerCase().endsWith("(" + variant + ")")) &&
             (!query ||
-              [d.name, r.cuisine].some((label) =>
-                label.toLowerCase().includes(query),
-              )) &&
+              matchesFood(d.name, query) ||
+              r.cuisine.toLowerCase().includes(query)) &&
             d.price * n +
               (separateMeal ? 0 : cart.total) -
               (swap ? previous.price * previous.quantity : 0) <=
@@ -1265,7 +1265,8 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
             picks.some((p) =>
               distinct
                 ? p.name.split(" (")[0] === d.name.split(" (")[0]
-                : p.name === d.name && p.restaurant_id === d.restaurant_id,
+                : p.name.split(" (")[0] === d.name.split(" (")[0] &&
+                  p.restaurant_id === d.restaurant_id,
             )
           )
             continue;

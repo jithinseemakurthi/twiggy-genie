@@ -4,7 +4,12 @@ import React, { useEffect, useRef } from "react";
 export function Feast() {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const hero = ref.current!.parentElement!;
+    const scene = ref.current!;
+    const hero = scene.parentElement!;
+    const observer = new IntersectionObserver(([entry]) => {
+      scene.toggleAttribute("data-paused", !entry.isIntersecting);
+    });
+    observer.observe(hero);
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
     function reset() {
@@ -31,6 +36,7 @@ export function Feast() {
     hero.addEventListener("pointerleave", reset);
     motion.addEventListener("change", reset);
     return () => {
+      observer.disconnect();
       reset();
       motion.removeEventListener("change", reset);
       hero.removeEventListener("pointermove", move);

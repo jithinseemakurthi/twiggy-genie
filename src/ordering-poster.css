@@ -580,3 +580,47 @@ main .returnBar button:last-child {
   background: var(--citrus);
   color: #291917;
 }
+main .genieHome {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  margin: 0 0 8px;
+  background: transparent;
+  border: 1px solid #ffe6bb42;
+  color: #fff1d6;
+  box-shadow: none;
+  border-radius: 24px;
+}
+main .genieHome:is(:hover, :focus-visible) {
+  background: #fff1d6;
+  color: #321b16;
+}
+.desk .micFeedback {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  background: #fff1d6;
+  color: #341b16;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.desk .micFeedback button { margin-left: auto; color: #762a10; background: transparent; text-decoration: underline }
+main .desk .compose button[aria-pressed="true"] { background: #c43716; color: white; border-radius: 50% }
+dialog .authHelp { color: #56372b; background: #fff1d6; padding: 12px; border-radius: 14px; line-height: 1.45; font-size: 15px }
+dialog form button.googleEntry { background: #fff; color: #2b1916; border: 1px solid #cb9778; font-weight: 750 }
+dialog:is(.loginPanel,.signupPanel) .dialogTitle {
+  background: #351b17 url("/food/spice-print.svg") center / 410px;
+  padding: 18px 16px;
+}
+dialog:is(.loginPanel,.signupPanel) .dialogTitle h2 {
+  color: #fff1d6; display:flex; align-items:center; gap:10px;
+  text-transform:uppercase; font: 400 clamp(22px,6vw,32px)/1.2 Anton,sans-serif;
+}
+dialog:is(.loginPanel,.signupPanel) form button.ink {
+  background:#e8fa41; color:#271915; border-color:#271915;
+}
+dialog:is(.loginPanel,.signupPanel) .dialogScroll { background: #fffaf0 }

@@ -1,3 +1,4 @@
+import { refineFood } from "./preparation.js";
 import { type Limits } from "./rules.js";
 const allergyTerms: Record<string, RegExp> = {
   peanut: /\b(peanuts?|groundnuts?|moongfali|mungfali)\b/,
@@ -180,7 +181,7 @@ export function interpret(raw: string) {
     text,
     rules,
     quantity,
-    food,
+    food: refineFood(food,dishText),
     restaurant,
     unknown,
     hinglish:

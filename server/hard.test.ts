@@ -364,6 +364,53 @@ test("Isolation, race and agent regressions", async (t) => {
       assert.equal(interpret(phrase).quantity, n, phrase);
   });
   await t.test(
+    "curry style and strict budget survive a diet switch",
+    async () => {
+      const a = await actor({ budget: 500, allergens: [] });
+      const request = await a.say(
+        "Like I want an chicken curry under 200 rupess",
+      );
+      assert.equal(request.kind, "clarify");
+      assert.match(request.retryDiet, /chicken curry/);
+      await a.call("profile", {
+        ...profile,
+        budget: 500,
+        diet: "nonveg",
+        allergens: [],
+      });
+      const result = await a.say(request.retryDiet);
+      assert.equal(result.kind, "suggest");
+      assert.equal(result.requestBudget, 199);
+      const seen = new Set<string>();
+      for (const pick of result.offer.picks) {
+        const base = pick.name.split(" (")[0];
+        assert.match(base, /^(Butter Chicken|Chettinad Chicken)$/);
+        assert(pick.price < 200);
+        seen.add(base + pick.restaurant);
+      }
+      assert(seen.size > 0);
+      assert.equal(seen.size, result.offer.picks.length);
+      assert.equal((await a.call("cart")).total, 0);
+    },
+  );
+  await t.test(
+    "preparation classifier keeps named dishes and broad searches",
+    () => {
+      for (const [text, food] of [
+        ["gravy wala chicken chahiye", "chicken curry"],
+        ["chicken curries please", "chicken curry"],
+        ["chicken curry without nuts", "chicken curry"],
+        ["some chicken wraps", "chicken kathi roll"],
+        ["chicken diff types", "chicken"],
+        ["chicken biriyani", "chicken biryani"],
+        ["spicy chicken", "chicken"],
+        ["kung pao chicken", "kung pao chicken"],
+        ["paneer with gravy", "paneer curry"],
+      ])
+        assert.equal(interpret(text).food, food, text);
+    },
+  );
+  await t.test(
     "non-veg preference change requires opt-in and never silently adds a vegetarian substitute",
     async () => {
       const a = await actor({ budget: 500, allergens: [] });

@@ -425,3 +425,31 @@ test("chicken variety request compares real choices and keeps the cart empty", a
   await expect(page.getByLabel("New chat")).toBeEnabled({ timeout: 25000 });
   await expect(page.locator(".emptyBag")).toBeVisible();
 });
+test("mic handles interim text and stops when returning home", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    (window as any).SpeechRecognition = class {
+      start() {
+        for (const transcript of ["chick", "chicken curry"])
+          (this as any).onresult({ results: [[{ transcript }]] });
+      }
+      abort() {
+        (window as any).aborted = true;
+      }
+    };
+  });
+  await page.goto(base);
+  await page.getByText("Try Genie free").click();
+  const input = page.getByLabel("Message Genie");
+  await input.fill("Suggest");
+  await page.getByLabel("Voice input").click();
+  await expect(input).toHaveValue("Suggest chicken curry");
+  await expect(page.getByLabel("Send message")).toBeDisabled();
+  await page.getByText("Back to home").click();
+  await expect
+    .poll(() => page.evaluate(() => (window as any).aborted))
+    .toBe(true);
+  await page.getByText("Open Genie").click();
+  await expect(input).toBeEditable();
+});

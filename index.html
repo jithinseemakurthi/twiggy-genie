@@ -2,13 +2,206 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="google-site-verification" content="pqRPx-AExH4qWeDdpNHzwNJ5XNVHrSx100OsAfRpnQg" />
+    <meta
+      name="google-site-verification"
+      content="pqRPx-AExH4qWeDdpNHzwNJ5XNVHrSx100OsAfRpnQg"
+    />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="preload" href="/food/paneer.webp" as="image" />
+    <style>
+      #welcome {
+        position: fixed;
+        inset: 0;
+        z-index: 10000;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        color: #fff1d6;
+        background: radial-gradient(circle at center, #592719, #251717 68%);
+        font:
+          600 15px system-ui,
+          sans-serif;
+        transition: opacity 200ms ease;
+      }
+      #welcome::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        opacity: 0.35;
+        background: url("/food/spice-print.svg") center / 460px;
+        mask-image: radial-gradient(circle, transparent 130px, black 70%);
+        pointer-events: none;
+      }
+      #welcome b {
+        color: #fff1d6;
+        font:
+          800 clamp(32px, 9vw, 48px) "DM Sans Variable",
+          system-ui,
+          sans-serif;
+        letter-spacing: -2px;
+        margin: 26px 0 18px;
+      }
+      #welcome .serving {
+        position: relative;
+        width: min(51vw, 30vh, 244px);
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: repeating-conic-gradient(
+          #ff8037 0deg 9deg,
+          #ff6422 9deg 18deg
+        );
+        box-shadow: 0 20px 44px #14070180;
+      }
+      #welcome .serving::before {
+        content: "";
+        position: absolute;
+        inset: -11px;
+        border: 2px dashed #ffac6299;
+        border-radius: 50%;
+        animation: orbit 28s linear infinite;
+      }
+      #welcome .serving img {
+        position: absolute;
+        height: auto;
+        filter: drop-shadow(2px 6px 4px #29100155);
+      }
+      #welcome .serving img:first-child {
+        width: 86%;
+        left: 7%;
+        top: 7%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        object-fit: cover;
+        background: #fff0c8 url(/genie-chat.svg) center/60% no-repeat;
+        box-shadow: 0 0 0 5px #fff0c8;
+        animation: plateRock 3s ease-in-out infinite alternate;
+      }
+      #welcome .garnish {
+        width: 34%;
+        animation: lift 1.8s ease-in-out infinite alternate;
+      }
+      #welcome .garnish:nth-child(2) {
+        top: 2%;
+        left: -22%;
+        rotate: -15deg;
+      }
+      #welcome .garnish:nth-child(3) {
+        bottom: 0;
+        right: -18%;
+        animation-delay: -1.2s;
+      }
+      #welcome .garnish:nth-child(4) {
+        top: -12%;
+        right: -10%;
+        rotate: 40deg;
+        animation-delay: -0.6s;
+      }
+      #welcome .serving img:last-child {
+        width: 36%;
+        bottom: -6%;
+        left: -7%;
+        rotate: -12deg;
+      }
+      @keyframes plateRock {
+        from {
+          transform: rotate(-8deg);
+        }
+        to {
+          transform: rotate(8deg);
+        }
+      }
+      @keyframes orbit {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @keyframes lift {
+        to {
+          transform: translateY(-14%) rotate(14deg);
+        }
+      }
+      #welcome span {
+        color: #ff925f;
+        margin-left: 4px;
+      }
+      #welcome i {
+        width: 170px;
+        height: 5px;
+        margin-bottom: 14px;
+        background: #fff1d62b;
+        border-radius: 9px;
+        overflow: hidden;
+      }
+      #welcome i::after {
+        content: "";
+        display: block;
+        height: 100%;
+        width: 45%;
+        border-radius: inherit;
+        background: #ebff43;
+        animation: serving 950ms ease-in-out infinite alternate;
+      }
+      @keyframes serving {
+        to {
+          transform: translateX(123%);
+        }
+      }
+      #welcome a {
+        color: #ebff43;
+        margin-top: 12px;
+        animation: late 10s step-end both;
+      }
+      @keyframes late {
+        from {
+          visibility: hidden;
+        }
+        to {
+          visibility: visible;
+        }
+      }
+      #welcome.done {
+        opacity: 0;
+        pointer-events: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #welcome {
+          transition: none;
+        }
+        #welcome .serving img,
+        #welcome .serving::before {
+          animation: none !important;
+        }
+        #welcome i::after {
+          animation: none;
+          width: 100%;
+        }
+      }
+    </style>
     <title>Twiggy Genie · Explore</title>
   </head>
   <body style="margin: 0">
-    <div id="root"></div>
+    <div id="welcome" role="status">
+      <div class="serving" aria-hidden="true">
+        <img src="/food/paneer.webp" alt="" />
+        <img class="garnish" src="/food/pepper.webp" alt="" />
+        <img class="garnish" src="/food/lime.webp" alt="" />
+        <img class="garnish" src="/food/basil.webp" alt="" />
+        <img src="/genie-chat.svg" alt="" />
+      </div>
+      <b>Twiggy <span>Genie</span></b>
+      <i aria-hidden="true"></i>
+      Loading your menu…
+      <a href="">Taking too long? Reload</a>
+    </div>
+    <noscript
+      ><style>
+        #welcome {
+          display: none;
+        }</style
+      >Please enable JavaScript to open Twiggy Genie.</noscript
+    >
+    <div id="root" inert></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

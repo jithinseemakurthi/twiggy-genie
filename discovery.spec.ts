@@ -154,3 +154,70 @@ test("searching a dish opens a filtered menu and clearing it restores the catalo
   await page.getByRole("button", { name: "Reset", exact: true }).click();
   await expect(page.locator(".card")).toHaveCount(20);
 });
+
+test("startup covers slow menus once and respects motion settings", async ({
+  page,
+}) => {
+  let resume!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
+  await page.route("**/api/restaurants?*", async (route) => {
+    await gate;
+    await route.continue();
+  });
+  await page.goto(process.env.TEST_URL || "http://127.0.0.1:4317", {
+    waitUntil: "domcontentloaded",
+  });
+  await expect(page.locator("#welcome")).toBeVisible();
+  resume();
+  await expect(page.locator("#welcome")).toHaveCount(0);
+  const pepper = page.locator(".feast img").first();
+  const pose = () => pepper.evaluate((el) => getComputedStyle(el).transform);
+  const first = await pose();
+  await expect.poll(pose).not.toBe(first);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(pose).toBe("none");
+});
+
+for (const width of [360, 1280])
+  test(
+    "return home from Genie and keep the draft " + width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(process.env.TEST_URL || "http://127.0.0.1:4317");
+      await page.getByText("Try Genie free").click();
+      const draft = page.getByLabel("Message Genie");
+      await draft.fill("A spicy snack");
+      const home = page.getByRole("button", { name: "Back to home" });
+      await home.click();
+      await expect(page.locator(".landingHero")).toBeInViewport();
+      await expect(page.locator(".desk")).toBeHidden();
+      await page.getByRole("button", { name: "Open Genie" }).click();
+      await expect(draft).toHaveValue("A spicy snack");
+      await page.getByLabel("Twiggy Genie home").click();
+      await expect(page.locator(".landingHero")).toBeInViewport();
+    },
+  );
+test("signup returns discard credentials and handle expired links", async ({
+  page,
+}) => {
+  const base = process.env.TEST_URL || "http://127.0.0.1:4317";
+  await page.goto(
+    base + "/#access_token=example&refresh_token=unused&type=signup",
+  );
+  await expect(page.getByRole("dialog")).toContainText("Sign in to finish");
+  await expect(page).toHaveURL(base + "/");
+  await page.goto(base + "/?error_code=otp_expired#error=access_denied");
+  await expect(page.getByRole("dialog")).toContainText("invalid or expired");
+  await expect(page).toHaveURL(base + "/");
+  await page.route("**/api/resend", async (route) => {
+    expect(route.request().postDataJSON()).toEqual({
+      email: "demo@example.com",
+    });
+    await route.fulfill({ json: { verify: true } });
+  });
+  await page.locator("input[type=email]").fill("demo@example.com");
+  await page.getByText("Resend verification email").click();
+  await expect(page.getByRole("alert")).toContainText("newest link");
+});

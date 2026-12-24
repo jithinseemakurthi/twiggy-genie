@@ -8,6 +8,7 @@ import {
   Sparkles,
   ChevronDown,
   ArrowDown,
+  ArrowLeft,
   Clock3,
   MapPin,
   ShoppingBag,
@@ -190,6 +191,20 @@ function App() {
       }
     }
   }
+  const [sessionReady, setSessionReady] = useState(preview);
+  useEffect(() => {
+    const splash = document.getElementById("welcome");
+    if (!splash || splash.classList.contains("done")) return;
+    function reveal() {
+      document.getElementById("root")?.removeAttribute("inert");
+      splash!.classList.add("done");
+      setTimeout(() => splash?.remove(), 220);
+    }
+    if (sessionReady && !loadingCatalog) return reveal();
+    // The menu has its own loading and retry UI on slow connections.
+    const timer = setTimeout(reveal, Math.max(0, 2600 - performance.now()));
+    return () => clearTimeout(timer);
+  }, [sessionReady, loadingCatalog]);
   async function refresh() {
     const u = await api("me");
     if (user && u?.id !== user.id) {
@@ -212,6 +227,23 @@ function App() {
   useEffect(() => {
     if (preview) return;
     const url = new URL(location.href);
+    const fragment = new URLSearchParams(url.hash.slice(1));
+    const confirmation =
+      fragment.get("type") === "signup" && fragment.has("access_token");
+    const expired = fragment.has("error") || url.searchParams.has("error_code");
+    if (confirmation || expired || fragment.has("access_token")) {
+      // Never use a URL fragment as a Twiggy session. Require normal sign-in.
+      url.hash = "";
+      for (const key of ["error", "error_code", "error_description"])
+        url.searchParams.delete(key);
+      history.replaceState(history.state, "", url);
+      open("login");
+      warn(
+        expired
+          ? "This verification link is invalid or expired. Enter your email and request a fresh link."
+          : "You’re back at Twiggy. Sign in to finish verifying your account.",
+      );
+    }
     const google = url.searchParams.get("google");
     if (google) {
       url.searchParams.delete("google");
@@ -233,7 +265,8 @@ function App() {
               : "Google sign-in is unavailable or the attempt expired. Please try again or use email.",
         );
       })
-      .catch((e) => warn(e.message));
+      .catch((e) => warn(e.message))
+      .finally(() => setSessionReady(true));
   }, []);
   useEffect(() => {
     let live = true;
@@ -324,7 +357,7 @@ function App() {
           warn(
             result.signIn
               ? "Sign in with your email and password."
-              : "Check your email to confirm, then sign in.",
+              : "Check your inbox and spam folder. Open the newest verification link, then sign in here.",
           );
           return;
         }
@@ -338,21 +371,29 @@ function App() {
     }
   }
   const p = user?.profile || {};
+  const [homeFor, setHomeFor] = useState<string | null>(null);
+  const onHome = !p.city || homeFor === user?.id;
+  function switchView(home: boolean) {
+    setHomeFor(home ? user?.id : null);
+    history.replaceState(history.state, "", "#top");
+    document.getElementById("top")?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
   const [browsing, setBrowsing] = useState(false);
   useEffect(() => {
     const target = document.querySelector(
-      p.city ? ".desk .compose" : ".landingHero",
+      onHome ? ".landingHero" : ".desk .compose",
     );
     if (!target) return;
     const observer = new IntersectionObserver(
       ([entry]) =>
         setBrowsing(!entry.isIntersecting && entry.boundingClientRect.top < 0),
       // Allow for the restaurant section’s scroll margin at the anchor.
-      { rootMargin: p.city ? "0px" : "-24px 0px 0px" },
+      { rootMargin: onHome ? "-24px 0px 0px" : "0px" },
     );
     observer.observe(target);
     return () => observer.disconnect();
-  }, [p.city]);
+  }, [onHome]);
   const shop = useCommerce(api, user, panel, open, warn, rows, loadMenu);
   async function signInWithGoogle() {
     wait(true);
@@ -410,11 +451,21 @@ function App() {
         Skip to main content
       </a>
       <header
-        className={!p.city ? "discoveryHeader" : undefined}
+        className={onHome ? "discoveryHeader" : undefined}
         id="top"
         tabIndex={-1}
       >
-        <a className="brand" href="#top" aria-label="Twiggy Genie home">
+        <a
+          className="brand"
+          href="#top"
+          onClick={(event) => {
+            if (!onHome) {
+              event.preventDefault();
+              switchView(true);
+            }
+          }}
+          aria-label="Twiggy Genie home"
+        >
           <img src="/genie.svg" width="52" height="52" alt="" />
           <span>
             Twiggy <em>Genie</em>
@@ -464,25 +515,35 @@ function App() {
       <main
         id="main"
         tabIndex={-1}
-        className={!p.city ? "discovery" : undefined}
+        className={onHome ? "discovery" : undefined}
       >
         {p.city && (
-          <Genie
-            firstMessage={
-              firstTurn && firstTurn.id === user.id
-                ? firstTurn.message
-                : undefined
-            }
-            onStarted={() => startTurn(null)}
-            refresh={refresh}
-            key={user.id + ":" + budgetRevision + ":" + shop.finished}
-            user={user}
-            shop={shop}
-            api={api}
-            open={open}
-          />
+          <div hidden={onHome}>
+            <button
+              type="button"
+              className="genieHome"
+              onClick={() => switchView(true)}
+            >
+              <ArrowLeft size={18} aria-hidden="true" /> Back to home
+            </button>
+            <Genie
+              active={!onHome && !panel}
+              firstMessage={
+                firstTurn && firstTurn.id === user.id
+                  ? firstTurn.message
+                  : undefined
+              }
+              onStarted={() => startTurn(null)}
+              refresh={refresh}
+              key={user.id + ":" + budgetRevision + ":" + shop.finished}
+              user={user}
+              shop={shop}
+              api={api}
+              open={open}
+            />
+          </div>
         )}
-        {!p.city && (
+        {onHome && (
           <section className="landingHero poster" data-flavor={slide % 3}>
             <Feast />
             <div className="sunset" aria-hidden="true">
@@ -536,7 +597,8 @@ function App() {
                     className="trial"
                     onSubmit={(e) => {
                       e.preventDefault();
-                      if (user) open("profile");
+                      if (p.city) switchView(false);
+                      else if (user) open("profile");
                       else demo();
                     }}
                   >
@@ -584,15 +646,17 @@ function App() {
                       </label>
                     )}
                     <button className="ink" disabled={busy}>
-                      {user
-                        ? "Finish profile"
-                        : location.hash.startsWith("#group=")
-                          ? "Join with demo profile"
-                          : busy
-                            ? "Starting…"
-                            : craving.trim()
-                              ? "Ask Genie"
-                              : "Try Genie free"}{" "}
+                      {p.city
+                        ? "Open Genie"
+                        : user
+                          ? "Finish profile"
+                          : location.hash.startsWith("#group=")
+                            ? "Join with demo profile"
+                            : busy
+                              ? "Starting…"
+                              : craving.trim()
+                                ? "Ask Genie"
+                                : "Try Genie free"}{" "}
                       <ArrowUpRight size={17} />
                     </button>
                   </form>
@@ -845,7 +909,7 @@ function App() {
             </div>
           )}
         </section>
-        {!p.city && !panel && (
+        {onHome && !panel && (
           <div
             className="mobileDock"
             data-browsing={browsing}
@@ -892,7 +956,7 @@ function App() {
             )}
           </div>
         )}
-        {browsing && p.city && !panel && (
+        {browsing && !onHome && !panel && (
           <div
             className="returnBar"
             role="navigation"
@@ -970,6 +1034,9 @@ function App() {
               <X />
             </button>
             <h2 id="app-dialog-title">
+              {(panel === "login" || panel === "signup") && (
+                <img src="/genie-chat.svg" width="46" height="46" alt="" />
+              )}
               {
                 {
                   profile: "Your preferences",
@@ -1206,6 +1273,19 @@ function App() {
                     </>
                   ) : (
                     <>
+                      <button
+                        type="button"
+                        className="googleEntry"
+                        disabled={busy}
+                        onClick={signInWithGoogle}
+                      >
+                        Continue with Google
+                      </button>
+                      <p className="authHelp">
+                        {panel === "signup"
+                          ? "Use Google for instant access. Verification emails are limited to project team addresses during this demo."
+                          : "Use Google or sign in with your verified email."}
+                      </p>
                       <label>
                         Email
                         <input type="email" name="email" required />
@@ -1235,13 +1315,30 @@ function App() {
                           ? "Sign in"
                           : "Create account"}
                   </button>
-                  {(panel === "login" || panel === "signup") && (
+                  {panel === "login" && (
                     <button
                       type="button"
                       disabled={busy}
-                      onClick={signInWithGoogle}
+                      onClick={async (event) => {
+                        const input =
+                          event.currentTarget.form?.elements.namedItem(
+                            "email",
+                          ) as HTMLInputElement;
+                        if (!input.reportValidity()) return;
+                        wait(true);
+                        try {
+                          await api("resend", { email: input.value });
+                          warn(
+                            "If your address is eligible, check your inbox and spam folder for the newest link.",
+                          );
+                        } catch (e: any) {
+                          warn(e.message);
+                        } finally {
+                          wait(false);
+                        }
+                      }}
                     >
-                      Continue with Google
+                      Resend verification email
                     </button>
                   )}
                   {panel === "budget" ? (

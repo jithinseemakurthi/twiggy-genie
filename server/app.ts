@@ -128,7 +128,7 @@ export function app(db: DB, local = false) {
     next();
   });
   api.use(
-    ["/api/login", "/api/signup", "/api/auth/google"],
+    ["/api/login", "/api/signup", "/api/resend", "/api/auth/google"],
     async (req, res, next) => {
       if (!local && !(await allowed(db, res, ["auth:" + network(req), 30])))
         return;
@@ -196,16 +196,26 @@ export function app(db: DB, local = false) {
     },
   );
   api.post(
-    ["/api/signup", "/api/login"],
+    ["/api/signup", "/api/login", "/api/resend"],
 
     async (req, res) => {
-      const { email, password } = z
-        .object({
-          email: z.string().trim().email().max(254).toLowerCase(),
-          password: z.string().min(8).max(128),
-        })
-        .parse(req.body);
-      const signup = req.path === "/api/signup";
+      const email = z
+        .string()
+        .trim()
+        .email()
+        .max(254)
+        .toLowerCase()
+        .parse(req.body?.email);
+      const path = req.path.toLowerCase().replace(/\/+$/, "");
+      const signup = path === "/api/signup";
+      const resend = path === "/api/resend";
+      if (resend && !hosted)
+        return res
+          .status(400)
+          .json({ error: "Email confirmation is unavailable in local mode." });
+      const password = resend
+        ? ""
+        : z.string().min(8).max(128).parse(req.body?.password);
       let id: string;
       let providerToken: string | undefined;
       if (hosted) {
@@ -220,9 +230,48 @@ export function app(db: DB, local = false) {
             },
           },
         );
+        const options = { emailRedirectTo: siteOrigin };
+        if (resend) {
+          if (
+            !(await allowed(
+              db,
+              res,
+              ["resend:" + network(req), 3, 3600],
+              ["resend-email:" + email, 1, 60],
+            ))
+          )
+            return;
+          const { error } = await auth.resend({
+            type: "signup",
+            email,
+            options,
+          });
+          if (error)
+            return res
+              .status(error.status === 429 ? 429 : 400)
+              .json({
+                error:
+                  "Could not send a link. Wait a few minutes or continue with Google.",
+              });
+          return res.json({ verify: true });
+        }
         const { data, error } = signup
-          ? await auth.signUp({ email, password })
+          ? await auth.signUp({ email, password, options })
           : await auth.signInWithPassword({ email, password });
+        if (error?.status === 429)
+          return res
+            .status(429)
+            .json({
+              error:
+                "Too many requests. Please wait before trying again or continue with Google.",
+            });
+        if (signup && error)
+          return res
+            .status(400)
+            .json({
+              error:
+                "Could not create the account. Check your address and password or continue with Google.",
+            });
         if (error)
           return res
             .status(401)
