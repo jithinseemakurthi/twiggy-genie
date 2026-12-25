@@ -78,7 +78,8 @@ async function handleMessage(
   emit: Emit,
 ) {
   const recovered = recoverDiet(s, user.profile);
-  const answer = interpret(message).text;
+  const parsed = interpret(message);
+  const answer = parsed.text;
   const direct = followUpIntent(message);
   const named = nutritionQuestion(message)?.name;
   const currentPicks = s.picks?.length ? s.picks : s.choice ? [s.choice] : [];
@@ -88,6 +89,9 @@ async function handleMessage(
     !s.pending &&
     !recovered &&
     !s.retryDiet &&
+    !parsed.unknown &&
+    !parsed.rules.allergens?.length &&
+    parsed.rules.budget == null &&
     (!named ||
       currentPicks.some((pick) => pick.name.split(" (")[0] === named)) &&
     !/show nutrition and rating\b/i.test(answer) &&
