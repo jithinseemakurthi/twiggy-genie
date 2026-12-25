@@ -153,6 +153,13 @@ export function GenieTip({
       >
         Full nutrition & rating <ArrowUpRight size={15} />
       </button>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => send("Find a healthier alternative")}
+      >
+        Find a healthier option <ArrowUpRight size={15} />
+      </button>
     </div>
   );
 }

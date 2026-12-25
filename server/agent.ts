@@ -1,4 +1,9 @@
-import { nutritionQuestion, nutritionText } from "../shared/nutrition.js";
+import {
+  healthSummary,
+  nutritionQuestion,
+  nutritionText,
+  portion,
+} from "../shared/nutrition.js";
 import type { Express } from "express";
 import { z } from "zod";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -296,7 +301,22 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
     /^(?:(?:can you |please )?(?:show me |find me |suggest |give me )?)?(?:something |anything |a |a bit |kuch |thoda )?(cheaper|less expensive|sasta|sasti|faster|quicker|jaldi|milder|less spicy|kam teekha|kam spicy)(?: one| option| please| dikhao)?[?!. ]*$/.exec(
       text,
     )?.[1];
-  const prior = another || refine ? s.choice : null;
+  const healthRequest =
+    /\b(healthier|healthy|lighter|lower[ -]calorie|high[ -]protein|more protein)\b/.test(
+      text,
+    ) &&
+    !/\b(add|order|remove|swap|replace|checkout|bring|track|cancel|paid|pay|delivered|delivery status)\b/.test(
+      text,
+    );
+  const healthAlternative =
+    healthRequest &&
+    /\b(healthier|lighter|lower[ -]calorie|more protein|alternatives?|instead)\b/.test(
+      text,
+    );
+  const preferProtein = /\b(high[ -]protein|more protein)\b/.test(text);
+  if (healthRequest && food === "healthy") food = undefined;
+  const prior = another || refine || healthAlternative ? s.choice : null;
+  const priorPortion = healthAlternative && prior && portion(prior.name);
   const cheaperPick = !!refine && /cheap|expensive|sast/.test(refine);
   const quickerPick = !!refine && /faster|quicker|jaldi/.test(refine);
   const milderPick = !!refine && !cheaperPick && !quickerPick;
@@ -324,8 +344,8 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       ));
   if (streetSnack && /^(idli|dosa|tiffin)/i.test(food || "")) food = undefined;
   if (prior) {
-    food = s.search?.food;
-    restaurant = s.search?.restaurant;
+    if (!healthAlternative) food = s.search?.food;
+    restaurant ??= s.search?.restaurant;
   }
   const meatDish =
     !!food &&
@@ -1009,6 +1029,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       streetSnack ||
       browse ||
       !!refine ||
+      healthRequest ||
       another ||
       inquiry ||
       /\b(find|how about|dikhao|milega|kya mil|kya hai)\b/.test(text) ||
@@ -1133,8 +1154,27 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
           (swap && cart.items.length === 1) ||
           cart.items[0].restaurant_id === r.id,
       );
-    const refuse = () =>
-      refine
+    const refuse = () => {
+      if (healthRequest) {
+        s.choice = prior;
+        s.picks = previousPicks;
+        s.limits = oldLimits;
+        const target = priorPortion
+          ? preferProtein
+            ? "a higher-protein alternative"
+            : "a lower-calorie alternative"
+          : "a dish with a nutrition estimate";
+        return reply(
+          prior ? "suggest" : "refuse",
+          "I couldn’t find " + target + " within your budget and preferences.",
+          {
+            choice: !!prior,
+            replace: prior?.replaceVersion != null,
+            kept: !!prior,
+          },
+        );
+      }
+      return refine
         ? keepPick()
         : reply(
             "refuse",
@@ -1157,6 +1197,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
                         ? "Check the cart restaurant, budget and restrictions."
                         : "I kept your diet, allergy, budget and delivery limits. Try a different dish or cuisine."),
           );
+    };
     if (!options.length) return refuse();
     const meal =
       text.match(/\b(breakfast|brunch|lunch|dinner|snack)\b/)?.[1] ??
@@ -1165,8 +1206,8 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       timeContext();
     const variant =
       (query && text.match(/\b(large|regular|special|combo)\b/)?.[1]) ||
-      (prior ? s.search?.variant : undefined);
-    const light = /\b(light|halka|halki)\b/.test(text);
+      (prior && !healthAlternative ? s.search?.variant : undefined);
+    const light = healthRequest || /\b(light|halka|halki)\b/.test(text);
     const preference = usual
       ? last.name
       : text +
@@ -1271,11 +1312,25 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       if (
         !cheapest &&
         !fastest &&
+        !healthRequest &&
         (suggest
           ? new Set(candidates.map((d) => d.name.split(" (")[0])).size >= 5
           : candidates.length >= 8 || (term && candidates.length))
       )
         break;
+    }
+    if (healthRequest) {
+      const eligible = candidates.filter((dish) => {
+        const estimate = portion(dish.name);
+        return (
+          estimate &&
+          (!priorPortion ||
+            (preferProtein
+              ? estimate.protein > priorPortion.protein
+              : estimate.kcal < priorPortion.kcal))
+        );
+      });
+      candidates.splice(0, candidates.length, ...eligible);
     }
     if (!candidates.length) return refuse();
     const semantic = await score(
@@ -1289,6 +1344,11 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
         ...d,
         score:
           semantic[i] +
+          (healthRequest
+            ? preferProtein
+              ? portion(d.name)!.protein / 28
+              : -portion(d.name)!.kcal / 430
+            : 0) +
           (snack &&
           /idli|vada|chaat|puri|dabeli|chikki|bhel|sprouts|salad/i.test(d.name)
             ? 0.65
@@ -1365,7 +1425,14 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
             : hi
               ? "Cart mein add karein?"
               : "Say “add it” to review."),
-        { choice: true, dishName: best.name, replace: !!separateMeal },
+        {
+          choice: true,
+          dishName: best.name,
+          replace: !!separateMeal,
+          healthNote: healthRequest
+            ? healthSummary(best.name, priorPortion || undefined, preferProtein)
+            : undefined,
+        },
       );
     }
     if (swap) {
@@ -1498,7 +1565,11 @@ export function genie(api: Express, db: DB) {
                     /^No eligible match/.test(result.message)
                   ? "unavailable"
                   : undefined;
-      const source = mode ? "Menu rules" : undefined;
+      const source = mode
+        ? result.model
+          ? "Local model"
+          : "Menu rules"
+        : undefined;
       const comparison =
         mode === "compare"
           ? compareMenu(
@@ -1514,7 +1585,9 @@ export function genie(api: Express, db: DB) {
           ? {
               matched: false,
               nutrition: "nutrition" in result && result.nutrition,
-              explanation: comparison,
+              explanation:
+                comparison ??
+                ("healthNote" in result ? result.healthNote : undefined),
               spice: dish.spice_level,
               rating: dish.rating,
               estimated: res.locals.user.profile.estimated,

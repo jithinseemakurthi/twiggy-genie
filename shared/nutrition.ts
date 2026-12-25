@@ -372,3 +372,18 @@ export function nutritionText(name: string) {
     " g fat. Actual portions and recipes vary."
   );
 }
+
+export function healthSummary(
+  name: string,
+  previous: ReturnType<typeof portion>,
+  preferProtein: boolean,
+) {
+  const estimate = portion(name);
+  if (!estimate) return;
+  const change = previous
+    ? preferProtein
+      ? `About ${estimate.protein - previous.protein} g more protein per serving than the previous pick. `
+      : `About ${previous.kcal - estimate.kcal} fewer kcal per serving than the previous pick. `
+    : "";
+  return `${change}Estimated ~${estimate.kcal} kcal and ${estimate.protein} g protein per ${estimate.size}. ${estimate.tip}`;
+}

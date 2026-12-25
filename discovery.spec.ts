@@ -337,7 +337,9 @@ test("Genie explains a pick without changing the cart", async ({ page }) => {
     .getByLabel("Ask Genie about food")
     .fill("Suggest a meal under ₹400");
   await page.getByRole("button", { name: "Ask Genie", exact: true }).click();
-  await page.locator(".mealTip button").click({ timeout: 20000 });
+  await page
+    .getByRole("button", { name: /Full nutrition & rating/ })
+    .click({ timeout: 20000 });
   await expect(page.locator(".genieReason").last()).toContainText("g protein", {
     timeout: 15000,
   });
@@ -357,5 +359,35 @@ test("Genie can explain a named dish before suggesting an order", async ({
     timeout: 20000,
   });
   await expect(page.locator(".bot").last()).toContainText("g carbs");
+  await expect(page.locator(".emptyBag")).toBeVisible();
+});
+
+test("Genie uses the model to find a lighter option within a saved vegetarian diet and request budget", async ({
+  page,
+}) => {
+  await page.goto(process.env.TEST_URL || "http://127.0.0.1:4317");
+  await page
+    .getByLabel("Ask Genie about food")
+    .fill("Suggest chole bhature under ₹400");
+  await page.getByRole("button", { name: "Ask Genie", exact: true }).click();
+  const reply = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/api/chat") &&
+      response.request().postData()?.includes("healthier alternative") === true,
+  );
+  await page
+    .getByRole("button", { name: "Find a healthier option" })
+    .click({ timeout: 20000 });
+  const stream = await (await reply).text();
+  const event = stream
+    .split("\n")
+    .filter((line) => line.startsWith("data: "))
+    .map((line) => JSON.parse(line.slice(6)))
+    .find((data) => data.type === "done");
+  expect(event?.model).toBe(true);
+  expect(event?.offer?.diet).toBe("veg");
+  expect(event?.offer?.price * event?.offer?.quantity).toBeLessThan(400);
+  expect(event?.offer?.name.toLowerCase()).not.toContain("chole bhature");
+  await expect(page.locator(".genieReason").last()).toContainText("fewer kcal");
   await expect(page.locator(".emptyBag")).toBeVisible();
 });
