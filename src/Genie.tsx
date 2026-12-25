@@ -1,12 +1,5 @@
-import {
-  prepareReplies,
-  replyAvailability,
-  smallReplyFacts,
-  writeMenuReply,
-} from "./localReplies";
-import { createSmallModel } from "./smallModel";
 import { GenieTip } from "./FoodGuide";
-import { nutritionText, portion } from "../shared/nutrition";
+import { portion } from "../shared/nutrition";
 import { OrderArt } from "./OrderArt";
 import React, { useState, useEffect, useRef } from "react";
 import {
@@ -71,75 +64,6 @@ export function Genie({
     mic = useRef<any>(null);
   const profile = user.profile;
   const cart = shop.cart;
-  const [localReplies, setLocalReplies] = useState(false);
-  const smallModel = useRef<ReturnType<typeof createSmallModel> | null>(null);
-  const [offerSmallModel, setOfferSmallModel] = useState(false);
-  const [replySetup, setReplySetup] = useState("");
-  const [writtenReplies, setWrittenReplies] = useState<Record<number, string>>(
-    {},
-  );
-  const [writing, setWriting] = useState(false);
-  useEffect(() => {
-    setWrittenReplies({});
-    return () => {
-      smallModel.current?.close();
-      smallModel.current = null;
-    };
-  }, [user.id]);
-  async function enableReplies() {
-    if (localReplies) {
-      setLocalReplies(false);
-      smallModel.current?.close();
-      smallModel.current = null;
-      setReplySetup("");
-      return;
-    }
-    setReplySetup("Checking this browser…");
-    try {
-      if (offerSmallModel) {
-        setReplySetup("Downloading SmolLM2…");
-        const model = createSmallModel();
-        smallModel.current = model;
-        await model.load((percent) =>
-          setReplySetup(
-            percent < 100
-              ? "Downloading SmolLM2… " + percent + "%"
-              : "Starting SmolLM2…",
-          ),
-        );
-        if (smallModel.current !== model) return;
-        setLocalReplies(true);
-        setOfferSmallModel(false);
-        setReplySetup("SmolLM2 runs on this device.");
-        return;
-      }
-      if (
-        (await replyAvailability().catch(() => "unavailable")) !== "available"
-      ) {
-        setOfferSmallModel(true);
-        setReplySetup(
-          "SmolLM2 downloads once where browser caching is available. No paid AI calls.",
-        );
-        return;
-      }
-      await prepareReplies((percent) =>
-        setReplySetup(
-          percent < 100
-            ? "Downloading the on-device model… " + percent + "%"
-            : "Starting the on-device model…",
-        ),
-      );
-      setLocalReplies(true);
-      setReplySetup("AI replies run on this device.");
-    } catch {
-      smallModel.current?.close();
-      smallModel.current = null;
-      setOfferSmallModel(true);
-      setReplySetup(
-        "The model couldn’t start. Try downloading the small model again.",
-      );
-    }
-  }
   const sequence = useRef(0);
   const followLatest = useRef(true);
   async function sync() {
@@ -310,7 +234,7 @@ export function Genie({
     const message = input.trim();
     if (!ready || !message || busy || mic.current) return;
     notifyMic("");
-    const turnSequence = ++sequence.current;
+    sequence.current++;
     followLatest.current = true;
     compose(false);
     wait(true);
@@ -320,7 +244,6 @@ export function Genie({
     setStream("");
     const history = [...dialog.history, { message, reply: "" }];
     let switched = false;
-    let menuTurn: any;
     setDialog({ ...dialog, history, pending: false, choice: false });
     try {
       const r = await fetch("/api/chat", {
@@ -358,9 +281,7 @@ export function Genie({
             done = true;
             switched = !!data.switched;
             setStream("");
-            if (data.menuReply && localReplies) menuTurn = data;
             if (data.kind === "reset") {
-              setWrittenReplies({});
               setDialog({ history: [], revision: data.revision });
               setTrace([]);
               setStatus("");
@@ -390,7 +311,7 @@ export function Genie({
                 },
               ].slice(-12),
             });
-            if (!menuTurn && voice && window.speechSynthesis) {
+            if (voice && window.speechSynthesis) {
               window.speechSynthesis.cancel();
               const utterance = new SpeechSynthesisUtterance(data.message);
               utterance.lang = "en-IN";
@@ -402,66 +323,7 @@ export function Genie({
       if (!done)
         throw Error("Connection interrupted. Check your cart before retrying.");
       if (switched) await refresh();
-      const updatedCart = await api("cart");
-      shop.setCart(updatedCart);
-      if (menuTurn) {
-        setWriting(true);
-        const input = {
-          question: message,
-          facts: menuTurn.message,
-          offer: menuTurn.offer,
-          diet: profile.diet,
-          budget: Math.min(
-            updatedCart.budget ?? profile.budget,
-            menuTurn.requestBudget ?? Infinity,
-          ),
-          cartTotal: updatedCart.total,
-          recent: dialog.history
-            .slice(-2)
-            .map((turn: any) =>
-              turn.offer
-                ? [
-                    turn.reply,
-                    turn.offer.explanation,
-                    nutritionText(turn.offer.name),
-                  ]
-                    .filter(Boolean)
-                    .join(" ")
-                : turn.reply,
-            ),
-        };
-        const generated = await (
-          smallModel.current
-            ? smallModel.current.prompt(smallReplyFacts(input))
-            : writeMenuReply(input)
-        ).catch(() => undefined);
-        setWriting(false);
-        if (sequence.current === turnSequence)
-          setReplySetup(
-            generated
-              ? smallModel.current
-                ? "SmolLM2 runs on this device."
-                : "AI replies run on this device."
-              : "On-device reply unavailable for this question.",
-          );
-        if (generated && sequence.current === turnSequence)
-          setWrittenReplies((previous) => ({
-            ...previous,
-            [menuTurn.turnId]: generated,
-          }));
-        if (
-          voice &&
-          sequence.current === turnSequence &&
-          window.speechSynthesis
-        ) {
-          window.speechSynthesis.cancel();
-          const utterance = new SpeechSynthesisUtterance(
-            generated || menuTurn.message,
-          );
-          utterance.lang = "en-IN";
-          window.speechSynthesis.speak(utterance);
-        }
-      }
+      shop.setCart(await api("cart"));
     } catch (e: any) {
       setStream("");
       warn(e.message);
@@ -643,11 +505,6 @@ export function Genie({
               {t.reply && <div className="author">Genie</div>}
               {t.reply && (
                 <div className={t.offer ? "bot mealOffer" : "bot"}>
-                  {t.offer && writtenReplies[t.turnId] && (
-                    <div className="genieWritten">
-                      {writtenReplies[t.turnId]}
-                    </div>
-                  )}
                   {t.offer ? (
                     <MealOffer
                       disabled={busy || !ready}
@@ -669,7 +526,7 @@ export function Genie({
                   ) : (
                     <>
                       {t.dishName && <DishArt name={t.dishName} />}
-                      {writtenReplies[t.turnId] || t.reply}
+                      {t.reply}
                     </>
                   )}
                 </div>
@@ -874,37 +731,6 @@ export function Genie({
             )}
           </div>
         )}
-        <div className="localReplyControls">
-          <button
-            type="button"
-            aria-pressed={localReplies}
-            disabled={
-              busy ||
-              replySetup.startsWith("Checking") ||
-              replySetup.startsWith("Downloading") ||
-              replySetup.startsWith("Starting")
-            }
-            onClick={enableReplies}
-          >
-            {localReplies
-              ? "AI replies on"
-              : offerSmallModel
-                ? "Download small AI model (~165 MB)"
-                : "Enable AI replies"}
-          </button>
-          {!localReplies && !offerSmallModel && !replySetup && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => setOfferSmallModel(true)}
-            >
-              Use small model
-            </button>
-          )}
-          <span role="status">
-            {writing ? "Writing an on-device reply…" : replySetup}
-          </span>
-        </div>
         <form
           className="compose"
           onSubmit={(e) => {

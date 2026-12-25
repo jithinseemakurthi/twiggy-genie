@@ -392,109 +392,6 @@ test("Genie uses the model to find a lighter option within a saved vegetarian di
   await expect(page.locator(".emptyBag")).toBeVisible();
 });
 
-test("on-device AI writes a grounded follow-up and falls back when the model fails", async ({
-  page,
-}) => {
-  await page.addInitScript(() => {
-    const inputs: any[] = [];
-    Object.assign(window, {
-      testModelInputs: inputs,
-      LanguageModel: {
-        availability: async () => "available",
-        create: async () => ({
-          destroy() {},
-          async prompt(text: string) {
-            const input = JSON.parse(text);
-            inputs.push(input);
-            if (input.question.includes("carbs"))
-              throw Error("model unavailable");
-            return "Here’s how the options fit your budget and protein goal.";
-          },
-        }),
-      },
-    });
-  });
-  await page.goto(process.env.TEST_URL || "http://127.0.0.1:4317");
-  await page
-    .getByLabel("Ask Genie about food")
-    .fill("Suggest a meal under ₹400");
-  await page.getByRole("button", { name: "Ask Genie", exact: true }).click();
-  await expect(page.locator(".mealOffer")).toBeVisible({ timeout: 20000 });
-  await page.getByRole("button", { name: "Enable AI replies" }).click();
-  await expect(
-    page.getByRole("button", { name: "AI replies on" }),
-  ).toBeVisible();
-  const question = "Which pick has more protein?";
-  await page.getByLabel("Message Genie").fill(question);
-  await page.getByRole("button", { name: "Send message" }).click();
-  await expect(page.locator(".genieWritten").last()).toContainText(
-    "protein goal",
-  );
-  const [input] = await page.evaluate(() => (window as any).testModelInputs);
-  expect(input.question).toBe(question);
-  expect(input.diet).toBe("veg");
-  expect(input.budget).toBeLessThanOrEqual(400);
-  expect(input.choices[0].estimatedPerServing.protein).toBeGreaterThan(0);
-  await page.getByLabel("Message Genie").fill("How many carbs does this have?");
-  await page.getByRole("button", { name: "Send message" }).click();
-  await expect(
-    page.getByText("On-device reply unavailable for this question."),
-  ).toBeVisible();
-  await expect(page.locator(".genieReason").last()).toContainText("g carbs");
-  await expect(page.locator(".emptyBag")).toBeVisible();
-});
-
-test("the small model download is opt-in on a browser without Gemini Nano", async ({
-  page,
-}) => {
-  await page.addInitScript(() => {
-    Object.defineProperty(window, "LanguageModel", {
-      configurable: true,
-      value: undefined,
-    });
-  });
-  let starts = 0;
-  await page.route("**/assets/genie-model-*.js", async (route) => {
-    starts++;
-    await route.fulfill({
-      contentType: "application/javascript",
-      body: `self.onmessage = ({data}) => {
-        if (data.kind === "load") self.postMessage({kind:"ready"});
-        if (data.kind === "prompt") self.postMessage({
-          kind:"reply", text:"This option costs ₹999999."
-        });
-      };`,
-    });
-  });
-  await page.goto(process.env.TEST_URL || "http://127.0.0.1:4317");
-  await page
-    .getByLabel("Ask Genie about food")
-    .fill("Suggest a meal under ₹400");
-  await page.getByRole("button", { name: "Ask Genie", exact: true }).click();
-  await expect(page.locator(".mealOffer").first()).toBeVisible({
-    timeout: 20000,
-  });
-  await page.getByRole("button", { name: "Enable AI replies" }).click();
-  const download = page.getByRole("button", {
-    name: /Download small AI model/,
-  });
-  await expect(download).toBeVisible();
-  expect(starts).toBe(0);
-  await download.click();
-  await expect(
-    page.getByRole("button", { name: "AI replies on" }),
-  ).toBeVisible();
-  expect(starts).toBe(1);
-  await page.getByLabel("Message Genie").fill("Which pick has more protein?");
-  await page.getByRole("button", { name: "Send message" }).click();
-  await expect(
-    page.getByText("On-device reply unavailable for this question."),
-  ).toBeVisible();
-  await expect(page.locator(".genieReason").last()).toContainText("g protein");
-  await expect(page.locator(".genieWritten")).toHaveCount(0);
-  await expect(page.locator(".emptyBag")).toBeVisible();
-});
-
 test("cloud Genie answers a budgeted nutrition follow-up without a browser model", async ({
   page,
 }) => {
@@ -535,6 +432,11 @@ test("cloud Genie answers a budgeted nutrition follow-up without a browser model
   expect(done?.source).toBe("SmolLM2 135M · Cloud");
   expect(done?.menuReply).toBe(false);
   expect(done?.offer?.cloud).toBe(true);
+  await expect(
+    page.getByRole("button", {
+      name: /Enable AI replies|Use small model|Download small AI model/,
+    }),
+  ).toHaveCount(0);
   expect(done?.offer?.diet).toBe("veg");
   expect(done?.requestBudget).toBeLessThan(400);
   await expect(page.locator(".mealOffer").last()).toContainText("Cloud AI");

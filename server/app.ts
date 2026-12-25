@@ -104,14 +104,6 @@ export function app(db: DB, local = false) {
     cookies(),
     express.json({ limit: "16kb" }),
   );
-  // The local browser worker can fetch pinned weights and compile same-origin WASM.
-  api.get(/^\/assets\/genie-model-[\w-]+\.js$/, (_, res, next) => {
-    res.set(
-      "Content-Security-Policy",
-      "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://huggingface.co https://*.aws.cdn.hf.co https://cas-bridge.xethub.hf.co",
-    );
-    next();
-  });
   api.use("/api", (req, res, next) => {
     res.set("Cache-Control", "no-store");
     if (
