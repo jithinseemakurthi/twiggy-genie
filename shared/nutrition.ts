@@ -407,19 +407,38 @@ export function nutritionLeader(question: string, picks: { name: string }[]) {
       ? b.estimate.protein - a.estimate.protein
       : a.estimate.kcal - b.estimate.kcal,
   );
-  const [best, next] = options;
-  if (!best || !next || best.estimate[metric] === next.estimate[metric]) return;
+  const [best] = options;
+  if (!best) return;
+  const ties = options.filter(
+    (option) => option.estimate[metric] === best.estimate[metric],
+  );
+  const measure =
+    metric === "protein"
+      ? best.estimate.protein + " g of estimated protein"
+      : best.estimate.kcal + " estimated kcal";
+  const description =
+    metric === "protein" ? "the most protein" : "the fewest calories";
+  const summary =
+    options.length === 1
+      ? best.name +
+        " is the only pick with a nutrition estimate here, at " +
+        measure +
+        " per serving."
+      : ties.length > 1
+        ? ties.map(({ name }) => name).join(" and ") +
+          " tie for " +
+          description +
+          " at " +
+          measure +
+          " per serving."
+        : best.name +
+          " has " +
+          description +
+          " at " +
+          measure +
+          " per serving.";
   return {
     name: best.name,
-    summary:
-      metric === "protein"
-        ? best.name +
-          " has the most estimated protein at " +
-          best.estimate.protein +
-          " g per serving."
-        : best.name +
-          " has the fewest estimated calories at " +
-          best.estimate.kcal +
-          " kcal per serving.",
+    summary,
   };
 }
