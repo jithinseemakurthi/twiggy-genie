@@ -494,3 +494,55 @@ test("the small model download is opt-in on a browser without Gemini Nano", asyn
   await expect(page.locator(".genieWritten")).toHaveCount(0);
   await expect(page.locator(".emptyBag")).toBeVisible();
 });
+
+test("cloud Genie answers a budgeted nutrition follow-up without a browser model", async ({
+  page,
+}) => {
+  test.skip(
+    process.env.TEST_CLOUD_REPLIES !== "1",
+    "Requires the cloud model weights",
+  );
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "LanguageModel", {
+      configurable: true,
+      value: undefined,
+    });
+    Object.defineProperty(window, "Worker", {
+      configurable: true,
+      value: undefined,
+    });
+  });
+  await page.goto(process.env.TEST_URL || "http://127.0.0.1:4317");
+  await page
+    .getByLabel("Ask Genie about food")
+    .fill("Suggest a vegetarian meal under ₹400");
+  await page.getByRole("button", { name: "Ask Genie", exact: true }).click();
+  await expect(page.locator(".mealOffer").first()).toBeVisible({
+    timeout: 25000,
+  });
+  const incoming = page.waitForResponse(
+    (r) =>
+      r.url().endsWith("/api/chat") &&
+      r.request().postData()?.includes("Which pick has more protein?") === true,
+  );
+  await page.getByLabel("Message Genie").fill("Which pick has more protein?");
+  await page.getByRole("button", { name: "Send message" }).click();
+  const events = (await (await incoming).text())
+    .split("\n")
+    .filter((line) => line.startsWith("data: "))
+    .map((line) => JSON.parse(line.slice(6)));
+  const done = events.find((event) => event.type === "done");
+  expect(done?.source).toBe("SmolLM2 135M · Cloud");
+  expect(done?.menuReply).toBe(false);
+  expect(done?.offer?.cloud).toBe(true);
+  expect(done?.offer?.diet).toBe("veg");
+  expect(done?.requestBudget).toBeLessThan(400);
+  await expect(page.locator(".mealOffer").last()).toContainText("Cloud AI");
+  await expect(page.locator(".genieReason").last()).toContainText(
+    "estimated protein",
+  );
+  await expect(page.locator(".genieReason").last()).toContainText(
+    "₹" + done.requestBudget,
+  );
+  await expect(page.locator(".emptyBag")).toBeVisible();
+});

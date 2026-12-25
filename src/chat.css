@@ -423,3 +423,10 @@ main .desk .genieWritten {
   white-space: pre-wrap;
   border-bottom: 1px solid #f0d0ae;
 }
+
+.genieReason .cloudReplyLabel {
+  display: block;
+  margin-bottom: 4px;
+  color: #723211;
+  font-weight: 750;
+}

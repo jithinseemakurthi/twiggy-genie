@@ -1141,7 +1141,10 @@ function MealOffer({
   return (
     <>
       {(d.explanation || d.note) && (
-        <div className="genieReason">{d.explanation || d.note}</div>
+        <div className="genieReason">
+          {d.cloud && <small className="cloudReplyLabel">Cloud AI</small>}
+          {d.explanation || d.note}
+        </div>
       )}
       <div className="offerInfo">
         <DishArt name={d.name} />

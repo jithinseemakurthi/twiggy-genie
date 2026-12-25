@@ -15,6 +15,7 @@ import { RuleError, tighten, type Limits } from "./rules.js";
 import { interpret } from "./intent.js";
 import { matchesFood } from "./preparation.js";
 import { rank } from "./model.js";
+import { cloudReply } from "./cloud-replies.js";
 import { decide } from "./llm.js";
 import { commerceService } from "./commerce.js";
 type State = {
@@ -1628,7 +1629,7 @@ export function genie(api: Express, db: DB) {
                     /^No eligible match/.test(result.message)
                   ? "unavailable"
                   : undefined;
-      const source = mode
+      let source = mode
         ? result.model
           ? "Local model"
           : "Menu rules"
@@ -1640,8 +1641,76 @@ export function genie(api: Express, db: DB) {
               state.quantity ?? 1,
             )
           : undefined;
-      const answer = comparison ?? result.message;
-      if (mode) emit("responseSource", { source });
+      let answer = comparison ?? result.message;
+      let cloud = false;
+      if (
+        dish &&
+        result.kind === "suggest" &&
+        !("switched" in result && result.switched) &&
+        ("nutrition" in result ||
+          ("healthNote" in result && result.healthNote) ||
+          /\b(healthy|healthier|lighter|protein|calories|nutrition)\b/i.test(
+            message,
+          ))
+      ) {
+        const choices = [
+          dish,
+          ...(state.picks ?? []).filter((pick) => pick.id !== dish.id),
+        ];
+        const lead = nutritionLeader(message, choices);
+        const chosen = lead
+          ? choices.find((pick) => pick.name === lead.name)
+          : dish;
+        const budget = Math.min(
+          res.locals.user.profile.budget,
+          state.limits?.budget ?? Infinity,
+        );
+        const price = chosen?.price * (state.quantity ?? 1);
+        const nutrition = chosen && portion(chosen.name);
+        const comparisonText =
+          "healthNote" in result && typeof result.healthNote === "string"
+            ? result.healthNote
+            : undefined;
+        const fact =
+          lead?.summary ??
+          comparisonText ??
+          ("nutrition" in result && !("menuReply" in result)
+            ? result.message
+            : undefined) ??
+          (nutrition && chosen
+            ? chosen.name +
+              " has an estimated " +
+              nutrition.protein +
+              " g of protein and " +
+              nutrition.kcal +
+              " kcal per serving. " +
+              nutrition.tip
+            : undefined);
+        if (fact && price <= budget) {
+          const spending =
+            "The listed selection is ₹" +
+            price +
+            " against your ₹" +
+            budget +
+            " limit.";
+          const written = await cloudReply(db, res.locals.user.id, message, [
+            fact + " " + spending,
+            spending + " " + fact,
+            fact +
+              " At ₹" +
+              price +
+              ", this pick is within your ₹" +
+              budget +
+              " limit.",
+          ]);
+          if (written) {
+            cloud = true;
+            source = written.provider;
+            answer = written.text;
+          }
+        }
+      }
+      if (source) emit("responseSource", { source });
 
       const offer =
         dish && result.kind === "suggest"
@@ -1649,12 +1718,13 @@ export function genie(api: Express, db: DB) {
               matched: false,
               nutrition: "nutrition" in result && result.nutrition,
               explanation:
-                comparison ??
+                (cloud ? answer : comparison) ??
                 ("healthNote" in result ? result.healthNote : undefined),
               spice: dish.spice_level,
               rating: dish.rating,
               estimated: res.locals.user.profile.estimated,
-              note: "kept" in result ? result.message : undefined,
+              note: "kept" in result && !cloud ? result.message : undefined,
+              cloud,
               picks: state.picks?.map((p, i) => ({
                 index: i + 1,
                 selected: p.id === dish.id,
@@ -1709,10 +1779,11 @@ export function genie(api: Express, db: DB) {
       emit("done", {
         ...result,
         menuReply:
-          ("menuReply" in result && result.menuReply) ||
-          (!!offer &&
-            result.kind === "suggest" &&
-            !("switched" in result && result.switched)),
+          !cloud &&
+          (("menuReply" in result && result.menuReply) ||
+            (!!offer &&
+              result.kind === "suggest" &&
+              !("switched" in result && result.switched))),
         turnId: row.revision,
         ...(result.kind === "suggest" && dish ? { dishName: dish.name } : {}),
         message: answer,
