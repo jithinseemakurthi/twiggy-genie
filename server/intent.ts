@@ -1,5 +1,6 @@
 import { refineFood } from "./preparation.js";
 import { type Limits } from "./rules.js";
+import { fixTypos } from "./spellcheck.js";
 const allergyTerms: Record<string, RegExp> = {
   peanut: /\b(peanuts?|groundnuts?|moongfali|mungfali)\b/,
   tree_nut: /\b(tree nuts?|almonds?|cashews?|walnuts?)\b/,
@@ -79,6 +80,9 @@ export function interpret(raw: string) {
     )
     .replace(/\bek (?:plate|piece|portion) (kam|aur)\b/g, "ek $1")
     .replace(/\bchili paneer\b/g, "chilli paneer")
+    .replace(/\bprotien\b/g, "protein")
+    .replace(/\bspicey\b/g, "spicy")
+    .replace(/\bsome thing\b/g, "something")
     .replace(/\bmeetha\b/g, "dessert")
     .replace(/\b(?:iski|uski|iske|uske) jagah\b/g, "replace it with")
     .replace(/\bswitch (?:both|them|it|that) (?:to|for)\b/g, "replace it with")
@@ -89,21 +93,23 @@ export function interpret(raw: string) {
     .replace(/\b(?:basket)\b/g, "cart")
     .replace(/\s+/g, " ")
     .trim();
+  const corrected = fixTypos(text);
   const rules: Limits = { allergens: [] };
   const allergy =
     /\b(allerg\w*|intolerant|free|without|avoid|no|bina|mat|nahi|exclude)\b/;
-  for (const part of text.split(/[;.]/))
+  for (const part of corrected.split(/[;.]/))
     if (allergy.test(part)) {
       for (const [name, pattern] of Object.entries(allergyTerms))
         if (pattern.test(part)) rules.allergens!.push(name);
       if (/\bnuts?\b/.test(part) && !part.includes("tree nut"))
         rules.allergens!.push("peanut", "tree_nut");
     }
-  const declared = text.match(
+  const declared = corrected.match(
     /\b(?:allergic to|allergies(?: are)?[: ]+|intolerant to)\s*([^.;]+)/,
   )?.[1];
   const unknown =
-    (/\b(allerg\w*|intolerant)\b/.test(text) && !rules.allergens!.length) ||
+    (/\b(allerg\w*|intolerant)\b/.test(corrected) &&
+      !rules.allergens!.length) ||
     !!declared?.split(/,|\band\b|\bor\b|&/).some((raw) => {
       const ingredient = raw
         .trim()
@@ -117,15 +123,17 @@ export function interpret(raw: string) {
         !Object.values(allergyTerms).some((re) => re.test(ingredient))
       );
     });
-  if (/\bjain\b/.test(text)) rules.diet = "jain";
+  if (/\bjain\b/.test(corrected)) rules.diet = "jain";
   else if (
-    /\b(?:no|not|avoid|without) (?:meat|chicken|non ?veg)|pure veg/.test(text)
+    /\b(?:no|not|avoid|without) (?:meat|chicken|non ?veg)|pure veg/.test(
+      corrected,
+    )
   )
     rules.diet = "veg";
-  else if (/\beggetarian\b/.test(text)) rules.diet = "eggetarian";
-  else if (/\bnon ?veg/.test(text)) rules.diet = "nonveg";
-  else if (/\b(veg|vegetarian|shakahari)\b/.test(text)) rules.diet = "veg";
-  const money = text.replace(
+  else if (/\beggetarian\b/.test(corrected)) rules.diet = "eggetarian";
+  else if (/\bnon ?veg/.test(corrected)) rules.diet = "nonveg";
+  else if (/\b(veg|vegetarian|shakahari)\b/.test(corrected)) rules.diet = "veg";
+  const money = corrected.replace(
     /\d+\s*(min\w*|mins|minutes|minute|ghante)\b/g,
     "",
   );
@@ -136,15 +144,15 @@ export function interpret(raw: string) {
     rules.budget =
       Number(budget[1] || budget[2]) -
       (/\b(under|below|less than|se kam)\b/.test(money) ? 1 : 0);
-  const eta = text.match(/(\d+)\s*(?:min|minute)/);
+  const eta = corrected.match(/(\d+)\s*(?:min|minute)/);
   if (eta) rules.maxEta = Number(eta[1]);
-  if (/no spice|zero spice|bilkul teekha nahi|spice level 0/.test(text))
+  if (/no spice|zero spice|bilkul teekha nahi|spice level 0/.test(corrected))
     rules.maxSpice = 0;
-  else if (/less spicy|mild|not spicy|kam (teekha|spicy)/.test(text))
+  else if (/less spicy|mild|not spicy|kam (teekha|spicy)/.test(corrected))
     rules.maxSpice = 2;
-  else if (/spicy|teekha|tikha|teekhi/.test(text)) rules.minSpice = 4;
-  const quantity = portions(text);
-  const cleaned = text
+  else if (/spicy|teekha|tikha|teekhi/.test(corrected)) rules.minSpice = 4;
+  const quantity = portions(corrected);
+  const cleaned = corrected
     .replace(/\b(?:not|skip|exclude)\s+(?:the )?([a-z ]+?),\s*/g, "")
     .replace(/\bvadas\b/g, "vada")
     .replace(
@@ -181,7 +189,7 @@ export function interpret(raw: string) {
       /\b(chicken biryani|veg dum biryani|paneer biryani|egg biryani|mutton biryani|egg fried rice|fried rice|butter chicken|prawn curry|paneer butter masala|masala dosa|north indian|south indian|street food|biryani|paneer|prawn|chicken|egg|dosa|idli|seafood|fish|salad|rice|thali|dessert|chinese|noodles|chaat|gulab jamun|brownie|dal makhani|vada pav|paratha|pav bhaji|khichdi|manchurian|rasmalai|kathi roll|chole bhature|mutton|healthy|pani puri|upma|chikki|biryani|crab|quinoa|custard)\b/,
     )?.[1];
   return {
-    text,
+    text: corrected,
     rules,
     quantity,
     food: refineFood(food, dishText),
@@ -189,7 +197,7 @@ export function interpret(raw: string) {
     unknown,
     hinglish:
       /\b(bhai|kuch|chahiye|plate idli|plate dosa|khana|le aao|karo|kar do|haan|nahi|andar|mujhe|bina|rupaye|mangwa|teekha|kitna|kitni|milega|wala|dikhao|mein|wahi|rakhna|mera|kahan|dono)\b/.test(
-        text,
+        corrected,
       ),
   };
 }

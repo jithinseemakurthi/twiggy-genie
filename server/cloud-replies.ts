@@ -1,13 +1,44 @@
 import type { DB } from "./db.js";
 import { take } from "./quotas.js";
-import { baseReplyScores, labels } from "./cloud-reply-model.js";
-import { adaptedScores, adapterInput } from "./reply-adapter-math.js";
-import { genieReplyAdapter } from "./genie-reply-adapter.js";
+import {
+  baseReplyScores,
+  intentReplyScores,
+  labels,
+} from "./cloud-reply-model.js";
+import {
+  adaptedScores,
+  adapterInput,
+  softmaxProbs,
+} from "./reply-adapter-math.js";
+import {
+  genieIntentAdapter,
+  genieReplyAdapter,
+} from "./genie-reply-adapter.js";
+import { intents, type NutritionIntent } from "./follow-up-tokens.js";
 import { replyStyles, type ReplyCandidate } from "./reply-candidates.js";
 
-const provider = "SmolLM2 135M · Cloud";
-const adapterId = "twiggy-menu-v1";
+const provider = "SmolLM2 135M · Trained";
+const adapterId = "twiggy-menu-v2";
 let busy = false;
+
+function cloudEnabled() {
+  if (process.env.GENIE_CLOUD_DISABLED === "1") return false;
+  return (
+    process.env.VERCEL === "1" ||
+    process.env.GENIE_CLOUD_LOCAL_TEST === "1" ||
+    process.env.NODE_ENV !== "test"
+  );
+}
+
+async function consumeQuota(db: DB, userId: string) {
+  const userCap = process.env.VERCEL === "1" ? 20 : 120;
+  const hourCap = process.env.VERCEL === "1" ? 45 : 300;
+  return (
+    (await take(db, ["genie-cloud-user:" + userId, userCap, 3600])) &&
+    (await take(db, ["genie-cloud-hour", hourCap, 3600])) &&
+    (await take(db, ["genie-cloud-month", 1200, 30 * 24 * 3600]))
+  );
+}
 
 export async function cloudReply(
   db: DB,
@@ -15,22 +46,10 @@ export async function cloudReply(
   question: string,
   options: ReplyCandidate[],
 ) {
-  if (
-    (process.env.VERCEL !== "1" &&
-      process.env.GENIE_CLOUD_LOCAL_TEST !== "1") ||
-    process.env.GENIE_CLOUD_DISABLED === "1" ||
-    busy ||
-    options.length !== labels.length
-  )
-    return;
+  if (!cloudEnabled() || busy || options.length !== labels.length) return;
   busy = true;
   try {
-    if (
-      !(await take(db, ["genie-cloud-user:" + userId, 20, 3600])) ||
-      !(await take(db, ["genie-cloud-hour", 45, 3600])) ||
-      !(await take(db, ["genie-cloud-month", 1200, 30 * 24 * 3600]))
-    )
-      return;
+    if (!(await consumeQuota(db, userId))) return;
     const scored = await baseReplyScores(question, options);
     if (!scored) return;
     const scores = adaptedScores(
@@ -39,10 +58,55 @@ export async function cloudReply(
     );
     const chosen = replyStyles[scores.indexOf(Math.max(...scores))];
     const reply = options.find((option) => option.style === chosen);
-    return reply ? { text: reply.text, provider, adapterId } : undefined;
+    const intentScores = adaptedScores(
+      adapterInput(question, scored.intentFeatures),
+      genieIntentAdapter,
+    );
+    const intentProbs = softmaxProbs(intentScores);
+    const bestIntentIndex = intentProbs.indexOf(Math.max(...intentProbs));
+    const intent =
+      intentProbs[bestIntentIndex] >= 0.35
+        ? (intents[bestIntentIndex] as NutritionIntent)
+        : undefined;
+    return reply
+      ? { text: reply.text, provider, adapterId, style: chosen, intent }
+      : undefined;
   } catch (error) {
     console.warn(
       "Genie cloud model unavailable",
+      error instanceof Error ? error.name : "Error",
+    );
+  } finally {
+    busy = false;
+  }
+}
+
+export async function cloudClassifyIntent(
+  db: DB,
+  userId: string,
+  question: string,
+) {
+  if (!cloudEnabled() || busy) return;
+  busy = true;
+  try {
+    if (!(await consumeQuota(db, userId))) return;
+    const scored = await intentReplyScores(question);
+    if (!scored) return;
+    const scores = adaptedScores(
+      adapterInput(question, scored.features),
+      genieIntentAdapter,
+    );
+    const probs = softmaxProbs(scores);
+    const best = probs.indexOf(Math.max(...probs));
+    return {
+      intent: intents[best] as NutritionIntent,
+      confidence: probs[best],
+      provider,
+      adapterId,
+    };
+  } catch (error) {
+    console.warn(
+      "Genie intent model unavailable",
       error instanceof Error ? error.name : "Error",
     );
   } finally {

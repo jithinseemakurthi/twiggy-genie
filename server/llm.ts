@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { createReadStream } from "node:fs";
+import { createReadStream, existsSync } from "node:fs";
 import { mkdir, readFile, rename, writeFile, unlink } from "node:fs/promises";
 import { join } from "node:path";
 import { Tokenizer } from "@huggingface/tokenizers";
@@ -137,6 +137,12 @@ export async function decide(goal: string, choices: Choice[]) {
   if (
     choices.length === 1 &&
     ["track_order", "view_cart"].includes(choices[0].name)
+  )
+    return { choice: choices[0], provider: "rules", tokens: 0, ...fallback };
+  // Avoid blocking interactive chat turns on a 365 MB download when absent.
+  if (
+    !existsSync("data/llm/model_quantized.onnx") &&
+    process.env.LOCAL_LLM_DOWNLOAD !== "1"
   )
     return { choice: choices[0], provider: "rules", tokens: 0, ...fallback };
   try {

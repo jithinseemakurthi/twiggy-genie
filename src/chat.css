@@ -397,14 +397,15 @@
 .genieFollowUps {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  padding: 8px 16px 12px;
+  gap: 6px;
+  padding: 6px 14px 10px;
 }
 .genieFollowUps button {
-  min-height: 44px;
+  min-height: 36px;
   border: 1px solid #cdae90;
   border-radius: 999px;
-  padding: 7px 13px;
+  padding: 5px 11px;
+  font-size: 12px;
   background: #fff1d7;
   color: #4a271a;
   cursor: pointer;
@@ -413,4 +414,108 @@
 .genieFollowUps button:enabled:is(:hover, :focus-visible) {
   background: #e7fb62;
   border-color: #9eab37;
+}
+.genieFollowUps.inlineFollowUps {
+  padding: 8px 0 0;
+}
+.genieList {
+  margin: 4px 0 2px;
+  padding-left: 16px;
+  display: grid;
+  gap: 2px;
+  font-size: 13px;
+}
+.genieList li {
+  line-height: 1.35;
+}
+.geniePara + .geniePara {
+  margin-top: 3px;
+}
+@media (max-width: 600px) {
+  .desk .genieReason {
+    font-size: 13px;
+    line-height: 1.32;
+    padding: 8px 10px 0;
+  }
+  .genieFollowUps {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 6px 10px 8px;
+    scrollbar-width: none;
+  }
+  .genieFollowUps::-webkit-scrollbar {
+    display: none;
+  }
+  .genieFollowUps button {
+    flex: 0 0 auto;
+    min-height: 32px;
+    padding: 4px 10px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+.desk .genieList {
+  font-size: 12px;
+  gap: 1px;
+  margin: 3px 0 2px;
+}
+}
+.chatDietToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+.conversation .genieHeading .chatDietToggle button {
+  margin-left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  min-height: 26px;
+  border-radius: 999px;
+  border: 1px solid #e2d4c8;
+  background: #fff;
+  color: #5b4338;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+.conversation .genieHeading .chatDietToggle button i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #c8b8ad;
+}
+.conversation .genieHeading .chatDietToggle .vegOption[aria-pressed="true"] {
+  background: #e8f7ee;
+  border-color: #2f855a;
+  color: #14532d;
+  opacity: 1;
+  cursor: default;
+}
+.conversation .genieHeading .chatDietToggle .vegOption[aria-pressed="true"] i {
+  background: #16a34a;
+}
+.conversation .genieHeading .chatDietToggle .nonvegOption[aria-pressed="true"] {
+  background: #fdecec;
+  border-color: #b91c1c;
+  color: #7f1d1d;
+  opacity: 1;
+  cursor: default;
+}
+.conversation .genieHeading .chatDietToggle .nonvegOption[aria-pressed="true"] i {
+  background: #dc2626;
+}
+.conversation .genieHeading .chatDietToggle button:enabled:hover {
+  border-color: #b58d72;
+  background: #fff6ea;
+}
+.chatDietToggle .dietCurrent {
+  font-size: 11px;
+  font-weight: 700;
+  color: #755b50;
+  padding-inline: 4px;
+  text-transform: capitalize;
 }

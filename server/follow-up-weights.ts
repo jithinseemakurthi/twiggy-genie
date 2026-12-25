@@ -2,50 +2,272 @@
 export const followUpWeights = {
   "protein": {
     "words": {
-      "protein": 4
+      "protein": 16,
+      "much": 1,
+      "pick": 1,
+      "more": 2,
+      "grams": 1,
+      "per": 1,
+      "portion": 1,
+      "its": 1,
+      "good": 1,
+      "gym": 1,
+      "budget": 1,
+      "kitna": 1,
+      "milega": 1,
+      "isme": 1,
+      "option": 1,
+      "builds": 1,
+      "enough": 1
     },
-    "total": 4
+    "total": 33
   },
   "calories": {
     "words": {
-      "calories": 4
+      "calories": 13,
+      "many": 1,
+      "much": 1,
+      "kcal": 1,
+      "pick": 1,
+      "fewer": 1,
+      "per": 1,
+      "serving": 1,
+      "heavy": 1,
+      "budget": 1,
+      "kitne": 1,
+      "hain": 1,
+      "isme": 1,
+      "calorie": 2,
+      "count": 1,
+      "batao": 1,
+      "low": 1
     },
-    "total": 4
+    "total": 30
   },
   "carbs": {
     "words": {
-      "carbs": 4
+      "carbs": 10,
+      "many": 1,
+      "carbohydrates": 1,
+      "much": 1,
+      "carbohydrate": 1,
+      "per": 1,
+      "serving": 1,
+      "carb": 1,
+      "grams": 1,
+      "high": 1,
+      "sugar": 1,
+      "starch": 1,
+      "budget": 1,
+      "kitne": 1,
+      "hain": 1,
+      "lot": 1
     },
-    "total": 4
+    "total": 25
   },
   "fat": {
     "words": {
-      "fat": 4
+      "fat": 11,
+      "much": 1,
+      "grams": 1,
+      "per": 1,
+      "serving": 1,
+      "content": 2,
+      "fatty": 1,
+      "meal": 1,
+      "too": 1,
+      "oily": 1,
+      "greasy": 1,
+      "isme": 1,
+      "ghee": 1,
+      "aur": 1,
+      "oil": 1,
+      "zyada": 1,
+      "hai": 1,
+      "kya": 1,
+      "batao": 1
     },
-    "total": 4
+    "total": 30
   },
   "macros": {
     "words": {
-      "macros": 4
+      "macros": 8,
+      "full": 2,
+      "nutrition": 2,
+      "breakdown": 1,
+      "per": 1,
+      "serving": 1,
+      "nutritional": 1,
+      "values": 1,
+      "nutrient": 1,
+      "info": 1,
+      "details": 1,
+      "batao": 2,
+      "protein": 2,
+      "carbs": 2,
+      "fat": 2,
+      "sab": 1
     },
-    "total": 4
+    "total": 29
   },
   "rating": {
     "words": {
-      "rating": 4
+      "rating": 8,
+      "its": 1,
+      "rated": 2,
+      "dish": 2,
+      "score": 1,
+      "best": 1,
+      "popular": 1,
+      "iski": 1,
+      "kya": 1,
+      "hai": 1,
+      "budget": 1,
+      "guests": 1,
+      "rate": 1,
+      "well": 1
     },
-    "total": 4
+    "total": 23
   },
   "budget": {
     "words": {
-      "budget": 5
+      "budget": 11,
+      "fit": 1,
+      "afford": 1,
+      "its": 1,
+      "price": 1,
+      "much": 2,
+      "spending": 1,
+      "limit": 1,
+      "will": 1,
+      "cost": 1,
+      "mein": 1,
+      "aayega": 1,
+      "kya": 2,
+      "iska": 1,
+      "daam": 1,
+      "hai": 1,
+      "remains": 1
     },
-    "total": 5
+    "total": 29
   },
   "preparation": {
     "words": {
-      "preparation": 5
+      "preparation": 7,
+      "why": 2,
+      "lighter": 1,
+      "makes": 1,
+      "healthier": 1,
+      "prepared": 1,
+      "did": 1,
+      "recommend": 1,
+      "cooking": 1,
+      "method": 1,
+      "yeh": 1,
+      "healthy": 1,
+      "kaise": 1,
+      "hai": 1,
+      "steamed": 1,
+      "fried": 1
     },
-    "total": 5
+    "total": 23
+  },
+  "spice": {
+    "words": {
+      "spice": 8,
+      "spicy": 2,
+      "too": 1,
+      "level": 1,
+      "mild": 2,
+      "hot": 1,
+      "budget": 1,
+      "kitna": 1,
+      "teekha": 1,
+      "hai": 1,
+      "yeh": 1,
+      "mirchi": 1,
+      "zyada": 1,
+      "hogi": 1,
+      "kya": 1,
+      "will": 1,
+      "be": 1
+    },
+    "total": 26
+  },
+  "eta": {
+    "words": {
+      "eta": 8,
+      "long": 1,
+      "will": 2,
+      "delivery": 1,
+      "take": 1,
+      "fast": 1,
+      "arrive": 1,
+      "many": 1,
+      "minutes": 1,
+      "deliver": 1,
+      "kitni": 1,
+      "der": 1,
+      "lagegi": 1,
+      "jaldi": 1,
+      "aa": 1,
+      "jayega": 1,
+      "kya": 1,
+      "pick": 1,
+      "arrives": 1,
+      "fastest": 1
+    },
+    "total": 28
+  },
+  "allergens": {
+    "words": {
+      "allergens": 8,
+      "contain": 1,
+      "peanuts": 1,
+      "safe": 1,
+      "dairy": 1,
+      "allergy": 1,
+      "any": 1,
+      "gluten": 1,
+      "nuts": 1,
+      "isme": 1,
+      "doodh": 1,
+      "ya": 1,
+      "moongfali": 1,
+      "hai": 1,
+      "kya": 1,
+      "jain": 1,
+      "friendly": 1,
+      "check": 1,
+      "ingredients": 1,
+      "allergies": 1
+    },
+    "total": 27
+  },
+  "compare": {
+    "words": {
+      "compare": 9,
+      "these": 1,
+      "options": 1,
+      "difference": 1,
+      "between": 1,
+      "picks": 1,
+      "all": 1,
+      "three": 1,
+      "dishes": 1,
+      "one": 1,
+      "better": 1,
+      "overall": 1,
+      "teeno": 1,
+      "mein": 1,
+      "kya": 1,
+      "farak": 1,
+      "hai": 1,
+      "pick": 2,
+      "side": 2,
+      "by": 1,
+      "comparison": 1
+    },
+    "total": 31
   }
 };

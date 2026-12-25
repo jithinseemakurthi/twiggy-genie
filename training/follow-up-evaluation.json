@@ -1,5 +1,69 @@
 {
-  "training": 34,
-  "tested": 16,
-  "correct": 16
+  "intents": 12,
+  "training": 87,
+  "tested": 48,
+  "correct": 46,
+  "accuracy": 0.9583,
+  "perIntent": [
+    {
+      "intent": "protein",
+      "total": 4,
+      "correct": 4
+    },
+    {
+      "intent": "calories",
+      "total": 4,
+      "correct": 4
+    },
+    {
+      "intent": "carbs",
+      "total": 4,
+      "correct": 3
+    },
+    {
+      "intent": "fat",
+      "total": 4,
+      "correct": 4
+    },
+    {
+      "intent": "macros",
+      "total": 4,
+      "correct": 4
+    },
+    {
+      "intent": "rating",
+      "total": 4,
+      "correct": 4
+    },
+    {
+      "intent": "budget",
+      "total": 4,
+      "correct": 4
+    },
+    {
+      "intent": "preparation",
+      "total": 4,
+      "correct": 4
+    },
+    {
+      "intent": "spice",
+      "total": 4,
+      "correct": 4
+    },
+    {
+      "intent": "eta",
+      "total": 4,
+      "correct": 3
+    },
+    {
+      "intent": "allergens",
+      "total": 4,
+      "correct": 4
+    },
+    {
+      "intent": "compare",
+      "total": 4,
+      "correct": 4
+    }
+  ]
 }

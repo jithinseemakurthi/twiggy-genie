@@ -61,7 +61,8 @@ export function Genie({
     [status, setStatus] = useState(""),
     [ready, setReady] = useState(false);
   const log = useRef<HTMLDivElement>(null),
-    mic = useRef<any>(null);
+    mic = useRef<any>(null),
+    stopTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const profile = user.profile;
   const cart = shop.cart;
   const sequence = useRef(0);
@@ -150,6 +151,10 @@ export function Genie({
     return () => s.close();
   }, [dialog.order]);
   function cancelVoice() {
+    if (stopTimer.current) {
+      clearTimeout(stopTimer.current);
+      stopTimer.current = undefined;
+    }
     const current = mic.current;
     mic.current = null;
     current?.abort();
@@ -159,30 +164,30 @@ export function Genie({
   useEffect(() => {
     if (!active) cancelVoice();
   }, [active]);
-  function record() {
-    if (mic.current) {
-      mic.current.stop();
-      return;
-    }
+  function startRecognition(lang: string, prefix: string, allowFallback: boolean) {
     const Recognition =
       (window as any).SpeechRecognition ||
       (window as any).webkitSpeechRecognition;
     if (!Recognition || !window.isSecureContext) {
       notifyMic(
-        "Try Chrome for voice input. On Windows, click the message box and press Win + H for dictation.",
+        "Voice input needs Chrome or Edge (on localhost or HTTPS). On Windows, click the box and press Win + H for dictation.",
       );
       return;
     }
     try {
       const m = (mic.current = new Recognition());
-      m.lang = "en-IN";
+      m.lang = lang;
+      m.continuous = false;
       m.interimResults = true;
-      const prefix = text.trim();
+      m.maxAlternatives = 1;
       let heard = false;
       const silence = "No speech detected. Tap the mic and speak again.";
       m.onresult = (e: any) => {
         if (mic.current !== m) return;
-        const words = Array.from(e.results, (r: any) => r[0].transcript.trim())
+        const words = Array.from(e.results, (r: any) =>
+          (r?.[0]?.transcript ?? "").trim(),
+        )
+          .filter(Boolean)
           .join(" ")
           .trim();
         if (!words) return;
@@ -190,30 +195,50 @@ export function Genie({
         type([prefix, words].filter(Boolean).join(" ").slice(0, 600));
         speak(true);
       };
+      m.onnomatch = () => {
+        if (mic.current !== m) return;
+        if (!heard)
+          notifyMic("Couldn’t catch that clearly. Tap the mic and try again.");
+      };
       m.onerror = (event: any) => {
         if (mic.current !== m) return;
+        if (stopTimer.current) {
+          clearTimeout(stopTimer.current);
+          stopTimer.current = undefined;
+        }
         mic.current = null;
+        if (event.error === "language-not-supported" && allowFallback) {
+          startRecognition("en-US", prefix, false);
+          return;
+        }
         listen(false);
+        if (event.error === "aborted") return;
         const errors: Record<string, string> = {
           "not-allowed":
             "Allow microphone access in site and device settings, then tap the mic again.",
           "service-not-allowed":
-            "This browser blocks speech recognition. Try Chrome or keyboard dictation.",
+            "This browser blocks speech recognition. Try Chrome/Edge or press Win + H for dictation.",
           "audio-capture":
-            "Check your microphone and close other recording apps.",
+            "No working microphone found. Check your mic settings and close other recording apps.",
           "no-speech": silence,
           network:
-            "Speech recognition could not connect. Check your connection or use keyboard dictation.",
+            "Browser speech service couldn’t connect (common in embedded/private browsers). Open in Chrome/Edge or press Win + H for dictation.",
           "language-not-supported":
-            "English (India) isn't supported here. Try keyboard dictation.",
+            "Speech language isn't supported in this browser. Try Win + H for dictation.",
         };
         notifyMic(
           errors[event.error] ??
-            "Voice input interrupted. Tap the mic to retry.",
+            "Voice input interrupted (" +
+              (event.error || "unknown") +
+              "). Tap the mic to retry.",
         );
       };
       m.onend = () => {
         if (mic.current !== m) return;
+        if (stopTimer.current) {
+          clearTimeout(stopTimer.current);
+          stopTimer.current = undefined;
+        }
         mic.current = null;
         listen(false);
         if (!heard) notifyMic(silence);
@@ -223,12 +248,39 @@ export function Genie({
       notifyMic("");
       m.start();
     } catch {
+      if (stopTimer.current) {
+        clearTimeout(stopTimer.current);
+        stopTimer.current = undefined;
+      }
       mic.current = null;
       listen(false);
       notifyMic(
-        "Microphone unavailable. Check microphone access in site settings.",
+        "Microphone unavailable. Check microphone access in site settings or press Win + H for dictation.",
       );
     }
+  }
+  function record() {
+    if (mic.current) {
+      const activeMic = mic.current;
+      try {
+        activeMic.stop();
+      } catch {
+        cancelVoice();
+        return;
+      }
+      if (stopTimer.current) clearTimeout(stopTimer.current);
+      stopTimer.current = setTimeout(() => {
+        if (mic.current === activeMic) {
+          mic.current = null;
+          listen(false);
+          try {
+            activeMic.abort();
+          } catch {}
+        }
+      }, 1500);
+      return;
+    }
+    startRecognition("en-IN", text.trim(), true);
   }
   async function send(input: string) {
     const message = input.trim();
@@ -307,13 +359,17 @@ export function Genie({
                   source: data.source,
                   reply: data.message,
                   dishName: data.dishName,
+                  followUps: data.followUps,
                   offer: data.offer,
                 },
               ].slice(-12),
             });
             if (voice && window.speechSynthesis) {
               window.speechSynthesis.cancel();
-              const utterance = new SpeechSynthesisUtterance(data.message);
+              const spoken = String(data.message ?? "")
+                .replace(/\*\*/g, "")
+                .replace(/^- /gm, "");
+              const utterance = new SpeechSynthesisUtterance(spoken);
               utterance.lang = "en-IN";
               window.speechSynthesis.speak(utterance);
             }
@@ -378,12 +434,6 @@ export function Genie({
             </strong>
             <p>
               {profile.city} ·{" "}
-              {profile.diet === "nonveg"
-                ? "Non-veg"
-                : profile.diet === "veg"
-                  ? "Veg"
-                  : profile.diet}{" "}
-              ·{" "}
               <button
                 className="budgetShortcut"
                 onClick={() => open("budget", budget)}
@@ -393,6 +443,29 @@ export function Genie({
                 {budget !== profile.budget ? " · Saved ₹" + profile.budget : ""}
               </button>
             </p>
+            <div className="chatDietToggle" role="group" aria-label="Diet preference">
+              <button
+                type="button"
+                className="vegOption"
+                aria-pressed={profile.diet === "veg"}
+                disabled={busy || !ready || profile.diet === "veg"}
+                onClick={() => send("Set my saved diet to vegetarian")}
+              >
+                <i aria-hidden="true" /> Veg
+              </button>
+              <button
+                type="button"
+                className="nonvegOption"
+                aria-pressed={profile.diet === "nonveg"}
+                disabled={busy || !ready || profile.diet === "nonveg"}
+                onClick={() => send("Set my saved diet to non-veg")}
+              >
+                <i aria-hidden="true" /> Non-veg
+              </button>
+              {profile.diet !== "veg" && profile.diet !== "nonveg" && (
+                <span className="dietCurrent">{profile.diet}</span>
+              )}
+            </div>
           </div>
           <button
             className="newChat"
@@ -526,7 +599,28 @@ export function Genie({
                   ) : (
                     <>
                       {t.dishName && <DishArt name={t.dishName} />}
-                      {t.reply}
+                      <FormattedText text={t.reply} />
+                      {i === dialog.history.length - 1 &&
+                        !busy &&
+                        ready &&
+                        t.followUps?.length > 0 && (
+                          <div
+                            className="genieFollowUps inlineFollowUps"
+                            role="group"
+                            aria-label="Suggested next questions"
+                          >
+                            {t.followUps.map((chip: { label: string; prompt: string }) => (
+                              <button
+                                key={chip.label}
+                                type="button"
+                                disabled={busy || !ready}
+                                onClick={() => send(chip.prompt)}
+                              >
+                                {chip.label}
+                              </button>
+                            ))}
+                          </div>
+                        )}
                     </>
                   )}
                 </div>
@@ -970,10 +1064,10 @@ function MealOffer({
         <div className="genieReason">
           {d.cloud && (
             <small className="cloudReplyLabel" data-adapter={d.cloudAdapter}>
-              Cloud AI
+              Genie AI · SmolLM2-135M
             </small>
           )}
-          {d.explanation || d.note}
+          <FormattedText text={d.explanation || d.note} />
         </div>
       )}
       <div className="offerInfo">
@@ -1062,29 +1156,26 @@ function MealOffer({
           role="group"
           aria-label="Ask about this pick"
         >
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={() => send("Would it fit within my budget?")}
-          >
-            Check my budget
-          </button>
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={() =>
-              send("How many carbs and how much fat does this have?")
-            }
-          >
-            Carbs &amp; fat
-          </button>
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={() => send("Why is this a lighter option?")}
-          >
-            Why this pick?
-          </button>
+          {(d.followUps?.length
+            ? d.followUps
+            : [
+                { label: "Check my budget", prompt: "Would it fit within my budget?" },
+                {
+                  label: "Carbs & fat",
+                  prompt: "How many carbs and how much fat does this have?",
+                },
+                { label: "Why this pick?", prompt: "Why is this a lighter option?" },
+              ]
+          ).map((chip: { label: string; prompt: string }) => (
+            <button
+              key={chip.label}
+              type="button"
+              disabled={disabled}
+              onClick={() => send(chip.prompt)}
+            >
+              {chip.label}
+            </button>
+          ))}
         </div>
       )}
       <div className="offerNote">
@@ -1096,6 +1187,51 @@ function MealOffer({
     </>
   );
 }
+function renderInlineBold(text: string) {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, index) =>
+    part.startsWith("**") && part.endsWith("**") && part.length > 4 ? (
+      <strong key={index}>{part.slice(2, -2)}</strong>
+    ) : (
+      <React.Fragment key={index}>{part}</React.Fragment>
+    ),
+  );
+}
+
+function FormattedText({ text }: { text: string }) {
+  const lines = text.split("\n").filter((line) => line.trim().length > 0);
+  const blocks: { bullet: boolean; lines: string[] }[] = [];
+  for (const line of lines) {
+    const bullet = /^[-•]\s+/.test(line);
+    const cleaned = bullet ? line.replace(/^[-•]\s+/, "") : line;
+    const prev = blocks.at(-1);
+    if (prev && prev.bullet === bullet) prev.lines.push(cleaned);
+    else blocks.push({ bullet, lines: [cleaned] });
+  }
+  return (
+    <>
+      {blocks.map((block, index) =>
+        block.bullet ? (
+          <ul className="genieList" key={index}>
+            {block.lines.map((item, idx) => (
+              <li key={idx}>{renderInlineBold(item)}</li>
+            ))}
+          </ul>
+        ) : (
+          <div className="geniePara" key={index}>
+            {block.lines.map((item, idx) => (
+              <React.Fragment key={idx}>
+                {idx > 0 && <br />}
+                {renderInlineBold(item)}
+              </React.Fragment>
+            ))}
+          </div>
+        ),
+      )}
+    </>
+  );
+}
+
 export function Group({ api, rows }: { api: Api; rows: any[] }) {
   const [id, setId] = useState(location.hash.slice(7)),
     [data, set] = useState<any>(),

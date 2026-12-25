@@ -429,10 +429,10 @@ test("cloud Genie answers a budgeted nutrition follow-up without a browser model
     .filter((line) => line.startsWith("data: "))
     .map((line) => JSON.parse(line.slice(6)));
   const done = events.find((event) => event.type === "done");
-  expect(done?.source).toBe("SmolLM2 135M · Cloud");
+  expect(done?.source).toBe("SmolLM2 135M · Trained");
   expect(done?.menuReply).toBe(false);
   expect(done?.offer?.cloud).toBe(true);
-  expect(done?.offer?.cloudAdapter).toBe("twiggy-menu-v1");
+  expect(done?.offer?.cloudAdapter).toBe("twiggy-menu-v2");
   await expect(
     page.getByRole("button", {
       name: /Enable AI replies|Use small model|Download small AI model/,
@@ -460,7 +460,7 @@ test("cloud Genie answers a budgeted nutrition follow-up without a browser model
     .filter((line) => line.startsWith("data: "))
     .map((line) => JSON.parse(line.slice(6)))
     .find((event) => event.type === "done");
-  expect(budgetTurn?.source).toBe("Menu facts");
+  expect(budgetTurn?.offer?.cloudAdapter).toBe("twiggy-menu-v2");
   expect(budgetTurn?.message).toMatch(
     /costs ₹\d+.*leaves ₹\d+ of your ₹399 limit\./,
   );

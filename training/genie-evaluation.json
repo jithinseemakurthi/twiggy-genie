@@ -1,12 +1,13 @@
 {
   "base": "HuggingFaceTB/SmolLM2-135M-Instruct",
-  "method": "Supervised output projection on frozen SmolLM2 token logits and question phrasing cues",
+  "method": "Multi-task supervised output adapters on frozen SmolLM2-135M-Instruct centered token logits and bilingual phrasing cues",
   "dishes": 46,
   "heldOutDishes": 12,
   "train": 204,
   "test": 72,
-  "baselineCorrect": 19,
-  "adapterCorrect": 72,
+  "baselineCorrect": 26,
+  "modelOnlyCorrect": 54,
+  "adapterCorrect": 71,
   "perStyle": [
     {
       "style": "budget",
@@ -21,7 +22,77 @@
     {
       "style": "reason",
       "total": 24,
-      "correct": 24
+      "correct": 23
     }
-  ]
+  ],
+  "intentTask": {
+    "intents": 12,
+    "train": 87,
+    "test": 48,
+    "baselineCorrect": 18,
+    "modelOnlyCorrect": 36,
+    "adapterCorrect": 43,
+    "perIntent": [
+      {
+        "intent": "protein",
+        "total": 4,
+        "correct": 4
+      },
+      {
+        "intent": "calories",
+        "total": 4,
+        "correct": 4
+      },
+      {
+        "intent": "carbs",
+        "total": 4,
+        "correct": 3
+      },
+      {
+        "intent": "fat",
+        "total": 4,
+        "correct": 4
+      },
+      {
+        "intent": "macros",
+        "total": 4,
+        "correct": 3
+      },
+      {
+        "intent": "rating",
+        "total": 4,
+        "correct": 3
+      },
+      {
+        "intent": "budget",
+        "total": 4,
+        "correct": 4
+      },
+      {
+        "intent": "preparation",
+        "total": 4,
+        "correct": 3
+      },
+      {
+        "intent": "spice",
+        "total": 4,
+        "correct": 4
+      },
+      {
+        "intent": "eta",
+        "total": 4,
+        "correct": 4
+      },
+      {
+        "intent": "allergens",
+        "total": 4,
+        "correct": 4
+      },
+      {
+        "intent": "compare",
+        "total": 4,
+        "correct": 3
+      }
+    ]
+  }
 }

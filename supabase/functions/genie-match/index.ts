@@ -14,6 +14,12 @@ async function embed(text: string, remember = false) {
   if (remember && cache.size < 256) cache.set(text, vector);
   return vector;
 }
+function constantTimeEqual(a: string, b: string) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return new Response(null, { status: 405 });
   const token = req.headers
@@ -23,10 +29,10 @@ Deno.serve(async (req: Request) => {
   const digest = new Uint8Array(
     await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token)),
   );
-  if (
-    Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("") !==
-    verifier
-  )
+  const hex = Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join(
+    "",
+  );
+  if (!constantTimeEqual(hex, verifier))
     return new Response(null, { status: 403 });
   try {
     const { query, options } = await req.json();
@@ -43,7 +49,7 @@ Deno.serve(async (req: Request) => {
     )
       return new Response(null, { status: 400 });
     const desired = await embed(query);
-    const scores = [];
+    const scores: number[] = [];
     for (const option of options) {
       const vector = await embed(option, true);
       scores.push(vector.reduce((sum, x, i) => sum + x * desired[i], 0));

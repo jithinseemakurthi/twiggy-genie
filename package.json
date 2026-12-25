@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "test": "tsx --test server/test.ts server/hard.test.ts server/google-auth.test.ts server/session-policy.test.ts server/quotas.test.ts",
+    "test": "tsx --test server/test.ts server/hard.test.ts server/google-auth.test.ts server/session-policy.test.ts server/quotas.test.ts server/cloud-replies.test.ts",
     "build": "tsc --noEmit && vite build",
     "start": "node --env-file-if-exists=.env --import tsx server/main.ts",
     "seed": "node --env-file-if-exists=.env --import tsx server/seed.ts",
