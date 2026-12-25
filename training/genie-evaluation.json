@@ -1,0 +1,27 @@
+{
+  "base": "HuggingFaceTB/SmolLM2-135M-Instruct",
+  "method": "Supervised output projection on frozen SmolLM2 token logits and question phrasing cues",
+  "dishes": 46,
+  "heldOutDishes": 12,
+  "train": 204,
+  "test": 72,
+  "baselineCorrect": 19,
+  "adapterCorrect": 72,
+  "perStyle": [
+    {
+      "style": "budget",
+      "total": 24,
+      "correct": 24
+    },
+    {
+      "style": "nutrition",
+      "total": 24,
+      "correct": 24
+    },
+    {
+      "style": "reason",
+      "total": 24,
+      "correct": 24
+    }
+  ]
+}

@@ -968,7 +968,11 @@ function MealOffer({
     <>
       {(d.explanation || d.note) && (
         <div className="genieReason">
-          {d.cloud && <small className="cloudReplyLabel">Cloud AI</small>}
+          {d.cloud && (
+            <small className="cloudReplyLabel" data-adapter={d.cloudAdapter}>
+              Cloud AI
+            </small>
+          )}
           {d.explanation || d.note}
         </div>
       )}

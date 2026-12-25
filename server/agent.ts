@@ -16,6 +16,7 @@ import { interpret } from "./intent.js";
 import { matchesFood } from "./preparation.js";
 import { rank } from "./model.js";
 import { cloudReply } from "./cloud-replies.js";
+import { replyCandidates } from "./reply-candidates.js";
 import { decide } from "./llm.js";
 import { commerceService } from "./commerce.js";
 type State = {
@@ -83,12 +84,18 @@ async function handleMessage(
     !s.pending &&
     !recovered &&
     !s.retryDiet &&
-    !/\b(add|swap|remove|replace|clear|cancel|confirm|order|checkout|show pick|new chat|switch|set|change|allerg\w*|without|avoid|suggest|find|recommend|under|below|instead)\b/i.test(
+    !/\b(add|swap|remove|replace|clear|cancel|confirm|order|checkout|show pick|new chat|switch|change|allerg\w*|without|avoid|instead)\b/i.test(
       answer,
     ) &&
-    (/^(why|what makes|how is|how does|would|does|is|which|can i afford)\b.*\b(healthier|lighter|better|compare|calories|protein|carbs|fat|budget|afford)\b/i.test(
+    (!/\b(suggest|find|recommend)\b/i.test(answer) ||
+      /^why did you (?:recommend|suggest)\b/i.test(answer)) &&
+    !/\b(?:under|below|within|up to)\s+(?:₹|rs\.?|inr)?\s*\d/i.test(answer) &&
+    (/^(?:can i afford\b|why did you (?:recommend|suggest)\b|tell me (?:the )?price\b)/i.test(
       answer,
     ) ||
+      /^(why|what makes|how is|how does|how much|would|does|is|which|will i|what.?s)\b.*\b(healthier|lighter|better|compare|calories|protein|carbs|fat|budget|afford|price|cost|limit|cap|preparation)\b/i.test(
+        answer,
+      ) ||
       /^(?:compare|tell me about)\s+(?:the )?(?:nutrition|macros)\b/i.test(
         answer,
       ));
@@ -1655,6 +1662,7 @@ export function genie(api: Express, db: DB) {
           : undefined;
       let answer = comparison ?? result.message;
       let cloud = false;
+      let cloudAdapter: string | undefined;
       if (
         dish &&
         result.kind === "suggest" &&
@@ -1695,28 +1703,18 @@ export function genie(api: Express, db: DB) {
               nutrition.protein +
               " g of protein and " +
               nutrition.kcal +
-              " kcal per serving. " +
-              nutrition.tip
+              " kcal per serving."
             : undefined);
         if (fact && price <= budget) {
-          const spending =
-            "The listed selection is ₹" +
-            price +
-            " against your ₹" +
-            budget +
-            " limit.";
-          const written = await cloudReply(db, res.locals.user.id, message, [
-            fact + " " + spending,
-            spending + " " + fact,
-            fact +
-              " At ₹" +
-              price +
-              ", this pick is within your ₹" +
-              budget +
-              " limit.",
-          ]);
+          const written = await cloudReply(
+            db,
+            res.locals.user.id,
+            message,
+            replyCandidates({ fact, tip: nutrition?.tip, price, budget }),
+          );
           if (written) {
             cloud = true;
+            cloudAdapter = written.adapterId;
             source = written.provider;
             answer = written.text;
           }
@@ -1737,6 +1735,7 @@ export function genie(api: Express, db: DB) {
               estimated: res.locals.user.profile.estimated,
               note: "kept" in result && !cloud ? result.message : undefined,
               cloud,
+              cloudAdapter,
               picks: state.picks?.map((p, i) => ({
                 index: i + 1,
                 selected: p.id === dish.id,

@@ -432,6 +432,7 @@ test("cloud Genie answers a budgeted nutrition follow-up without a browser model
   expect(done?.source).toBe("SmolLM2 135M · Cloud");
   expect(done?.menuReply).toBe(false);
   expect(done?.offer?.cloud).toBe(true);
+  expect(done?.offer?.cloudAdapter).toBe("twiggy-menu-v1");
   await expect(
     page.getByRole("button", {
       name: /Enable AI replies|Use small model|Download small AI model/,
@@ -445,6 +446,23 @@ test("cloud Genie answers a budgeted nutrition follow-up without a browser model
   );
   await expect(page.locator(".genieReason").last()).toContainText(
     "₹" + done.requestBudget,
+  );
+  const affordability = page.waitForResponse(
+    (r) =>
+      r.url().endsWith("/api/chat") &&
+      r.request().postData()?.includes("Would it fit within my budget?") ===
+        true,
+  );
+  await page.getByLabel("Message Genie").fill("Would it fit within my budget?");
+  await page.getByRole("button", { name: "Send message" }).click();
+  const budgetTurn = (await (await affordability).text())
+    .split("\n")
+    .filter((line) => line.startsWith("data: "))
+    .map((line) => JSON.parse(line.slice(6)))
+    .find((event) => event.type === "done");
+  expect(budgetTurn?.offer?.cloudAdapter).toBe("twiggy-menu-v1");
+  expect(budgetTurn?.message).toMatch(
+    /^The listed selection is ₹\d+ within your ₹399 limit\./,
   );
   await expect(page.locator(".emptyBag")).toBeVisible();
 });
