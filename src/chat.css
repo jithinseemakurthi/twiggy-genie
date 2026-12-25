@@ -386,3 +386,40 @@
 .desk .conversation .genieReason {
   white-space: pre-line;
 }
+
+main .desk .localReplyControls {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  margin: 7px 0;
+  color: #743615;
+  font-size: 13px;
+}
+main .desk .localReplyControls button {
+  border-radius: 999px;
+  background: #fff1d5;
+  color: #492514;
+  border: 1px solid #ceaa8b;
+  min-height: 38px;
+  padding: 5px 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+main .desk .localReplyControls button[aria-pressed="true"] {
+  background: #eaff67;
+  border-color: #a8b929;
+}
+main .desk .localReplyControls span {
+  background: #fff6e6;
+  padding: 3px 7px;
+  border-radius: 8px;
+}
+main .desk .localReplyControls span:empty { display: none; }
+main .desk .genieWritten {
+  background: #fff3dc;
+  color: #432214;
+  padding: 13px 18px;
+  white-space: pre-wrap;
+  border-bottom: 1px solid #f0d0ae;
+}

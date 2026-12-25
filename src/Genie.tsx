@@ -1,5 +1,10 @@
+import {
+  prepareReplies,
+  replyAvailability,
+  writeMenuReply,
+} from "./localReplies";
 import { GenieTip } from "./FoodGuide";
-import { portion } from "../shared/nutrition";
+import { nutritionText, portion } from "../shared/nutrition";
 import { OrderArt } from "./OrderArt";
 import React, { useState, useEffect, useRef } from "react";
 import {
@@ -64,6 +69,40 @@ export function Genie({
     mic = useRef<any>(null);
   const profile = user.profile;
   const cart = shop.cart;
+  const [localReplies, setLocalReplies] = useState(false);
+  const [replySetup, setReplySetup] = useState("");
+  const [writtenReplies, setWrittenReplies] = useState<Record<number, string>>(
+    {},
+  );
+  const [writing, setWriting] = useState(false);
+  useEffect(() => {
+    setWrittenReplies({});
+  }, [user.id]);
+  async function enableReplies() {
+    if (localReplies) {
+      setLocalReplies(false);
+      setReplySetup("");
+      return;
+    }
+    setReplySetup("Checking this browser…");
+    try {
+      if ((await replyAvailability()) === "unavailable") {
+        setReplySetup("AI replies need Chrome with on-device AI support.");
+        return;
+      }
+      await prepareReplies((percent) =>
+        setReplySetup(
+          percent < 100
+            ? "Downloading the on-device model… " + percent + "%"
+            : "Starting the on-device model…",
+        ),
+      );
+      setLocalReplies(true);
+      setReplySetup("AI replies run on this device.");
+    } catch {
+      setReplySetup("The model couldn’t start. Try enabling AI replies again.");
+    }
+  }
   const sequence = useRef(0);
   const followLatest = useRef(true);
   async function sync() {
@@ -234,7 +273,7 @@ export function Genie({
     const message = input.trim();
     if (!ready || !message || busy || mic.current) return;
     notifyMic("");
-    sequence.current++;
+    const turnSequence = ++sequence.current;
     followLatest.current = true;
     compose(false);
     wait(true);
@@ -244,6 +283,7 @@ export function Genie({
     setStream("");
     const history = [...dialog.history, { message, reply: "" }];
     let switched = false;
+    let menuTurn: any;
     setDialog({ ...dialog, history, pending: false, choice: false });
     try {
       const r = await fetch("/api/chat", {
@@ -281,7 +321,9 @@ export function Genie({
             done = true;
             switched = !!data.switched;
             setStream("");
+            if (data.menuReply && localReplies) menuTurn = data;
             if (data.kind === "reset") {
+              setWrittenReplies({});
               setDialog({ history: [], revision: data.revision });
               setTrace([]);
               setStatus("");
@@ -303,6 +345,7 @@ export function Genie({
                 ...history.slice(0, -1),
                 {
                   message,
+                  turnId: data.turnId,
                   source: data.source,
                   reply: data.message,
                   dishName: data.dishName,
@@ -310,7 +353,7 @@ export function Genie({
                 },
               ].slice(-12),
             });
-            if (voice && window.speechSynthesis) {
+            if (!menuTurn && voice && window.speechSynthesis) {
               window.speechSynthesis.cancel();
               const utterance = new SpeechSynthesisUtterance(data.message);
               utterance.lang = "en-IN";
@@ -322,7 +365,59 @@ export function Genie({
       if (!done)
         throw Error("Connection interrupted. Check your cart before retrying.");
       if (switched) await refresh();
-      shop.setCart(await api("cart"));
+      const updatedCart = await api("cart");
+      shop.setCart(updatedCart);
+      if (menuTurn) {
+        setWriting(true);
+        const generated = await writeMenuReply({
+          question: message,
+          facts: menuTurn.message,
+          offer: menuTurn.offer,
+          diet: profile.diet,
+          budget: Math.min(
+            updatedCart.budget ?? profile.budget,
+            menuTurn.requestBudget ?? Infinity,
+          ),
+          cartTotal: updatedCart.total,
+          recent: dialog.history
+            .slice(-2)
+            .map((turn: any) =>
+              turn.offer
+                ? [
+                    turn.reply,
+                    turn.offer.explanation,
+                    nutritionText(turn.offer.name),
+                  ]
+                    .filter(Boolean)
+                    .join(" ")
+                : turn.reply,
+            ),
+        }).catch(() => undefined);
+        setWriting(false);
+        if (sequence.current === turnSequence)
+          setReplySetup(
+            generated
+              ? "AI replies run on this device."
+              : "On-device reply unavailable for this question.",
+          );
+        if (generated && sequence.current === turnSequence)
+          setWrittenReplies((previous) => ({
+            ...previous,
+            [menuTurn.turnId]: generated,
+          }));
+        if (
+          voice &&
+          sequence.current === turnSequence &&
+          window.speechSynthesis
+        ) {
+          window.speechSynthesis.cancel();
+          const utterance = new SpeechSynthesisUtterance(
+            generated || menuTurn.message,
+          );
+          utterance.lang = "en-IN";
+          window.speechSynthesis.speak(utterance);
+        }
+      }
     } catch (e: any) {
       setStream("");
       warn(e.message);
@@ -504,6 +599,11 @@ export function Genie({
               {t.reply && <div className="author">Genie</div>}
               {t.reply && (
                 <div className={t.offer ? "bot mealOffer" : "bot"}>
+                  {t.offer && writtenReplies[t.turnId] && (
+                    <div className="genieWritten">
+                      {writtenReplies[t.turnId]}
+                    </div>
+                  )}
                   {t.offer ? (
                     <MealOffer
                       disabled={busy || !ready}
@@ -525,7 +625,7 @@ export function Genie({
                   ) : (
                     <>
                       {t.dishName && <DishArt name={t.dishName} />}
-                      {t.reply}
+                      {writtenReplies[t.turnId] || t.reply}
                     </>
                   )}
                 </div>
@@ -730,6 +830,24 @@ export function Genie({
             )}
           </div>
         )}
+        <div className="localReplyControls">
+          <button
+            type="button"
+            aria-pressed={localReplies}
+            disabled={
+              busy ||
+              replySetup.startsWith("Checking") ||
+              replySetup.startsWith("Downloading") ||
+              replySetup.startsWith("Starting")
+            }
+            onClick={enableReplies}
+          >
+            {localReplies ? "AI replies on" : "Enable AI replies"}
+          </button>
+          <span role="status">
+            {writing ? "Writing an on-device reply…" : replySetup}
+          </span>
+        </div>
         <form
           className="compose"
           onSubmit={(e) => {
@@ -757,7 +875,7 @@ export function Genie({
                 : dialog.retryDiet
                   ? "Type yes or no…"
                   : dialog.choice
-                    ? "Try “cheaper” or “faster”"
+                    ? "Try “Which pick has more protein?”"
                     : pending
                       ? "Ask about your cart…"
                       : "Ask in English or Hinglish…"

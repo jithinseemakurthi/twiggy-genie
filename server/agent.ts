@@ -76,6 +76,61 @@ async function handleMessage(
   const recovered = recoverDiet(s, user.profile);
   const answer = interpret(message).text;
 
+  const followUp =
+    s.choice &&
+    !s.pending &&
+    !recovered &&
+    !s.retryDiet &&
+    !/\b(add|swap|remove|replace|clear|cancel|confirm|order|checkout|show pick|new chat|switch|set|change|allerg\w*|without|avoid|suggest|find|recommend|under|below|instead)\b/i.test(
+      answer,
+    ) &&
+    (/^(why|what makes|how is|how does|would|does|is|which|can i afford)\b.*\b(healthier|lighter|better|compare|calories|protein|carbs|fat|budget|afford)\b/i.test(
+      answer,
+    ) ||
+      /^(?:compare|tell me about)\s+(?:the )?(?:nutrition|macros)\b/i.test(
+        answer,
+      ));
+  if (followUp) {
+    const selected = s.choice;
+    const quantity = s.quantity ?? 1;
+    const budget = Math.min(user.profile.budget, s.limits?.budget ?? Infinity);
+    const choices = [
+      selected,
+      ...(s.picks ?? []).filter((dish) => dish.id !== selected.id),
+    ];
+    const facts = choices.map((dish) => {
+      const estimate = portion(dish.name);
+      return (
+        dish.name +
+        " · ₹" +
+        dish.price * quantity +
+        " · " +
+        dish.rating +
+        "/5" +
+        (estimate
+          ? " · ~" +
+            estimate.kcal +
+            " kcal and " +
+            estimate.protein +
+            " g protein per " +
+            estimate.size +
+            ". " +
+            estimate.tip
+          : "")
+      );
+    });
+    return {
+      kind: "suggest",
+      calls: 0,
+      model: false,
+      choice: true,
+      replace: selected.replaceVersion != null,
+      kept: true,
+      nutrition: true,
+      menuReply: true,
+      message: "Your selection limit is ₹" + budget + ". " + facts.join("\n"),
+    };
+  }
   const question = nutritionQuestion(message);
   if (question && !s.pending && !recovered && !s.retryDiet) {
     const name = question.name ?? s.choice?.name;
@@ -121,6 +176,7 @@ async function handleMessage(
         model: false,
         choice: !!s.choice,
         replace: s.choice?.replaceVersion != null,
+        menuReply: true,
         message: name + " · " + score + " " + details,
       };
     }
@@ -1620,6 +1676,7 @@ export function genie(api: Express, db: DB) {
         ...(state.history ?? []),
         {
           message,
+          turnId: row.revision,
           reply: answer,
           source,
           offer,
@@ -1644,6 +1701,12 @@ export function genie(api: Express, db: DB) {
       }
       emit("done", {
         ...result,
+        menuReply:
+          ("menuReply" in result && result.menuReply) ||
+          (!!offer &&
+            result.kind === "suggest" &&
+            !("switched" in result && result.switched)),
+        turnId: row.revision,
         ...(result.kind === "suggest" && dish ? { dishName: dish.name } : {}),
         message: answer,
         source,

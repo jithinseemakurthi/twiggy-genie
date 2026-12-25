@@ -391,3 +391,55 @@ test("Genie uses the model to find a lighter option within a saved vegetarian di
   await expect(page.locator(".genieReason").last()).toContainText("fewer kcal");
   await expect(page.locator(".emptyBag")).toBeVisible();
 });
+
+test("on-device AI writes a grounded follow-up and falls back when the model fails", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const inputs: any[] = [];
+    Object.assign(window, {
+      testModelInputs: inputs,
+      LanguageModel: {
+        availability: async () => "available",
+        create: async () => ({
+          destroy() {},
+          async prompt(text: string) {
+            const input = JSON.parse(text);
+            inputs.push(input);
+            if (input.question.includes("carbs"))
+              throw Error("model unavailable");
+            return "Here’s how the options fit your budget and protein goal.";
+          },
+        }),
+      },
+    });
+  });
+  await page.goto(process.env.TEST_URL || "http://127.0.0.1:4317");
+  await page
+    .getByLabel("Ask Genie about food")
+    .fill("Suggest a meal under ₹400");
+  await page.getByRole("button", { name: "Ask Genie", exact: true }).click();
+  await expect(page.locator(".mealOffer")).toBeVisible({ timeout: 20000 });
+  await page.getByRole("button", { name: "Enable AI replies" }).click();
+  await expect(
+    page.getByRole("button", { name: "AI replies on" }),
+  ).toBeVisible();
+  const question = "Which pick has more protein?";
+  await page.getByLabel("Message Genie").fill(question);
+  await page.getByRole("button", { name: "Send message" }).click();
+  await expect(page.locator(".genieWritten").last()).toContainText(
+    "protein goal",
+  );
+  const [input] = await page.evaluate(() => (window as any).testModelInputs);
+  expect(input.question).toBe(question);
+  expect(input.diet).toBe("veg");
+  expect(input.budget).toBeLessThanOrEqual(400);
+  expect(input.choices[0].estimatedPerServing.protein).toBeGreaterThan(0);
+  await page.getByLabel("Message Genie").fill("How many carbs does this have?");
+  await page.getByRole("button", { name: "Send message" }).click();
+  await expect(
+    page.getByText("On-device reply unavailable for this question."),
+  ).toBeVisible();
+  await expect(page.locator(".genieReason").last()).toContainText("g carbs");
+  await expect(page.locator(".emptyBag")).toBeVisible();
+});
