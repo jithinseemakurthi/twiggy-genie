@@ -546,3 +546,36 @@ test("cloud Genie answers a budgeted nutrition follow-up without a browser model
   );
   await expect(page.locator(".emptyBag")).toBeVisible();
 });
+
+test("a healthier alternative to the cart is a comparison rather than a cart edit", async ({
+  page,
+}) => {
+  const base = process.env.TEST_URL || "http://127.0.0.1:4317";
+  await page.goto(base);
+  await page.getByRole("button", { name: "Try Genie free" }).click();
+  await expect(page.getByLabel("Message Genie")).toBeVisible({
+    timeout: 20000,
+  });
+  const found = await page.request.post(base + "/api/search", {
+    data: { q: "Chole Bhature", restaurant: "R097" },
+  });
+  const dishes = await found.json();
+  const dish = dishes[0];
+  expect(dish).toBeTruthy();
+  const added = await page.request.post(base + "/api/cart", {
+    data: { action: "add", dish: dish.id, quantity: 1 },
+  });
+  expect(added.ok()).toBe(true);
+  const before = await (await page.request.get(base + "/api/cart")).json();
+  await page.reload();
+  const question = "Suggest a healthier alternative to the dish in my cart";
+  await page.getByLabel("Message Genie").fill(question);
+  await page.getByRole("button", { name: "Send message" }).click();
+  await expect(page.locator(".genieReason").last()).toContainText(
+    "fewer kcal per serving than the dish in your cart",
+    { timeout: 20000 },
+  );
+  const after = await (await page.request.get(base + "/api/cart")).json();
+  expect(after.version).toBe(before.version);
+  expect(after.total).toBe(before.total);
+});

@@ -762,9 +762,16 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       );
     }
 
+    const compareWithCart =
+      healthAlternative &&
+      cart.items.length === 1 &&
+      /\b(?:instead of|alternative to)\b.*\bcart\b/.test(text);
+    const nutritionBaseline =
+      (compareWithCart && portion(cart.items[0].name)) || priorPortion;
     const separateMeal =
       cart.items.length > 0 &&
-      (streetSnack ||
+      (compareWithCart ||
+        streetSnack ||
         (wantsMeat &&
           user.profile.diet === "nonveg" &&
           (!!retry ||
@@ -1223,7 +1230,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
         s.choice = prior;
         s.picks = previousPicks;
         s.limits = oldLimits;
-        const target = priorPortion
+        const target = nutritionBaseline
           ? preferProtein
             ? "a higher-protein alternative"
             : "a lower-calorie alternative"
@@ -1388,10 +1395,10 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
         const estimate = portion(dish.name);
         return (
           estimate &&
-          (!priorPortion ||
+          (!nutritionBaseline ||
             (preferProtein
-              ? estimate.protein > priorPortion.protein
-              : estimate.kcal < priorPortion.kcal))
+              ? estimate.protein > nutritionBaseline.protein
+              : estimate.kcal < nutritionBaseline.kcal))
         );
       });
       candidates.splice(0, candidates.length, ...eligible);
@@ -1494,7 +1501,12 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
           dishName: best.name,
           replace: !!separateMeal,
           healthNote: healthRequest
-            ? healthSummary(best.name, priorPortion || undefined, preferProtein)
+            ? healthSummary(
+                best.name,
+                nutritionBaseline || undefined,
+                preferProtein,
+                compareWithCart ? "the dish in your cart" : undefined,
+              )
             : undefined,
         },
       );
