@@ -1,4 +1,10 @@
-import { env, pipeline } from "@huggingface/transformers";
+import {
+  env,
+  LogitsProcessor,
+  LogitsProcessorList,
+  pipeline,
+  type Tensor,
+} from "@huggingface/transformers";
 import wasmURL from "onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url";
 import factoryURL from "onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url";
 
@@ -18,6 +24,32 @@ type Request =
   { kind: "load" } | { kind: "prompt"; facts: string; prefix?: string };
 
 let generator: Awaited<ReturnType<typeof load>>;
+const budgetWording = {
+  fits: "fits your budget.",
+  stays: "stays within your budget.",
+  is: "is within your budget.",
+} as const;
+
+class BudgetWording extends LogitsProcessor {
+  private readonly ids = Object.keys(budgetWording).flatMap((word) => {
+    const ids = generator.tokenizer.encode(" " + word, {
+      add_special_tokens: false,
+    });
+    return ids.length === 1 ? ids : [];
+  });
+
+  _call(_inputIds: bigint[][], logits: Tensor) {
+    // The model picks phrasing while the application supplies the verified facts.
+    const scores = logits.data as Float32Array;
+    const allowed = this.ids.map((id) => scores[id]);
+    scores.fill(-Infinity);
+    this.ids.forEach((id, index) => {
+      scores[id] = allowed[index];
+    });
+    return logits;
+  }
+}
+
 function load() {
   return pipeline("text-generation", model, {
     device: "wasm",
@@ -57,17 +89,23 @@ self.onmessage = async ({ data }: MessageEvent<Request>) => {
           }),
         ) + data.prefix
       : messages;
+    const processors = new LogitsProcessorList();
+    if (data.prefix) processors.push(new BudgetWording());
     const result = await generator(prompt, {
       do_sample: false,
-      max_new_tokens: data.prefix ? 16 : 36,
+      max_new_tokens: data.prefix ? 1 : 36,
       return_full_text: false,
       repetition_penalty: 1.15,
+      logits_processor: processors,
     });
     const output = result[0]?.generated_text;
     const text = Array.isArray(output) ? output.at(-1)?.content : output;
+    const wording = typeof text === "string" ? text.trim() : "";
     self.postMessage({
       kind: "reply",
-      text: typeof text === "string" ? text : "",
+      text: data.prefix
+        ? (budgetWording[wording as keyof typeof budgetWording] ?? "")
+        : wording,
     });
   } catch {
     self.postMessage({ kind: "error" });
