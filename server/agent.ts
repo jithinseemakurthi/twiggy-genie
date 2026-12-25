@@ -1233,6 +1233,15 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
           cart.items[0].restaurant_id === r.id,
       );
     const refuse = () => {
+      if (query && /\bbiryani\b/.test(query) && !prior)
+        return reply(
+          "refuse",
+          "I couldn't find " +
+            query +
+            " in " +
+            user.profile.city +
+            " that fits your diet, budget and delivery limits. You can ask me to check a different city or name another party dish.",
+        );
       if (healthRequest) {
         s.choice = prior;
         s.picks = previousPicks;

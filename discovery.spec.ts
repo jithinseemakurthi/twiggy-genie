@@ -500,30 +500,42 @@ test("a healthier alternative to the cart is a comparison rather than a cart edi
   expect(after.total).toBe(before.total);
 });
 
-test("party requests for top biriyanis only recommend biryani within the budget", async ({
-  page,
-}) => {
-  await page.goto(process.env.TEST_URL || "http://127.0.0.1:4317");
-  await page
-    .getByLabel("Ask Genie about food")
-    .fill(
-      "And also like I giving party so suggest me some top biriyanis under ₹400",
-    );
-  const incoming = page.waitForResponse(
-    (r) => r.url().endsWith("/api/chat") && r.request().method() === "POST",
+for (const city of ["Bengaluru", "Hyderabad"]) {
+  test(
+    "party requests for top biriyanis respect the catalogue in " + city,
+    async ({ page }) => {
+      await page.goto(
+        (process.env.TEST_URL || "http://127.0.0.1:4317") + "/?city=" + city,
+      );
+      await page
+        .getByLabel("Ask Genie about food")
+        .fill(
+          "And also like I giving party so suggest me some top biriyanis under ₹400",
+        );
+      const incoming = page.waitForResponse(
+        (r) => r.url().endsWith("/api/chat") && r.request().method() === "POST",
+      );
+      await page
+        .getByRole("button", { name: "Ask Genie", exact: true })
+        .click();
+      const turn = (await (await incoming).text())
+        .split("\n")
+        .filter((line) => line.startsWith("data: "))
+        .map((line) => JSON.parse(line.slice(6)))
+        .find((event) => event.type === "done");
+      if (city === "Bengaluru") {
+        expect(turn?.offer).toBeUndefined();
+        expect(turn?.message).toContain("biryani in Bengaluru");
+        return;
+      }
+      expect(turn?.offer?.name).toMatch(/biryani/i);
+      expect(turn.offer.diet).toBe("veg");
+      expect(turn.offer.price * turn.offer.quantity).toBeLessThan(400);
+      for (const pick of turn.offer.picks) {
+        expect(pick.name).toMatch(/biryani/i);
+        expect(pick.rating).toBeLessThanOrEqual(turn.offer.rating);
+      }
+      await expect(page.locator(".emptyBag")).toBeVisible();
+    },
   );
-  await page.getByRole("button", { name: "Ask Genie", exact: true }).click();
-  const turn = (await (await incoming).text())
-    .split("\n")
-    .filter((line) => line.startsWith("data: "))
-    .map((line) => JSON.parse(line.slice(6)))
-    .find((event) => event.type === "done");
-  expect(turn?.offer?.name).toMatch(/biryani/i);
-  expect(turn.offer.diet).toBe("veg");
-  expect(turn.offer.price * turn.offer.quantity).toBeLessThan(400);
-  for (const pick of turn.offer.picks) {
-    expect(pick.name).toMatch(/biryani/i);
-    expect(pick.rating).toBeLessThanOrEqual(turn.offer.rating);
-  }
-  await expect(page.locator(".emptyBag")).toBeVisible();
-});
+}
