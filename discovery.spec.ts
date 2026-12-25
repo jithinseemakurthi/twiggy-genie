@@ -310,3 +310,52 @@ test("profile shows the member photo and name, with a compact mobile fallback", 
   await expect(account.locator(".accountPortrait")).toHaveText("AK");
   await expect(account.locator(".accountPortrait")).toBeVisible();
 });
+
+test("nutrition controls scale portions and distinguish restaurant and dish ratings", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 850 });
+  await page.goto(process.env.TEST_URL || "http://127.0.0.1:4317");
+  const tile = page.locator(".restaurantTile").first();
+  await tile.locator(".foodGuide").click();
+  const panel = page.locator(".foodSheet[open]");
+  await expect(panel).toContainText("Restaurant rating");
+  const energy = panel.locator(".guideEnergy b");
+  const initial = Number((await energy.innerText()).match(/\d+/)?.[0]);
+  await panel.getByText("2×", { exact: true }).click();
+  await expect(energy).toHaveText("~" + 2 * initial + " kcal");
+  await page.keyboard.press("Escape");
+  await tile.locator(".card").click();
+  await page.locator(".menuItem .foodGuide").first().click();
+  await expect(panel).toContainText("Dish rating");
+  await panel.getByLabel("Close nutrition").click();
+  await expect(page.locator(".restaurantMenu")).toBeVisible();
+});
+test("Genie explains a pick without changing the cart", async ({ page }) => {
+  await page.goto(process.env.TEST_URL || "http://127.0.0.1:4317");
+  await page
+    .getByLabel("Ask Genie about food")
+    .fill("Suggest a meal under ₹400");
+  await page.getByRole("button", { name: "Ask Genie", exact: true }).click();
+  await page.locator(".mealTip button").click({ timeout: 20000 });
+  await expect(page.locator(".genieReason").last()).toContainText("g protein", {
+    timeout: 15000,
+  });
+  await expect(page.locator(".genieReason").last()).toContainText(
+    "/5 on the menu",
+  );
+  await expect(page.locator(".emptyBag")).toBeVisible();
+});
+
+test("Genie can explain a named dish before suggesting an order", async ({
+  page,
+}) => {
+  await page.goto(process.env.TEST_URL || "http://127.0.0.1:4317");
+  await page.getByLabel("Ask Genie about food").fill("Is gulab jamun healthy?");
+  await page.getByRole("button", { name: "Ask Genie", exact: true }).click();
+  await expect(page.locator(".bot").last()).toContainText("syrup", {
+    timeout: 20000,
+  });
+  await expect(page.locator(".bot").last()).toContainText("g carbs");
+  await expect(page.locator(".emptyBag")).toBeVisible();
+});

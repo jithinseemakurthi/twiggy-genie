@@ -1,3 +1,5 @@
+import { GenieTip } from "./FoodGuide";
+import { portion } from "../shared/nutrition";
 import { OrderArt } from "./OrderArt";
 import React, { useState, useEffect, useRef } from "react";
 import {
@@ -935,6 +937,7 @@ export function Genie({
     </section>
   );
 }
+
 function MealOffer({
   disabled,
   d,
@@ -994,7 +997,7 @@ function MealOffer({
           {d.rating != null && (
             <div className="dishSignals">
               <Star size={13} fill="currentColor" />
-              {d.rating}· Spice {d.spice}/5
+              {d.rating}/5 · Spice {d.spice}/5
             </div>
           )}
           {d.estimated && <p>City centre estimate</p>}
@@ -1003,6 +1006,9 @@ function MealOffer({
           )}
         </div>
       </div>
+      {!d.preview && !d.nutrition && (
+        <GenieTip name={d.name} send={send} disabled={disabled} />
+      )}
       {!d.preview && d.picks?.length > 1 && (
         <details
           className="compareMeals"
@@ -1026,7 +1032,14 @@ function MealOffer({
               <div>
                 <strong>{p.name}</strong>
                 <small>
-                  {p.restaurant} · {p.eta} min · Spice {p.spice}/5
+                  {p.restaurant} {p.rating != null && "· ★ " + p.rating} ·{" "}
+                  {p.eta} min · Spice {p.spice}/5
+                  {portion(p.name) && (
+                    <>
+                      <br />~{portion(p.name)?.kcal} kcal ·{" "}
+                      {portion(p.name)?.protein} g protein per serving
+                    </>
+                  )}
                 </small>
               </div>
               <b>₹{p.price}</b>

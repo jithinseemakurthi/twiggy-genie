@@ -56,6 +56,8 @@ import "@fontsource/anton/latin-400.css";
 import "./poster.css";
 import "./ordering-poster.css";
 import "./explore.css";
+import "./food-guide.css";
+import { FoodGuide } from "./FoodGuide";
 import { Feast } from "./Feast";
 import { Spotlight, highlights } from "./Spotlight";
 import { GenieMark } from "./GenieMark";
@@ -965,6 +967,7 @@ function App() {
                       </b>
                     </div>
                   </button>
+                  <FoodGuide name={feature} rating={r.rating} place={r.name} />
                   <button
                     className="savePlace"
                     aria-label={"Save " + r.name}

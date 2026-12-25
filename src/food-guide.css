@@ -1,0 +1,324 @@
+#explore .restaurantTile:has(.foodGuide) {
+  display: flex;
+  flex-direction: column;
+  background: #fffaf0;
+  border: 1px solid #e1cfb7;
+  border-radius: 22px;
+  box-shadow: 0 4px 0 #ead9bf;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+#explore .restaurantTile:has(.foodGuide) .card {
+  flex: 1;
+  height: auto;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 21px 21px 0 0;
+}
+#explore .restaurantTile .card > .foodPhoto {
+  flex-shrink: 0;
+}
+#explore .restaurantTile .card > .foodPhoto:after {
+  background: linear-gradient(transparent 24%, #210b0366 69%, #190902ec);
+}
+#explore .restaurantTile .card p.coverDish {
+  font-family: Anton, sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+  line-height: 1.13;
+}
+#explore .restaurantTile .card > div {
+  padding-bottom: 12px;
+  gap: 4px;
+}
+#explore .restaurantTile .menuStats {
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+}
+#explore .restaurantTile .foodGuide,
+.menuItem .dishCopy .foodGuide,
+.mealOffer .mealTip button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  background: #f6e7cc;
+  border: 0;
+  color: #422212;
+  border-radius: 13px;
+  line-height: 1.2;
+  font-size: 14px;
+  font-weight: 750;
+  letter-spacing: 0;
+  min-height: 44px;
+  height: auto;
+  padding: 8px 10px;
+  cursor: pointer;
+  box-shadow: none;
+  text-transform: none;
+}
+#explore .restaurantTile .foodGuide {
+  margin: 0 12px 12px;
+}
+#explore .foodGuide small,
+.dishCopy .foodGuide small {
+  margin-left: auto;
+  font-size: 12px;
+  color: #6b4933;
+  letter-spacing: 0;
+  font-weight: 600;
+}
+.menuItem .dishCopy .foodGuide {
+  margin-top: 10px;
+  width: fit-content;
+}
+#explore .restaurantTile .foodGuide:is(:hover, :focus-visible),
+.menuItem .dishCopy .foodGuide:hover,
+.mealOffer .mealTip button:hover {
+  background: #e5fb49;
+  color: #29150f;
+}
+.mealOffer .mealTip {
+  padding: 13px 18px;
+  background: #fff2db;
+  color: #492819;
+  font-size: 15px;
+  line-height: 1.45;
+  border-block: 1px solid #f4d3ab;
+}
+.mealOffer .mealTip strong {
+  display: block;
+  color: #984113;
+}
+.mealOffer .mealTip div {
+  font-weight: 700;
+  margin: 5px 0;
+}
+.mealOffer .mealTip button {
+  background: #ffe1b5;
+}
+body:has(.foodSheet[open]) {
+  overflow: hidden;
+}
+dialog.foodSheet {
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: #fff9ee;
+  color: #331a12;
+  width: min(440px, 94vw);
+  max-height: 92dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: auto;
+  box-shadow: 0 16px 80px #18070655;
+}
+.foodSheet::backdrop {
+  background: #190804a8;
+  backdrop-filter: blur(5px);
+}
+.foodSheet .guidePhoto {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: end;
+  min-height: 185px;
+  padding: 52px 22px 18px;
+  color: white;
+  background: #331712;
+}
+.foodSheet .guidePhoto .foodPhoto,
+.foodSheet .guidePhoto:after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  z-index: -2;
+}
+.foodSheet .guidePhoto:after {
+  content: "";
+  background: linear-gradient(#1c090514, #1c0905ed);
+  z-index: -1;
+}
+.guidePhoto button,
+.guideQuantity button {
+  border: 0;
+  background: #fff9ee;
+  color: #32160c;
+  cursor: pointer;
+  border-radius: 99px;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 8px;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 800;
+}
+.guidePhoto button {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+.guidePhoto div > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #edff84;
+}
+.foodSheet .guidePhoto h2 {
+  font:
+    400 30px/1.18 Anton,
+    sans-serif;
+  text-transform: uppercase;
+  margin: 6px 0;
+  color: white;
+  letter-spacing: 0.01em;
+}
+.guideBody {
+  padding: 20px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.guideTip,
+.guideQuantity,
+.guideQuantity > div,
+.guideBar,
+.guideMacros {
+  display: flex;
+  gap: 10px;
+}
+.guideTip {
+  align-items: start;
+}
+.guideTip p {
+  margin: 3px 0 0;
+}
+.guideQuantity {
+  margin: 16px 0 10px;
+  border-top: 1px dashed #cbb39b;
+  padding-top: 14px;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.guideQuantity > div {
+  background: #f4e7ce;
+  border-radius: 40px;
+  gap: 0;
+  padding: 3px;
+}
+.guideQuantity button {
+  background: transparent;
+}
+.guideQuantity button[aria-pressed="true"] {
+  background: #361a12;
+  color: #ecff68;
+}
+.guideEnergy b {
+  font-size: 22px;
+  letter-spacing: -0.04em;
+}
+.guideBar {
+  gap: 3px;
+  margin: 12px 0;
+  height: 11px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.guideBar span,
+.guideMacros i {
+  background: #16765d;
+}
+.guideBar span:nth-child(2),
+.guideMacros div:nth-child(2) i {
+  background: #f57231;
+}
+.guideBar span:last-child,
+.guideMacros div:last-child i {
+  background: #edb12c;
+}
+.guideMacros {
+  justify-content: space-between;
+  margin-bottom: 14px;
+  font-size: 14px;
+}
+.guideMacros i {
+  display: inline-block;
+  border-radius: 50%;
+  width: 9px;
+  height: 9px;
+  margin-right: 5px;
+}
+.guideMacros strong {
+  display: block;
+  font-size: 18px;
+}
+.guideBody small {
+  display: block;
+  color: #715747;
+  font-size: 12px;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  #explore .restaurantTile:has(.foodGuide):hover {
+    transform: translateY(-4px);
+    box-shadow:
+      0 6px 0 #ef9968,
+      0 14px 22px #55251116;
+  }
+}
+@media (max-width: 660px) {
+  #explore .restaurantTile .foodGuide {
+    margin: 0 7px 8px;
+    gap: 4px;
+    font-size: 12px;
+    padding: 7px 3px;
+  }
+  #explore .restaurantTile .foodGuide small,
+  .menuItem .dishCopy .foodGuide small {
+    display: none;
+  }
+  #explore .restaurantTile .menuStats {
+    align-items: start;
+  }
+  #explore .restaurantTile .card p.coverDish {
+    font-size: clamp(15px, 4.2vw, 19px);
+  }
+  .guideBody {
+    padding: 16px;
+  }
+}
+.foodSheet .guideBody small {
+  letter-spacing: normal;
+  font-weight: 500;
+}
+#explore .restaurantTile .foodGuide {
+  background: #ffd79c;
+}
+#explore
+  .restaurantTile:nth-child(4n + 2)
+  .foodGuide:not(:hover, :focus-visible),
+#explore
+  .restaurantTile:nth-child(4n + 3)
+  .foodGuide:not(:hover, :focus-visible) {
+  background: #dfefb9;
+}
+#explore .restaurantTile .menuStats span:last-child:not(:first-child) {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+#explore .restaurantTile .menuStats span:last-child:not(:first-child):before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Plus, Search, Star } from "lucide-react";
 import { DishArt } from "./FoodPhoto";
 import "./menu.css";
+import { FoodGuide } from "./FoodGuide";
 const suffix = / \((Regular|Large|Combo|Special)\)$/;
 const variant = (name: string) => name.match(suffix)?.[1] || "Standard";
 type Dish = {
@@ -178,6 +179,7 @@ export function RestaurantMenu({
                   ? "Contains " + d.allergens.join(", ").replaceAll("_", " ")
                   : "No allergens listed"}
               </p>
+              <FoodGuide name={d.name} rating={d.rating} />
             </div>
             <div className="dishBuy">
               <strong key={d.id}>₹{d.price}</strong>

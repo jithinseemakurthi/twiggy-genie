@@ -1,3 +1,4 @@
+import { nutritionQuestion, nutritionText } from "../shared/nutrition.js";
 import type { Express } from "express";
 import { z } from "zod";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -69,6 +70,56 @@ async function handleMessage(
 ) {
   const recovered = recoverDiet(s, user.profile);
   const answer = interpret(message).text;
+
+  const question = nutritionQuestion(message);
+  if (question && !s.pending && !recovered && !s.retryDiet) {
+    const name = question.name ?? s.choice?.name;
+    const details = name && nutritionText(name);
+    if (
+      details &&
+      s.choice &&
+      s.choice.name.split(" (")[0] === name.split(" (")[0]
+    ) {
+      return {
+        kind: "suggest",
+        calls: 0,
+        model: false,
+        choice: true,
+        replace: s.choice.replaceVersion != null,
+        kept: true,
+        nutrition: true,
+        message:
+          s.choice.name +
+          " scores " +
+          s.choice.rating +
+          "/5 on the menu. " +
+          details,
+      };
+    }
+    if (details && question.name) {
+      const city = user.profile.city;
+      const [ratings] = await db.query(
+        "select min(d.rating) as lowest,max(d.rating) as highest from twiggy.dishes d join twiggy.restaurants r on r.id=d.restaurant_id where r.city=$1 and split_part(d.name,' (',1)=$2",
+        [city, name],
+      );
+      const score =
+        ratings.lowest == null
+          ? "No local rating available."
+          : city +
+            " dish ratings: " +
+            ratings.lowest +
+            (ratings.lowest === ratings.highest ? "" : "–" + ratings.highest) +
+            "/5.";
+      return {
+        kind: "clarify",
+        calls: 0,
+        model: false,
+        choice: !!s.choice,
+        replace: s.choice?.replaceVersion != null,
+        message: name + " · " + score + " " + details,
+      };
+    }
+  }
   // Profile commands must never enter meal selection or checkout.
   const shortDiet = answer.match(
     /^(?:only |pure )?(veg(?:etarian)?|jain|eggetarian)(?: only| please)?[.!? ]*$/,
@@ -1462,6 +1513,7 @@ export function genie(api: Express, db: DB) {
         dish && result.kind === "suggest"
           ? {
               matched: false,
+              nutrition: "nutrition" in result && result.nutrition,
               explanation: comparison,
               spice: dish.spice_level,
               rating: dish.rating,
@@ -1472,6 +1524,7 @@ export function genie(api: Express, db: DB) {
                 selected: p.id === dish.id,
                 name: p.name,
                 restaurant: p.restaurant,
+                rating: p.rating,
                 price: p.price * (state.quantity ?? 1),
                 eta: p.eta,
                 spice: p.spice_level,
