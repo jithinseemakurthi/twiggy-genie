@@ -1056,6 +1056,37 @@ function MealOffer({
           ))}
         </details>
       )}
+      {!d.preview && (
+        <div
+          className="genieFollowUps"
+          role="group"
+          aria-label="Ask about this pick"
+        >
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => send("Would it fit within my budget?")}
+          >
+            Check my budget
+          </button>
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() =>
+              send("How many carbs and how much fat does this have?")
+            }
+          >
+            Carbs &amp; fat
+          </button>
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => send("Why is this a lighter option?")}
+          >
+            Why this pick?
+          </button>
+        </div>
+      )}
       <div className="offerNote">
         {d.preview ||
           (d.replace

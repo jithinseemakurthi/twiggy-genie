@@ -460,9 +460,13 @@ test("cloud Genie answers a budgeted nutrition follow-up without a browser model
     .filter((line) => line.startsWith("data: "))
     .map((line) => JSON.parse(line.slice(6)))
     .find((event) => event.type === "done");
-  expect(budgetTurn?.offer?.cloudAdapter).toBe("twiggy-menu-v1");
+  expect(budgetTurn?.source).toBe("Menu facts");
   expect(budgetTurn?.message).toMatch(
-    /^The listed selection is ₹\d+ within your ₹399 limit\./,
+    /costs ₹\d+.*leaves ₹\d+ of your ₹399 limit\./,
+  );
+  await page.getByRole("button", { name: "Carbs & fat", exact: true }).click();
+  await expect(page.locator(".genieReason").last()).toContainText(
+    /estimated \d+ g carbs, \d+ g fat/,
   );
   await expect(page.locator(".emptyBag")).toBeVisible();
 });

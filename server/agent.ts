@@ -16,6 +16,7 @@ import { interpret } from "./intent.js";
 import { matchesFood } from "./preparation.js";
 import { rank } from "./model.js";
 import { cloudReply } from "./cloud-replies.js";
+import { answerFollowUp, followUpIntent } from "./follow-up.js";
 import { replyCandidates } from "./reply-candidates.js";
 import { decide } from "./llm.js";
 import { commerceService } from "./commerce.js";
@@ -78,21 +79,31 @@ async function handleMessage(
 ) {
   const recovered = recoverDiet(s, user.profile);
   const answer = interpret(message).text;
+  const direct = followUpIntent(message);
+  const named = nutritionQuestion(message)?.name;
+  const currentPicks = s.picks?.length ? s.picks : s.choice ? [s.choice] : [];
 
   const followUp =
     s.choice &&
     !s.pending &&
     !recovered &&
     !s.retryDiet &&
+    (!named ||
+      currentPicks.some((pick) => pick.name.split(" (")[0] === named)) &&
+    !/show nutrition and rating\b/i.test(answer) &&
     !/\b(add|swap|remove|replace|clear|cancel|confirm|order|checkout|show pick|new chat|switch|change|allerg\w*|without|avoid|instead)\b/i.test(
       answer,
     ) &&
     (!/\b(suggest|find|recommend)\b/i.test(answer) ||
       /^why did you (?:recommend|suggest)\b/i.test(answer)) &&
     !/\b(?:under|below|within|up to)\s+(?:₹|rs\.?|inr)?\s*\d/i.test(answer) &&
-    (/^(?:can i afford\b|why did you (?:recommend|suggest)\b|tell me (?:the )?price\b)/i.test(
-      answer,
-    ) ||
+    ((direct &&
+      /^(?:how many|what are|what is|what's|can you tell|show|give me|please|tell me|how much)\b/i.test(
+        answer,
+      )) ||
+      /^(?:can i afford\b|why did you (?:recommend|suggest)\b|tell me (?:the )?price\b)/i.test(
+        answer,
+      ) ||
       /^(why|what makes|how is|how does|how much|would|does|is|which|will i|what.?s)\b.*\b(healthier|lighter|better|compare|calories|protein|carbs|fat|budget|afford|price|cost|limit|cap|preparation)\b/i.test(
         answer,
       ) ||
@@ -103,6 +114,32 @@ async function handleMessage(
     const selected = s.choice;
     const quantity = s.quantity ?? 1;
     const budget = Math.min(user.profile.budget, s.limits?.budget ?? Infinity);
+    if (direct && !nutritionLeader(message, currentPicks)) {
+      const cart =
+        direct.intent === "budget"
+          ? await commerceService(db).cart(user.id, "view", {})
+          : undefined;
+      return {
+        kind: "suggest",
+        calls: 0,
+        model: false,
+        choice: true,
+        replace: selected.replaceVersion != null,
+        kept: true,
+        nutrition: true,
+        menuReply: true,
+        directAnswer: true,
+        message: answerFollowUp(
+          message,
+          direct,
+          selected,
+          currentPicks,
+          quantity,
+          budget,
+          cart as Parameters<typeof answerFollowUp>[6],
+        ),
+      };
+    }
     const choices = [
       selected,
       ...(s.picks ?? []).filter((dish) => dish.id !== selected.id),
@@ -1676,6 +1713,8 @@ export function genie(api: Express, db: DB) {
           ? "Local model"
           : "Menu rules"
         : undefined;
+      if ("directAnswer" in result && result.directAnswer)
+        source = "Menu facts";
       const comparison =
         mode === "compare"
           ? compareMenu(
@@ -1689,6 +1728,7 @@ export function genie(api: Express, db: DB) {
       if (
         dish &&
         result.kind === "suggest" &&
+        !("directAnswer" in result && result.directAnswer) &&
         !("switched" in result && result.switched) &&
         ("nutrition" in result ||
           ("healthNote" in result && result.healthNote) ||
@@ -1862,4 +1902,3 @@ export function genie(api: Express, db: DB) {
     res.end();
   });
 }
-

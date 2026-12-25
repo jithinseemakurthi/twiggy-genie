@@ -393,3 +393,24 @@
   color: #723211;
   font-weight: 750;
 }
+
+.genieFollowUps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 16px 12px;
+}
+.genieFollowUps button {
+  min-height: 44px;
+  border: 1px solid #cdae90;
+  border-radius: 999px;
+  padding: 7px 13px;
+  background: #fff1d7;
+  color: #4a271a;
+  cursor: pointer;
+  font-weight: 700;
+}
+.genieFollowUps button:enabled:is(:hover, :focus-visible) {
+  background: #e7fb62;
+  border-color: #9eab37;
+}
