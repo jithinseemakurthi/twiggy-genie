@@ -1240,7 +1240,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
             query +
             " in " +
             user.profile.city +
-            " that fits your diet, budget and delivery limits. You can ask me to check a different city or name another party dish.",
+            " that fits your diet, budget and delivery limits. Change the city to browse another menu, or ask for a different party dish.",
         );
       if (healthRequest) {
         s.choice = prior;
@@ -1862,3 +1862,4 @@ export function genie(api: Express, db: DB) {
     res.end();
   });
 }
+
