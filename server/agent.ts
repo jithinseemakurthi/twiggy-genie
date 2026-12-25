@@ -1325,9 +1325,16 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
     const cheapest =
       cheaperPick || /\b(cheapest|lowest price|least expensive)\b/.test(text);
     const fastest = quickerPick || /\b(fastest|quickest|soonest)\b/.test(text);
-    if (cheapest || fastest)
+    const topRated =
+      !!query &&
+      /\b(top(?:[- ]rated)?|highest[- ]rated|best[- ]rated)\b/.test(text);
+    if (cheapest || fastest || topRated)
       ranked.sort((a: any, b: any) =>
-        cheapest ? a.minPrice - b.minPrice : a.minEta - b.minEta,
+        cheapest
+          ? a.minPrice - b.minPrice
+          : fastest
+            ? a.minEta - b.minEta
+            : b.rating - a.rating,
       );
     const shortlist = ranked.slice(0, 4);
     const goal = [
@@ -1380,7 +1387,8 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
             (!variant || d.name.toLowerCase().endsWith("(" + variant + ")")) &&
             (!query ||
               matchesFood(d.name, query) ||
-              r.cuisine.toLowerCase().includes(query)) &&
+              (!/\bbiryani\b/.test(query) &&
+                r.cuisine.toLowerCase().includes(query))) &&
             d.price * n +
               (separateMeal ? 0 : cart.total) -
               (swap ? previous.price * previous.quantity : 0) <=
@@ -1390,6 +1398,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       if (
         !cheapest &&
         !fastest &&
+        !topRated &&
         !healthRequest &&
         (suggest
           ? new Set(candidates.map((d) => d.name.split(" (")[0])).size >= 5
@@ -1440,8 +1449,13 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       }))
       .sort(
         (a, b) =>
-          (cheapest ? a.price - b.price : fastest ? a.eta - b.eta : 0) ||
-          b.score - a.score,
+          (cheapest
+            ? a.price - b.price
+            : fastest
+              ? a.eta - b.eta
+              : topRated
+                ? b.rating - a.rating
+                : 0) || b.score - a.score,
       );
     const best = matches[0];
     if (suggest || usual) {

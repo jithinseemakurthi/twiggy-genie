@@ -152,7 +152,10 @@ export function interpret(raw: string) {
       "",
     )
     .replace(/(egg|gluten|dairy|peanut|soy) free/g, "")
-    .replace(/\bbiryanis\b/g, "biryani")
+    .replace(
+      /\b(?:biri?yaani|biriyani|biryani|briyani|biriani)s?\b/g,
+      "biryani",
+    )
     .replace(/\bdosas\b/g, "dosa")
     .replace(/\bidlis\b/g, "idli");
   const venue = text.match(
@@ -181,7 +184,7 @@ export function interpret(raw: string) {
     text,
     rules,
     quantity,
-    food: refineFood(food,dishText),
+    food: refineFood(food, dishText),
     restaurant,
     unknown,
     hinglish:
