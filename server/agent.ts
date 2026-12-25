@@ -1,5 +1,6 @@
 import {
   healthSummary,
+  nutritionLeader,
   nutritionQuestion,
   nutritionText,
   portion,
@@ -128,7 +129,13 @@ async function handleMessage(
       kept: true,
       nutrition: true,
       menuReply: true,
-      message: "Your selection limit is ₹" + budget + ". " + facts.join("\n"),
+      message: [
+        nutritionLeader(message, choices)?.summary,
+        "Your selection limit is ₹" + budget + ".",
+        ...facts,
+      ]
+        .filter(Boolean)
+        .join("\n"),
     };
   }
   const question = nutritionQuestion(message);

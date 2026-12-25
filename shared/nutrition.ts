@@ -387,3 +387,38 @@ export function healthSummary(
     : "";
   return `${change}Estimated ~${estimate.kcal} kcal and ${estimate.protein} g protein per ${estimate.size}. ${estimate.tip}`;
 }
+
+export function nutritionLeader(question: string, picks: { name: string }[]) {
+  const metric = /\b(?:more|most|higher|highest)\b.*\bprotein\b/i.test(question)
+    ? "protein"
+    : /\b(?:fewer|fewest|lower|lowest|less|least)\b.*\bcalories\b/i.test(
+          question,
+        )
+      ? "kcal"
+      : undefined;
+  if (!metric || !/^\s*which\b/i.test(question)) return;
+  const options = picks.flatMap(({ name }) => {
+    const estimate = portion(name);
+    return estimate ? [{ name, estimate }] : [];
+  });
+  options.sort((a, b) =>
+    metric === "protein"
+      ? b.estimate.protein - a.estimate.protein
+      : a.estimate.kcal - b.estimate.kcal,
+  );
+  const [best, next] = options;
+  if (!best || !next || best.estimate[metric] === next.estimate[metric]) return;
+  return {
+    name: best.name,
+    summary:
+      metric === "protein"
+        ? best.name +
+          " has the most estimated protein at " +
+          best.estimate.protein +
+          " g per serving."
+        : best.name +
+          " has the fewest estimated calories at " +
+          best.estimate.kcal +
+          " kcal per serving.",
+  };
+}

@@ -443,3 +443,54 @@ test("on-device AI writes a grounded follow-up and falls back when the model fai
   await expect(page.locator(".genieReason").last()).toContainText("g carbs");
   await expect(page.locator(".emptyBag")).toBeVisible();
 });
+
+test("the small model download is opt-in on a browser without Gemini Nano", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "LanguageModel", {
+      configurable: true,
+      value: undefined,
+    });
+  });
+  let starts = 0;
+  await page.route("**/assets/genie-model-*.js", async (route) => {
+    starts++;
+    await route.fulfill({
+      contentType: "application/javascript",
+      body: `self.onmessage = ({data}) => {
+        if (data.kind === "load") self.postMessage({kind:"ready"});
+        if (data.kind === "prompt") self.postMessage({
+          kind:"reply", text:"This option costs ₹999999."
+        });
+      };`,
+    });
+  });
+  await page.goto(process.env.TEST_URL || "http://127.0.0.1:4317");
+  await page
+    .getByLabel("Ask Genie about food")
+    .fill("Suggest a meal under ₹400");
+  await page.getByRole("button", { name: "Ask Genie", exact: true }).click();
+  await expect(page.locator(".mealOffer").first()).toBeVisible({
+    timeout: 20000,
+  });
+  await page.getByRole("button", { name: "Enable AI replies" }).click();
+  const download = page.getByRole("button", {
+    name: /Download small AI model/,
+  });
+  await expect(download).toBeVisible();
+  expect(starts).toBe(0);
+  await download.click();
+  await expect(
+    page.getByRole("button", { name: "AI replies on" }),
+  ).toBeVisible();
+  expect(starts).toBe(1);
+  await page.getByLabel("Message Genie").fill("Which pick has more protein?");
+  await page.getByRole("button", { name: "Send message" }).click();
+  await expect(
+    page.getByText("On-device reply unavailable for this question."),
+  ).toBeVisible();
+  await expect(page.locator(".genieReason").last()).toContainText("g protein");
+  await expect(page.locator(".genieWritten")).toHaveCount(0);
+  await expect(page.locator(".emptyBag")).toBeVisible();
+});
