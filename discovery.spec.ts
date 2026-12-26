@@ -543,3 +543,27 @@ for (const city of ["Bengaluru", "Hyderabad"]) {
     },
   );
 }
+
+test("phone chat keeps diet, budget and voice controls inside the header", async ({ page }) => {
+  await page.route("**/api/me", route => route.fulfill({json: {
+    id: "guest", kind: "demo", profile: {city: "Bengaluru", diet: "veg", budget: 500, allergens: []}
+  }}));
+  await page.route("**/api/chat", route => route.fulfill({json: {history: [], revision: 0, requestBudget: 249}}));
+  await page.route("**/api/cart", route => route.fulfill({json: {items: [], total: 0}}));
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.goto(process.env.TEST_URL || "http://127.0.0.1:4317");
+  const bar = page.locator(".genieBar");
+  await expect(bar).toBeVisible();
+  for (const width of [320, 360, 390, 430, 500]) {
+    await page.setViewportSize({ width, height: 700 });
+    await page.evaluate(() => document.fonts.ready);
+    const bounds = await bar.boundingBox();
+    expect(bounds!.height).toBeLessThan(110);
+    for (const button of await bar.locator("button").all()) {
+      await expect(button).toBeVisible();
+      const box = (await button.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(bounds!.x);
+      expect(box.x + box.width).toBeLessThanOrEqual(bounds!.x + bounds!.width + 1);
+    }
+  }
+});

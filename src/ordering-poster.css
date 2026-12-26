@@ -750,3 +750,63 @@ dialog.profilePanel .accountSummary .accountEmail {color:#ffdcc0;margin:4px 0 0;
   #root .genieBar .chatDietToggle button {padding:0 6px;font-size:11px}
   #root .genieBar > button {padding:0;min-width:36px;min-height:38px}
 }
+
+/* Fit the featured dish and entry controls to the visible phone screen. */
+@media (max-width: 700px) {
+  #root > header {
+    gap: 6px;
+    min-height: 56px;
+    height: auto;
+    padding-block: 6px;
+  }
+  #root > header .brand { gap: 4px; white-space: nowrap; font-size: 17px }
+  #root > header .brand span { font-size: clamp(15px,4.2vw,18px) }
+  #root > header .brand img { width: 28px; height: 32px }
+  #root > header .cityTrigger { font-size: 12px; padding-inline: 3px; min-width: 0 }
+  #root > header button:is(.bagLink,.account.hasIdentity) {
+    min-width: 40px; width: 40px; min-height: 40px; height: 40px; padding: 3px;
+  }
+  #root > header .accountPortrait { width: 32px; height: 32px; font-size: 12px }
+  #root .discovery .poster {
+    --plate-size: clamp(146px,min(49vw,28svh),216px);
+    padding: 6px 0 12px;
+    row-gap: 8px;
+    min-height: 0;
+  }
+  #root .poster .kicker { font-size: 10px; gap: 6px }
+  #root .poster .kicker svg { width: 16px; height: 16px }
+  #root .poster .kicker::after { display: none }
+  #root .poster h1 { font-size: min(8.8vw,43px); margin: 5px auto 0 }
+  #root .poster .intro { font-size: 13px; line-height: 1.35; margin: 9px auto 2px; max-width: 320px; text-wrap: balance }
+  #root .poster .sunset { inset: calc(84px + min(10vw,48px)) -9vw auto; height: var(--plate-size) }
+  #root .poster .spotlight { gap: 21px; max-width: 390px }
+  #root .poster .spotlight .fan { height: var(--plate-size); min-height: 0 }
+  #root .poster .spotlight .fan .plate { width: var(--plate-size); min-width: 0 }
+  #root .poster .spotlight .fan .plate .dishLabel { padding: 5px 9px; max-width: 115% }
+  #root .poster .dishLabel strong { font-size: clamp(13px,3.6vw,16px) }
+  #root .poster .dishLabel .dishOrigin { font-size: 10px }
+  #root .poster .score { font-size: 12px; padding: 4px 8px }
+  #root .poster .tastingSeal { width: 16%; right: 15% }
+  #root .poster .dial { padding: 2px; gap: 2px }
+  #root .poster .dial :is(.taste,button) {
+    width: clamp(34px,10.8vw,42px); height: clamp(34px,10.8vw,42px);
+    min-width: 0; min-height: 0;
+  }
+  #root .poster .trial { padding: 5px; gap: 3px; border-radius: 18px; box-shadow: 0 4px #b55532 }
+  #root .poster .trial .ink { font-size: 15px; min-height: 44px; padding: 5px 9px 5px 15px; border-radius: 13px }
+  #root .poster .trial .ink svg { width: 32px; height: 32px }
+  #root .poster :is(.landingBrowse,.surprise) { margin-top: 4px; font-size: 13px; min-height: 40px }
+  #root .desk .conversation { padding: 8px; border-radius: 19px; min-width: 0 }
+  #root main .desk .conversation .genieBar { padding: 7px 9px; gap: 4px; border-radius: 14px }
+  #root .genieBar .genieTitleRow { gap: 6px }
+  #root .genieBar .chatDietToggle { padding: 2px }
+  #root .genieBar .chatDietToggle button { min-height: 32px; padding-inline: 7px }
+  #root .genieBar p { margin: 0; justify-content: space-between }
+  #root .genieBar :is(.chatCity,button.budgetShortcut) { font-size: 11.5px }
+  #root .desk .compose :is(input,textarea) { font-size: 16px; min-width: 0 }
+}
+@media (max-width: 360px) {
+  #root > header .brand img, #root .genieBar .online { display:none }
+  #root .genieBar .chatDietToggle button { padding-inline: 5px }
+  #root .genieBar .genieTitleRow strong { font-size: 16px }
+}
