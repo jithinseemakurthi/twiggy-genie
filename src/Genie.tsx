@@ -27,6 +27,7 @@ import "./genie.css";
 import "./chat.css";
 import { FoodPhoto, DishArt } from "./FoodPhoto";
 import { GenieMark } from "./GenieMark";
+import type { UiAction } from "../shared/ui-action";
 type Api = (path: string, body?: any) => Promise<any>;
 export function Genie({
   active,
@@ -37,6 +38,7 @@ export function Genie({
   user,
   shop,
   open,
+  control,
 }: {
   active: boolean;
   firstMessage?: string;
@@ -46,6 +48,7 @@ export function Genie({
   user: any;
   shop: any;
   open: (s: string, limit?: number) => void;
+  control?: (action: UiAction) => void;
 }) {
   const [composing, compose] = useState(false);
   const [moreIdeas, showIdeas] = useState(false);
@@ -364,7 +367,15 @@ export function Genie({
                 },
               ].slice(-12),
             });
-            if (voice && window.speechSynthesis) {
+            let shouldSpeak = voice;
+            if (data.uiAction?.type === "voice") {
+              shouldSpeak = Boolean(data.uiAction.enabled);
+              speak(shouldSpeak);
+              if (!shouldSpeak) window.speechSynthesis?.cancel();
+            } else if (data.uiAction && control) {
+              control(data.uiAction);
+            }
+            if (shouldSpeak && window.speechSynthesis) {
               window.speechSynthesis.cancel();
               const spoken = String(data.message ?? "")
                 .replace(/\*\*/g, "")
@@ -429,9 +440,38 @@ export function Genie({
             alt=""
           />
           <div>
-            <strong>
-              Genie <i className="online" />
-            </strong>
+            <div className="genieTitleRow">
+              <strong>
+                Genie <i className="online" />
+              </strong>
+              <div
+                className="chatDietToggle"
+                role="group"
+                aria-label="Diet preference"
+              >
+                <button
+                  type="button"
+                  className="vegOption"
+                  aria-pressed={profile.diet === "veg"}
+                  disabled={busy || !ready || profile.diet === "veg"}
+                  onClick={() => send("Set my saved diet to vegetarian")}
+                >
+                  <i aria-hidden="true" /> Veg
+                </button>
+                <button
+                  type="button"
+                  className="nonvegOption"
+                  aria-pressed={profile.diet === "nonveg"}
+                  disabled={busy || !ready || profile.diet === "nonveg"}
+                  onClick={() => send("Set my saved diet to non-veg")}
+                >
+                  <i aria-hidden="true" /> Non-veg
+                </button>
+                {profile.diet !== "veg" && profile.diet !== "nonveg" && (
+                  <span className="dietCurrent">{profile.diet}</span>
+                )}
+              </div>
+            </div>
             <p>
               {profile.city} ·{" "}
               <button
@@ -443,29 +483,6 @@ export function Genie({
                 {budget !== profile.budget ? " · Saved ₹" + profile.budget : ""}
               </button>
             </p>
-            <div className="chatDietToggle" role="group" aria-label="Diet preference">
-              <button
-                type="button"
-                className="vegOption"
-                aria-pressed={profile.diet === "veg"}
-                disabled={busy || !ready || profile.diet === "veg"}
-                onClick={() => send("Set my saved diet to vegetarian")}
-              >
-                <i aria-hidden="true" /> Veg
-              </button>
-              <button
-                type="button"
-                className="nonvegOption"
-                aria-pressed={profile.diet === "nonveg"}
-                disabled={busy || !ready || profile.diet === "nonveg"}
-                onClick={() => send("Set my saved diet to non-veg")}
-              >
-                <i aria-hidden="true" /> Non-veg
-              </button>
-              {profile.diet !== "veg" && profile.diet !== "nonveg" && (
-                <span className="dietCurrent">{profile.diet}</span>
-              )}
-            </div>
           </div>
           <button
             className="newChat"
@@ -997,7 +1014,7 @@ export function Genie({
             onClick={shop.review}
             disabled={busy || shop.busy || !!cart.blocked}
           >
-            Review order · ₹{cart.total} <ArrowRight size={17} />
+            Review & place order · ₹{cart.total} <ArrowRight size={17} />
           </button>
         )}
         <div className="preferences">
@@ -1062,11 +1079,6 @@ function MealOffer({
     <>
       {(d.explanation || d.note) && (
         <div className="genieReason">
-          {d.cloud && (
-            <small className="cloudReplyLabel" data-adapter={d.cloudAdapter}>
-              Genie AI · SmolLM2-135M
-            </small>
-          )}
           <FormattedText text={d.explanation || d.note} />
         </div>
       )}
@@ -1095,21 +1107,35 @@ function MealOffer({
           <div className="offerStats">
             <b>₹{d.price * d.quantity}</b>
             <span>{d.eta} min</span>
+            {d.rating != null && (
+              <span className="dishSignals">
+                <Star size={12} fill="currentColor" />
+                {d.rating} · Spice {d.spice}/5
+              </span>
+            )}
           </div>
-          {d.rating != null && (
-            <div className="dishSignals">
-              <Star size={13} fill="currentColor" />
-              {d.rating}/5 · Spice {d.spice}/5
-            </div>
-          )}
-          {d.estimated && <p>City centre estimate</p>}
-          {d.allergens?.length > 0 && (
-            <p>Contains {d.allergens.join(", ").replaceAll("_", " ")}</p>
+          {(d.allergens?.length > 0 || d.estimated) && (
+            <p className="offerMetaSub">
+              {[
+                d.allergens?.length > 0
+                  ? "Contains " +
+                    d.allergens.join(", ").replaceAll("_", " ")
+                  : "",
+                d.estimated ? "City centre estimate" : "",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
           )}
         </div>
       </div>
       {!d.preview && !d.nutrition && (
-        <GenieTip name={d.name} send={send} disabled={disabled} />
+        <GenieTip
+          name={d.name}
+          send={send}
+          disabled={disabled}
+          compact={!!d.explanation}
+        />
       )}
       {!d.preview && d.picks?.length > 1 && (
         <details
@@ -1159,6 +1185,7 @@ function MealOffer({
           {(d.followUps?.length
             ? d.followUps
             : [
+                { label: "Order now", prompt: "Add it" },
                 { label: "Check my budget", prompt: "Would it fit within my budget?" },
                 {
                   label: "Carbs & fat",
@@ -1178,12 +1205,11 @@ function MealOffer({
           ))}
         </div>
       )}
-      <div className="offerNote">
-        {d.preview ||
-          (d.replace
-            ? "Your cart is unchanged. Replace it with this meal?"
-            : "Add this pick to your cart for review?")}
-      </div>
+      {(d.preview || d.replace) && (
+        <div className="offerNote">
+          {d.preview || "Your cart is unchanged. Replace it with this meal?"}
+        </div>
+      )}
     </>
   );
 }

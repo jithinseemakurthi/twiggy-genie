@@ -358,15 +358,23 @@ main .desk .conversation:not(:has(.welcome)) .genieHeading .budgetShortcut {
   color: var(--citrus);
   background: none;
 }
-main .desk .conversation .genieHeading button:not(.budgetShortcut) {
+main
+  .desk
+  .conversation
+  .genieHeading
+  button:not(.budgetShortcut):not(.vegOption):not(.nonvegOption) {
   background: var(--stock);
   color: var(--ink);
 }
-main .desk .conversation .genieHeading button:not(.budgetShortcut):hover {
+main
+  .desk
+  .conversation
+  .genieHeading
+  button:not(.budgetShortcut):not(.vegOption):not(.nonvegOption):hover {
   background: var(--citrus);
 }
 main .desk .conversation .mealOffer .offerInfo h3 {
-  font: 400 clamp(19px, 2.1vw, 27px)/1.15 var(--headline);
+  font: 400 clamp(18px, 2.1vw, 27px)/1.12 var(--headline);
   letter-spacing: 0.01em;
   color: var(--ink);
 }

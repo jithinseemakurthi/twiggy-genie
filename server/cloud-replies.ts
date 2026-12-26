@@ -14,12 +14,20 @@ import {
   genieIntentAdapter,
   genieReplyAdapter,
 } from "./genie-reply-adapter.js";
-import { intents, type NutritionIntent } from "./follow-up-tokens.js";
+import {
+  intents,
+  stripContrastiveClause,
+  type NutritionIntent,
+} from "./follow-up-tokens.js";
 import { replyStyles, type ReplyCandidate } from "./reply-candidates.js";
 
-const provider = "SmolLM2 135M · Trained";
+const provider = "Genie";
 const adapterId = "twiggy-menu-v2";
 let busy = false;
+const intentCache = new Map<
+  string,
+  { intent: NutritionIntent; confidence: number }
+>();
 
 function cloudEnabled() {
   if (process.env.GENIE_CLOUD_DISABLED === "1") return false;
@@ -86,11 +94,15 @@ export async function cloudClassifyIntent(
   userId: string,
   question: string,
 ) {
-  if (!cloudEnabled() || busy) return;
+  if (!cloudEnabled()) return;
+  const cacheKey = question.trim().toLowerCase();
+  const cached = intentCache.get(cacheKey);
+  if (cached) return { ...cached, provider, adapterId };
+  if (busy) return;
   busy = true;
   try {
     if (!(await consumeQuota(db, userId))) return;
-    const scored = await intentReplyScores(question);
+    const scored = await intentReplyScores(stripContrastiveClause(question));
     if (!scored) return;
     const scores = adaptedScores(
       adapterInput(question, scored.features),
@@ -98,9 +110,17 @@ export async function cloudClassifyIntent(
     );
     const probs = softmaxProbs(scores);
     const best = probs.indexOf(Math.max(...probs));
-    return {
+    const entry = {
       intent: intents[best] as NutritionIntent,
       confidence: probs[best],
+    };
+    if (intentCache.size >= 128) {
+      const oldest = intentCache.keys().next().value;
+      if (oldest !== undefined) intentCache.delete(oldest);
+    }
+    intentCache.set(cacheKey, entry);
+    return {
+      ...entry,
       provider,
       adapterId,
     };

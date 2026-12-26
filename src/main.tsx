@@ -24,9 +24,16 @@ import {
 import "./style.css";
 import { AssistantAccess } from "./AssistantAccess";
 import { Genie, Group } from "./Genie";
+import type { UiAction } from "../shared/ui-action";
 import { useCommerce } from "./Commerce";
 import "./polish.css";
-import { cities } from "../shared/locations.js";
+import {
+  addressCityMismatch,
+  cities,
+  cityStates,
+  nearestCity,
+  pinOutsideCity,
+} from "../shared/locations.js";
 import { LocationPicker } from "./LocationPicker";
 import "./location.css";
 const cuisines = [
@@ -214,13 +221,22 @@ function App() {
     [error, warn] = useState(""),
     [menuFailed, setMenuFailed] = useState(false),
     [deliveryCity, chooseDelivery] = useState(""),
+    [deliveryAddress, setDeliveryAddress] = useState(""),
+    [deliveryLat, setDeliveryLat] = useState(""),
+    [deliveryLng, setDeliveryLng] = useState(""),
     [menu, setMenu] = useState<any[]>([]),
     [busy, wait] = useState(false),
     [selected, select] = useState<any>(null);
   function open(name: string, limit?: number) {
     signupLink.current = null;
     setChoosePassword(false);
-    if (name === "profile") chooseDelivery(p.city || city);
+    if (name === "profile") {
+      const targetCity = p.city || city;
+      chooseDelivery(targetCity);
+      setDeliveryAddress(p.city === targetCity ? p.address || "" : "");
+      setDeliveryLat(p.estimated || p.lat == null ? "" : String(p.lat));
+      setDeliveryLng(p.estimated || p.lng == null ? "" : String(p.lng));
+    }
     if (name !== "menu") menuRequest.current++;
     if (name === "budget")
       setAmount(String(limit ?? shop.cart?.budget ?? p.budget));
@@ -400,14 +416,36 @@ function App() {
         const data: any = Object.fromEntries(form);
         data.budget = Number(data.budget);
         data.allergens = form.getAll("allergens");
-        if (data.lat === "" && data.lng === "") {
+        data.city = deliveryCity;
+        data.address = deliveryAddress.trim();
+        const mismatch = addressCityMismatch(data.address, deliveryCity);
+        if (mismatch) {
+          throw Error(
+            `Your address mentions ${mismatch}, but your selected city is ${deliveryCity}. Switch city to ${mismatch} or update the address.`,
+          );
+        }
+        const latStr = deliveryLat.trim();
+        const lngStr = deliveryLng.trim();
+        if (latStr === "" && lngStr === "") {
           delete data.lat;
           delete data.lng;
-        } else if (!data.lat || !data.lng)
+        } else if (!latStr || !lngStr) {
           throw Error("Enter both coordinates or leave both blank.");
-        else {
-          data.lat = Number(data.lat);
-          data.lng = Number(data.lng);
+        } else {
+          const latNum = Number(latStr);
+          const lngNum = Number(lngStr);
+          if (!Number.isFinite(latNum) || !Number.isFinite(lngNum)) {
+            throw Error("Coordinates must be valid numbers.");
+          }
+          const check = pinOutsideCity(deliveryCity, latNum, lngNum);
+          if (check.outside) {
+            const closest = nearestCity(latNum, lngNum);
+            throw Error(
+              `That delivery pin is ~${check.distance} km from ${deliveryCity}. Clear the pin, or switch to ${closest}.`,
+            );
+          }
+          data.lat = latNum;
+          data.lng = lngNum;
         }
         await api("profile", data);
         await refresh();
@@ -486,16 +524,111 @@ function App() {
       wait(false);
     }
   }
-  function selectCity(name: string) {
-    if (name === city) {
+  async function selectCity(
+    name: string,
+    coords?: { lat: number; lng: number },
+  ) {
+    if (name === city && !coords) {
       open("");
+    } else if (user?.kind === "eval") {
+      // Demo accounts have optional addresses, so switching city in the picker
+      // updates their active catalog & delivery city immediately in one tap!
+      wait(true);
+      warn("");
+      try {
+        await api("profile", {
+          city: name,
+          diet: p.diet || "veg",
+          allergens: p.allergens || [],
+          budget: p.budget || 500,
+          address: p.city === name ? p.address || "" : "",
+          ...(coords ? { lat: coords.lat, lng: coords.lng } : {}),
+        });
+        await refresh();
+        updated((n) => n + 1);
+        setCity(name as typeof city);
+        resetSearch();
+        open("");
+      } catch (e: any) {
+        warn(e.message);
+      } finally {
+        wait(false);
+      }
     } else if (user) {
       open("profile");
       chooseDelivery(name);
+      setDeliveryAddress(p.city === name ? p.address || "" : "");
+      setDeliveryLat(
+        coords
+          ? String(coords.lat)
+          : p.city === name && !p.estimated && p.lat != null
+            ? String(p.lat)
+            : "",
+      );
+      setDeliveryLng(
+        coords
+          ? String(coords.lng)
+          : p.city === name && !p.estimated && p.lng != null
+            ? String(p.lng)
+            : "",
+      );
+      warn("");
     } else {
-      setCity(name);
+      setCity(name as typeof city);
       resetSearch();
       open("");
+    }
+  }
+  function controlSite(action: UiAction) {
+    if (action.type === "home") {
+      switchView(true);
+      return;
+    }
+    if (action.type === "scroll") {
+      if (action.target === "top") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        location.hash = "explore";
+        requestAnimationFrame(() => {
+          document.getElementById("explore")?.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+          });
+        });
+      }
+      return;
+    }
+    if (action.type === "open_panel") {
+      open(action.panel, action.budget);
+      return;
+    }
+    if (action.type === "city") {
+      selectCity(action.city);
+      return;
+    }
+    if (action.type === "open_menu") {
+      const target =
+        rows.find((r) => r.id === action.restaurantId) ??
+        rows.find(
+          (r) => r.name.toLowerCase() === action.restaurantName.toLowerCase(),
+        );
+      if (target) loadMenu({ ...target, menuSearch: action.menuSearch || "" });
+      return;
+    }
+    if (action.type === "explore") {
+      if (action.reset) resetSearch();
+      if (action.cuisine) setFilter(action.cuisine);
+      if (action.search !== undefined) setSearch(action.search);
+      if (action.onlyOpen !== undefined) setOnlyOpen(action.onlyOpen);
+      if (action.sort) setSort(action.sort);
+      if (action.savedOnly !== undefined) setSavedOnly(action.savedOnly);
+      location.hash = "explore";
+      requestAnimationFrame(() => {
+        document.getElementById("explore")?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      });
     }
   }
   useEffect(() => {
@@ -631,6 +764,7 @@ function App() {
               shop={shop}
               api={api}
               open={open}
+              control={controlSite}
             />
           </div>
         )}
@@ -1161,7 +1295,7 @@ function App() {
                 ) : (
                   <RestaurantMenu
                     viewCart={() => open("cart")}
-                    key={selected.id}
+                    key={selected.id + ":" + (selected.menuSearch || "")}
                     restaurant={selected}
                     initialSearch={selected.menuSearch}
                     dishes={menu.filter((d) => d.restaurant_id === selected.id)}
@@ -1239,25 +1373,42 @@ function App() {
                         Delivery
                       </h3>
                       <label>
-                        Home city
+                        Home city / state
                         <select
                           name="city"
                           value={deliveryCity}
-                          onChange={(e) => chooseDelivery(e.target.value)}
+                          onChange={(e) => {
+                            const nextCity = e.target.value;
+                            chooseDelivery(nextCity);
+                            // Keep the user's address editable so they can fix mismatches cleanly.
+                            setDeliveryLat(
+                              p.city === nextCity && !p.estimated && p.lat != null
+                                ? String(p.lat)
+                                : "",
+                            );
+                            setDeliveryLng(
+                              p.city === nextCity && !p.estimated && p.lng != null
+                                ? String(p.lng)
+                                : "",
+                            );
+                            warn("");
+                          }}
                         >
                           {cities.map((c) => (
-                            <option key={c}>{c}</option>
+                            <option key={c} value={c}>
+                              {c} ({cityStates[c]})
+                            </option>
                           ))}
                         </select>
                       </label>
                       {p.city && deliveryCity !== p.city && (
-                        <p>
+                        <p className="locationHint">
                           Saving switches your menus and delivery city to{" "}
-                          {deliveryCity}. Items from the old city can’t be
-                          checked out here.
+                          {deliveryCity} ({cityStates[deliveryCity]}). Items
+                          from {p.city} can’t be checked out here.
                         </p>
                       )}
-                      <label key={deliveryCity}>
+                      <label>
                         Delivery address
                         {user.kind === "eval" ? " (optional)" : ""}
                         <input
@@ -1266,60 +1417,122 @@ function App() {
                           placeholder={
                             user.kind === "eval"
                               ? "Use city centre for this demo"
-                              : undefined
+                              : `Street, area in ${deliveryCity}`
                           }
                           maxLength={300}
-                          defaultValue={
-                            p.city === deliveryCity ? p.address : ""
-                          }
+                          value={deliveryAddress}
+                          onChange={(e) => {
+                            setDeliveryAddress(e.target.value);
+                            warn("");
+                          }}
                         />
                       </label>
-                      <details key={"coords" + deliveryCity}>
+                      {(() => {
+                        const mismatch = addressCityMismatch(
+                          deliveryAddress,
+                          deliveryCity,
+                        );
+                        if (!mismatch) return null;
+                        return (
+                          <div className="locationMismatch" role="alert">
+                            <span>
+                              This address mentions <strong>{mismatch}</strong>,
+                              not {deliveryCity}.
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                chooseDelivery(mismatch);
+                                setDeliveryLat("");
+                                setDeliveryLng("");
+                                warn("");
+                              }}
+                            >
+                              Switch to {mismatch}
+                            </button>
+                          </div>
+                        );
+                      })()}
+                      <details>
                         <summary>Delivery pin (optional)</summary>
-                        Without a pin, tracking uses the city centre. Street
-                        addresses are not geocoded.
-                        <button
-                          type="button"
-                          className="pinLocation"
-                          onClick={(e) => {
-                            const field = e.currentTarget.closest("details")!;
-                            if (!navigator.geolocation)
-                              return warn(
-                                "Location unavailable. Enter your coordinates below.",
-                              );
-                            navigator.geolocation.getCurrentPosition(
-                              ({ coords }) => {
-                                if (!field.isConnected) return;
-                                field.querySelector<HTMLInputElement>(
-                                  '[name="lat"]',
-                                )!.value = coords.latitude.toFixed(6);
-                                field.querySelector<HTMLInputElement>(
-                                  '[name="lng"]',
-                                )!.value = coords.longitude.toFixed(6);
-                              },
-                              () =>
-                                warn(
+                        Without a pin, tracking uses the {deliveryCity} city
+                        centre. Street addresses are not geocoded.
+                        <div className="pinActions">
+                          <button
+                            type="button"
+                            className="pinLocation"
+                            onClick={() => {
+                              if (!navigator.geolocation)
+                                return warn(
                                   "Location unavailable. Enter your coordinates below.",
-                                ),
-                              { timeout: 10000 },
-                            );
+                                );
+                              navigator.geolocation.getCurrentPosition(
+                                ({ coords }) => {
+                                  const latStr = coords.latitude.toFixed(6);
+                                  const lngStr = coords.longitude.toFixed(6);
+                                  setDeliveryLat(latStr);
+                                  setDeliveryLng(lngStr);
+                                  const check = pinOutsideCity(
+                                    deliveryCity,
+                                    coords.latitude,
+                                    coords.longitude,
+                                  );
+                                  if (check.outside) {
+                                    warn(
+                                      `Your GPS pin is ~${check.distance} km from ${deliveryCity}. Switch city to ${nearestCity(coords.latitude, coords.longitude)} or clear the pin.`,
+                                    );
+                                  } else {
+                                    warn("");
+                                  }
+                                },
+                                () =>
+                                  warn(
+                                    "Location unavailable. Enter your coordinates below.",
+                                  ),
+                                { timeout: 10000 },
+                              );
+                            }}
+                          >
+                            Use my current location
+                          </button>
+                          {(deliveryLat || deliveryLng) && (
+                            <button
+                              type="button"
+                              className="clearPin"
+                              onClick={() => {
+                                setDeliveryLat("");
+                                setDeliveryLng("");
+                                warn("");
+                              }}
+                            >
+                              Clear pin
+                            </button>
+                          )}
+                        </div>
+                        <input
+                          name="lat"
+                          aria-label="lat"
+                          placeholder="Latitude"
+                          type="number"
+                          step="any"
+                          value={deliveryLat}
+                          onChange={(e) => {
+                            setDeliveryLat(e.target.value);
+                            warn("");
                           }}
-                        >
-                          Use my current location
-                        </button>
-                        {["lat", "lng"].map((k) => (
-                          <input
-                            key={k}
-                            name={k}
-                            aria-label={k}
-                            placeholder={k}
-                            type="number"
-                            step="any"
-                            defaultValue={
-                              p.estimated || deliveryCity !== p.city ? "" : p[k]
-                            }
-                          />
-                        ))}
+                        />
+                        <input
+                          name="lng"
+                          aria-label="lng"
+                          placeholder="Longitude"
+                          type="number"
+                          step="any"
+                          value={deliveryLng}
+                          onChange={(e) => {
+                            setDeliveryLng(e.target.value);
+                            warn("");
+                          }}
+                        />
                       </details>
                       <h3>
                         <Soup size={18} />

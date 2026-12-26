@@ -162,28 +162,54 @@ const intentSamples = intents.flatMap((intent, target) => [
   })),
 ]);
 
-const signature = createHash("sha256")
-  .update(
-    JSON.stringify({ styleSamples, finalStyleSamples, intentSamples }),
-  )
-  .update(await readFile("server/cloud-reply-model.ts"))
+// Enforce strict zero overlap between train and held-out test sets.
+const normalizeQ = (q: string) => q.trim().toLowerCase().replace(/\s+/g, " ");
+const trainSet = new Set(
+  intentSamples.filter((s) => s.split === "train").map((s) => normalizeQ(s.question)),
+);
+for (const s of intentSamples) {
+  if (s.split === "test" && trainSet.has(normalizeQ(s.question))) {
+    throw Error("Train/test leakage detected: " + s.question);
+  }
+}
+
+const modelCode = await readFile("server/cloud-reply-model.ts");
+const styleSignature = createHash("sha256")
+  .update(JSON.stringify({ styleSamples, finalStyleSamples }))
+  .update(modelCode)
+  .digest("hex");
+const intentSignature = createHash("sha256")
+  .update(JSON.stringify(intentSamples))
+  .update(modelCode)
   .digest("hex");
 
 const cachePath = "data/cloud-replies/training-features.json";
+const intentCachePath = "data/cloud-replies/intent-features.json";
 let styleRows: Row[] = [];
 let finalStyleRows: Row[] = [];
 let intentRows: Row[] = [];
 
 try {
   const cache = JSON.parse(await readFile(cachePath, "utf8"));
-  if (cache.signature === signature) {
+  if (
+    Array.isArray(cache.styleRows) &&
+    cache.styleRows.length === styleSamples.length &&
+    Array.isArray(cache.finalStyleRows) &&
+    cache.finalStyleRows.length === finalStyleSamples.length &&
+    (!cache.styleSignature || cache.styleSignature === styleSignature)
+  ) {
     styleRows = cache.styleRows;
     finalStyleRows = cache.finalStyleRows;
-    intentRows = cache.intentRows;
   }
 } catch {}
 
-if (!styleRows.length || !finalStyleRows.length || !intentRows.length) {
+try {
+  const cache = JSON.parse(await readFile(intentCachePath, "utf8"));
+  if (cache.signature === intentSignature && Array.isArray(cache.intentRows))
+    intentRows = cache.intentRows;
+} catch {}
+
+if (!styleRows.length || !finalStyleRows.length) {
   styleRows = [];
   for (const sample of styleSamples) {
     const scores = await baseReplyScores(sample.question, sample.options);
@@ -220,31 +246,80 @@ if (!styleRows.length || !finalStyleRows.length || !intentRows.length) {
         finalStyleSamples.length,
       );
   }
-  intentRows = [];
-  for (const sample of intentSamples) {
-    const scores = await intentReplyScores(sample.question);
-    if (!scores) throw Error("Intent sample could not be scored");
-    intentRows.push({
-      input: scores.features,
-      baseline: scores.base,
-      target: sample.target,
-      split: sample.split,
-    });
-    if (intentRows.length % 25 === 0)
-      console.log(
-        "Scored intent",
-        intentRows.length,
-        "/",
-        intentSamples.length,
-      );
-  }
   await writeFile(
     cachePath,
-    JSON.stringify({ signature, styleRows, finalStyleRows, intentRows }),
+    JSON.stringify({ styleSignature, styleRows, finalStyleRows }),
   );
 }
 
-// 1. Train & evaluate Reply Style Adapter
+if (!intentRows.length) {
+  const perTextCachePath = "data/cloud-replies/intent-features-by-text.json";
+  let byText: Record<string, { input: number[]; baseline: number[] }> = {};
+  try {
+    byText = JSON.parse(await readFile(perTextCachePath, "utf8"));
+  } catch {}
+  intentRows = [];
+  let scoredNew = 0;
+  for (const sample of intentSamples) {
+    const key = modelCode.length + ":" + sample.question;
+    let cached = byText[key];
+    if (!cached) {
+      const scores = await intentReplyScores(sample.question);
+      if (!scores) throw Error("Intent sample could not be scored");
+      cached = { input: scores.features, baseline: scores.base };
+      byText[key] = cached;
+      scoredNew++;
+      if (scoredNew % 25 === 0)
+        console.log("Scored new intent features:", scoredNew);
+    }
+    intentRows.push({
+      input: cached.input,
+      baseline: cached.baseline,
+      target: sample.target,
+      split: sample.split,
+    });
+  }
+  await writeFile(perTextCachePath, JSON.stringify(byText));
+  await writeFile(
+    intentCachePath,
+    JSON.stringify({ signature: intentSignature, intentRows }),
+  );
+  console.log("Intent feature scoring complete. Newly scored:", scoredNew, "Total:", intentRows.length);
+}
+
+function selectBestLinearAdapter(
+  trainRows: { input: number[]; target: number }[],
+  labels: readonly string[],
+  epochs = 1400,
+  learningRate = 0.2,
+  regs = [0.002, 0.005, 0.01, 0.02, 0.04],
+) {
+  const folds = 5;
+  let bestReg = regs[0];
+  let bestCv = -1;
+  for (const reg of regs) {
+    let correct = 0;
+    for (let fold = 0; fold < folds; fold++) {
+      const fit = trainRows.filter((_, idx) => idx % folds !== fold);
+      const val = trainRows.filter((_, idx) => idx % folds === fold);
+      const model = trainLinearAdapter(fit, labels, 700, learningRate, reg);
+      for (const row of val)
+        if (argmax(adaptedScores(row.input, model)) === row.target) correct++;
+    }
+    if (correct > bestCv) {
+      bestCv = correct;
+      bestReg = reg;
+    }
+  }
+  return {
+    reg: bestReg,
+    cvCorrect: bestCv,
+    cvTotal: trainRows.length,
+    adapter: trainLinearAdapter(trainRows, labels, epochs, learningRate, bestReg),
+  };
+}
+
+// 1. Train & evaluate Reply Style Adapter (5-fold CV selects L2 regularization)
 const styleTrain = styleRows.flatMap((row, i) =>
   row.split === "train"
     ? [{ ...row, input: adapterInput(styleSamples[i].question, row.input) }]
@@ -258,16 +333,16 @@ const styleTest = finalStyleRows.map((row, i) => ({
   input: adapterInput(finalStyleSamples[i].question, row.input),
 }));
 
-const styleAdapter = trainLinearAdapter(styleTrain, styles, 900, 0.16, 0.008);
-const styleModelOnlyAdapter = trainLinearAdapter(
+const styleChoice = selectBestLinearAdapter(styleTrain, styles, 1400, 0.2);
+const styleAdapter = styleChoice.adapter;
+const styleModelOnlyAdapter = selectBestLinearAdapter(
   styleTrainRawOnly,
   styles,
-  900,
-  0.16,
-  0.015,
-);
+  1200,
+  0.18,
+).adapter;
 
-// 2. Train & evaluate 12-Intent Conversational Adapter
+// 2. Train & evaluate 12-Intent Conversational Adapter (5-fold CV selects L2 regularization)
 const intentTrain = intentRows.flatMap((row, i) =>
   row.split === "train"
     ? [{ ...row, input: adapterInput(intentSamples[i].question, row.input) }]
@@ -285,19 +360,26 @@ const intentTestRawOnly = intentRows.flatMap((row) =>
   row.split === "test" ? [row] : [],
 );
 
-const intentAdapter = trainLinearAdapter(
-  intentTrain,
-  intents,
-  1100,
-  0.18,
-  0.006,
-);
-const intentModelOnlyAdapter = trainLinearAdapter(
+const intentChoice = selectBestLinearAdapter(intentTrain, intents, 1600, 0.22);
+const intentAdapter = intentChoice.adapter;
+const intentModelOnlyAdapter = selectBestLinearAdapter(
   intentTrainRawOnly,
   intents,
-  1100,
-  0.18,
-  0.012,
+  1400,
+  0.2,
+).adapter;
+console.log(
+  "Selected L2 regularization via 5-fold CV:",
+  JSON.stringify({
+    style: {
+      reg: styleChoice.reg,
+      cv: styleChoice.cvCorrect + "/" + styleChoice.cvTotal,
+    },
+    intent: {
+      reg: intentChoice.reg,
+      cv: intentChoice.cvCorrect + "/" + intentChoice.cvTotal,
+    },
+  }),
 );
 
 const report = {

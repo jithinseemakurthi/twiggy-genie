@@ -65,7 +65,8 @@ test("trained SmolLM2-135M-Instruct handles recommendations, interactive follow-
 
   const suggestion = await say("Suggest a light dinner");
   assert.equal(suggestion.kind, "suggest");
-  assert.equal(suggestion.source, "SmolLM2 135M · Trained");
+  assert.equal(suggestion.source, "Genie");
+  assert.doesNotMatch(suggestion.message, /SmolLM/i);
   assert.equal(suggestion.offer.cloud, true);
   assert.equal(suggestion.offer.cloudAdapter, "twiggy-menu-v2");
   assert.match(suggestion.message, /dinner/i);
@@ -73,22 +74,22 @@ test("trained SmolLM2-135M-Instruct handles recommendations, interactive follow-
 
   const spice = await say("How spicy is this?");
   assert.equal(spice.kind, "suggest");
-  assert.equal(spice.source, "SmolLM2 135M · Trained");
+  assert.equal(spice.source, "Genie");
   assert.match(spice.message, /spice level/i);
 
   const protein = await say("Kitna protein milega isme?");
   assert.equal(protein.kind, "suggest");
-  assert.equal(protein.source, "SmolLM2 135M · Trained");
+  assert.equal(protein.source, "Genie");
   assert.match(protein.message, /g protein/i);
 
   const compared = await say("Compare all three options");
   assert.equal(compared.kind, "suggest");
-  assert.equal(compared.source, "SmolLM2 135M · Trained");
+  assert.equal(compared.source, "Genie");
   assert.match(compared.message, /Pick 1/i);
 
   const allergens = await say("Does it contain peanuts?");
   assert.equal(allergens.kind, "suggest");
-  assert.equal(allergens.source, "SmolLM2 135M · Trained");
+  assert.equal(allergens.source, "Genie");
   assert.match(allergens.message, /allergens|Catalog labels/i);
 
   const cart = await (
@@ -185,12 +186,12 @@ test("high-protein meal and top chicken dish select proper meals", async (t) => 
   assert.match(topChicken.offer.name, /chicken/i);
   assert.equal(topChicken.offer.diet, "nonveg");
 
-  // Broad food requests should interactively ask for the style (curry, biryani, bowl, snack, seafood) first.
+  // Broad food requests should interactively ask for city-available styles first.
   const styleAsk = await say("Like I want an high protien non veg food");
   assert.equal(styleAsk.kind, "clarify");
   assert.match(styleAsk.message, /curry/i);
-  assert.match(styleAsk.message, /biryani/i);
-  assert(Array.isArray(styleAsk.followUps) && styleAsk.followUps.length >= 4);
+  assert.match(styleAsk.message, /chinese|snack/i);
+  assert(Array.isArray(styleAsk.followUps) && styleAsk.followUps.length >= 3);
 
   const curryPick = await say("curry");
   assert.equal(curryPick.kind, "suggest");
@@ -205,6 +206,79 @@ test("high-protein meal and top chicken dish select proper meals", async (t) => 
   const typoBudget = await say("does this fit my bduget?");
   assert.equal(typoBudget.kind, "suggest");
   assert.match(typoBudget.message, /₹/);
+
+  // Asking about allergens must NOT poison the session with an unverified restriction.
+  const allergenAsk = await say("any alregens?");
+  assert.equal(allergenAsk.kind, "suggest");
+  assert.match(allergenAsk.message, /allergens|catalog/i);
+
+  const ratingAfterAllergen = await say("what is its raitng?");
+  assert.equal(ratingAfterAllergen.kind, "suggest");
+  assert.match(ratingAfterAllergen.message, /\/5/);
+
+  // Sweet/dessert/tiffin checks (suggest, never auto-add or label as dinner).
+  const sweet = await say("sweet");
+  assert.equal(sweet.kind, "suggest");
+  assert.match(sweet.message, /dessert/i);
+  assert.doesNotMatch(sweet.message, /\bdinner\b/i);
+  assert.match(
+    sweet.offer.name,
+    /rasmalai|gulab jamun|fruit custard|chocolate brownie|peanut chikki/i,
+  );
+
+  const sweetDish = await say("give me a sweet dish");
+  assert.equal(sweetDish.kind, "suggest");
+  assert.match(sweetDish.message, /dessert/i);
+  assert.doesNotMatch(sweetDish.message, /Guests rate/i);
+
+  const sweetTypo = await say("swet");
+  assert.equal(sweetTypo.kind, "suggest");
+  assert.match(sweetTypo.message, /dessert/i);
+
+  // Asking for "cheaper in sweets" MUST return a real cheaper dessert (never Pani Puri / street food).
+  const cheaperSweet = await say("some cheaper in sweets");
+  assert.equal(cheaperSweet.kind, "suggest");
+  assert.match(
+    cheaperSweet.offer.name,
+    /rasmalai|gulab jamun|fruit custard|chocolate brownie|peanut chikki/i,
+  );
+  assert.doesNotMatch(cheaperSweet.offer.name, /pani puri|vada pav|dabeli|bhel/i);
+
+  // Follow-up "cheaper" after a sweet suggestion must also stay strictly in desserts.
+  const cheaperSweetFollow = await say("something cheaper");
+  assert.ok(
+    cheaperSweetFollow.kind === "suggest" || cheaperSweetFollow.kind === "refuse",
+  );
+  if (cheaperSweetFollow.offer) {
+    assert.match(
+      cheaperSweetFollow.offer.name,
+      /rasmalai|gulab jamun|fruit custard|chocolate brownie|peanut chikki/i,
+    );
+    assert.doesNotMatch(cheaperSweetFollow.offer.name, /pani puri|vada pav|dabeli|bhel/i);
+  }
+
+  const tiffin = await say("tiffin");
+  assert.equal(tiffin.kind, "suggest");
+  assert.match(tiffin.offer.name, /idli|dosa|upma|medu vada/i);
+
+  const bhaiGreeting = await say("Bhaaii");
+  assert.equal(bhaiGreeting.kind, "clarify");
+  assert.match(bhaiGreeting.message, /Haan bhai/i);
+  assert(Array.isArray(bhaiGreeting.followUps) && bhaiGreeting.followUps.length === 4);
+
+  // Even with Pani Puri / street food already in the cart, "some cheaper in sweets"
+  // must NEVER return Pani Puri or jump into ORDER REVIEW for a street-food item.
+  const addPani = await say("order pani puri");
+  assert.equal(addPani.kind, "preview");
+  const sweetOverCart = await say("some cheaper in sweets");
+  assert.notEqual(sweetOverCart.kind, "preview");
+  if (sweetOverCart.offer) {
+    assert.match(
+      sweetOverCart.offer.name,
+      /rasmalai|gulab jamun|fruit custard|chocolate brownie|peanut chikki/i,
+    );
+    assert.doesNotMatch(sweetOverCart.offer.name, /pani puri|vada pav|dabeli|bhel/i);
+  }
 });
 
 test("spellcheck handles food/follow-up typos without altering unknown allergens or venues", async () => {
@@ -213,6 +287,10 @@ test("spellcheck handles food/follow-up typos without altering unknown allergens
   assert.equal(fixTypos("sugegst bryiani under 300"), "suggest biryani under 300");
   assert.equal(fixTypos("comapre clories and bduget"), "compare calories and budget");
   assert.equal(fixTypos("sanck or sald"), "snack or salad");
+  assert.equal(fixTypos("swet desrt"), "sweet dessert");
+  assert.equal(fixTypos("any alregens?"), "any allergens?");
+  assert.equal(fixTypos("how fast is delivry?"), "how fast is delivery?");
+  assert.equal(fixTypos("what is its raitng?"), "what is its rating?");
   assert.equal(fixTypos("i am alergic to celery"), "i am allergic to celery");
   assert.equal(fixTypos("i have a kiwi alergy"), "i have a kiwi allergy");
   assert.equal(fixTypos("order from Dosa Junction 7"), "order from Dosa Junction 7");

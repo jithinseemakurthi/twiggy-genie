@@ -133,33 +133,45 @@ export function GenieTip({
   name,
   send,
   disabled,
+  compact = false,
 }: {
   name: string;
   send: (s: string) => void;
   disabled: boolean;
+  compact?: boolean;
 }) {
   const food = portion(name);
   if (!food) return null;
   return (
-    <div className="mealTip">
-      <strong>Genie’s take</strong> {food.tip}
-      <div>
-        ~{food.kcal} kcal · {food.protein} g protein per {food.size} (est.)
+    <div className={compact ? "mealTip compactTip" : "mealTip"}>
+      {compact ? (
+        <span className="macroBadge">
+          ~{food.kcal} kcal · {food.protein} g protein
+        </span>
+      ) : (
+        <>
+          <strong>Genie’s take</strong> {food.tip}
+          <div>
+            ~{food.kcal} kcal · {food.protein} g protein per {food.size} (est.)
+          </div>
+        </>
+      )}
+      <div className="mealTipActions">
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => send("Is this healthy? Show nutrition and rating")}
+        >
+          Full nutrition & rating <ArrowUpRight size={14} />
+        </button>
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => send("Find a healthier alternative")}
+        >
+          Find a healthier option <ArrowUpRight size={14} />
+        </button>
       </div>
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={() => send("Is this healthy? Show nutrition and rating")}
-      >
-        Full nutrition & rating <ArrowUpRight size={15} />
-      </button>
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={() => send("Find a healthier alternative")}
-      >
-        Find a healthier option <ArrowUpRight size={15} />
-      </button>
     </div>
   );
 }

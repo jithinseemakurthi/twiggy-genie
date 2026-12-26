@@ -2,6 +2,36 @@ export const replyStyles = ["budget", "nutrition", "reason"] as const;
 export type ReplyStyle = (typeof replyStyles)[number];
 export type ReplyCandidate = { style: ReplyStyle; text: string };
 
+function isHinglish(text?: string) {
+  return (
+    !!text &&
+    /\b(bhai|yaar|hai|hain|kya|kitna|kitni|kitne|mein|batao|teekha|tikha|sasta|halka|halki|chahiye|dikhao|kuch|khana|milega|bhook|meetha|raat|jaldi)\b/i.test(
+      text,
+    )
+  );
+}
+
+function pickVariant(seed: string, options: string[]) {
+  let hash = 0;
+  for (const ch of seed) hash = (Math.imul(hash, 31) + ch.charCodeAt(0)) >>> 0;
+  return options[hash % options.length];
+}
+
+function cleanFact(fact: string, dishName: string) {
+  return fact
+    .replace(
+      new RegExp(
+        "^" + dishName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s+has\\s+",
+        "i",
+      ),
+      "",
+    )
+    .replace(/^an estimated\s+~?/i, "~")
+    .replace(/^estimated\s+~?/i, "~")
+    .replace(/\.$/, "")
+    .trim();
+}
+
 export function replyCandidates({
   fact,
   tip,
@@ -15,6 +45,7 @@ export function replyCandidates({
   meal,
   quantity = 1,
   diet,
+  question,
 }: {
   fact: string;
   tip?: string;
@@ -28,134 +59,121 @@ export function replyCandidates({
   meal?: string;
   quantity?: number;
   diet?: string;
+  question?: string;
 }): ReplyCandidate[] {
   const remaining = budget - price;
+  const hi = isHinglish(question);
   const cost = dishName
-    ? "The listed selection (" +
-      (quantity > 1 ? quantity + " × " : "") +
+    ? (quantity > 1 ? quantity + " × " : "") +
       dishName +
       (restaurant ? " from " + restaurant : "") +
-      ") is **₹" +
+      " is **₹" +
       price +
-      "** — " +
+      "**" +
       (remaining >= 0
-        ? "₹" + remaining + " under your ₹" + budget + " limit"
-        : "within your ₹" + budget + " limit") +
-      "."
+        ? " — ₹" + remaining + " under your ₹" + budget + " limit."
+        : " within your ₹" + budget + " limit.")
     : "The listed selection is ₹" + price + " within your ₹" + budget + " limit.";
-  const reason = tip ?? "";
-  const nutrition = reason ? fact.replace(reason, "").trim() : fact;
-  const contextLine = dishName
-    ? [
-        diet === "nonveg" ? "non-veg pick" : undefined,
-        eta != null ? eta + " min" : undefined,
-        rating != null ? "★ " + rating + "/5" : undefined,
-        spice != null ? "Spice " + spice + "/5" : undefined,
-      ]
-        .filter(Boolean)
-        .join(" · ")
-    : "";
+  const reason = (tip ?? "").replace(/\.$/, "").trim();
+  const rawNutrition = reason ? fact.replace(tip ?? "", "").trim() : fact;
 
   if (!dishName) {
     return [
       {
         style: "budget",
-        text: [cost, nutrition, reason].filter(Boolean).join(" "),
+        text: [cost, rawNutrition, reason].filter(Boolean).join(" "),
       },
       {
         style: "nutrition",
-        text: [nutrition, cost, reason].filter(Boolean).join(" "),
+        text: [rawNutrition, cost, reason].filter(Boolean).join(" "),
       },
       {
         style: "reason",
-        text: [reason, nutrition, cost].filter(Boolean).join(" "),
+        text: [reason, rawNutrition, cost].filter(Boolean).join(" "),
       },
     ];
   }
 
   const label = (quantity > 1 ? quantity + " × " : "") + "**" + dishName + "**";
-  const fromText = restaurant ? " from " + restaurant : "";
-  const mealText = meal ? " for **" + meal + "**" : "";
-  const detailsText = contextLine ? " (" + contextLine + ")" : "";
-  const cleanedNutrition = nutrition
-    .replace(
-      new RegExp("^" + dishName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s+has\\s+", "i"),
-      "",
-    )
-    .replace(/^an estimated\s+/i, "About ")
-    .replace(/^estimated\s+/i, "About ");
+  const fromText = restaurant ? " · " + restaurant : "";
+  const mealLabel = meal ? meal : "pick";
+  const seed = dishName + "|" + (meal ?? "") + "|" + (question ?? "");
+  const nutritionNote = cleanFact(rawNutrition, dishName)
+    .replace(/\s+per\s+\d+\s*(?:g|ml|piece|bowl|plate|serving).*$/i, "")
+    .replace(/\s+and\s+/i, ", ");
+  const dietTag = diet === "nonveg" ? " (non-veg)" : "";
+  const savingNote =
+    remaining > 0
+      ? hi
+        ? "₹" + remaining + " bachega"
+        : "₹" + remaining + " under your ₹" + budget + " limit"
+      : remaining === 0
+        ? hi
+          ? "exact budget fit"
+          : "right on your ₹" + budget + " limit"
+        : "";
+  const shortTip = reason.split(".")[0]?.trim();
 
-  const budgetHeader =
-    "Great pick" +
-    mealText +
-    "! " +
-    label +
-    fromText +
-    " is **₹" +
-    price +
-    "**" +
-    detailsText +
-    ".";
-  const nutritionHeader =
-    "Here’s a delicious pick" +
-    mealText +
-    ": " +
-    label +
-    fromText +
-    " — **₹" +
-    price +
-    "**" +
-    detailsText +
-    ".";
-  const reasonHeader =
-    "You might really enjoy " +
-    label +
-    fromText +
-    mealText +
-    " — **₹" +
-    price +
-    "**" +
-    detailsText +
-    ".";
+  const budgetLine = hi
+    ? pickVariant(seed + "b", [
+        "Best " + mealLabel + " value: " + label + dietTag + fromText + " — **₹" + price + "**" + (savingNote ? " (" + savingNote + ")" : "") + ".",
+        "Sasta aur mast " + mealLabel + ": " + label + dietTag + fromText + " — **₹" + price + "**" + (savingNote ? " (" + savingNote + ")" : "") + ".",
+      ])
+    : pickVariant(seed + "b", [
+        "Best value " + mealLabel + ": " + label + dietTag + fromText + " — **₹" + price + "**" + (savingNote ? " (" + savingNote + ")" : "") + ".",
+        "Great " + mealLabel + " deal: " + label + dietTag + fromText + " — **₹" + price + "**" + (savingNote ? " (" + savingNote + ")" : "") + ".",
+      ]);
 
-  const budgetBullet =
-    "- **Budget check:** ₹" +
-    price +
-    (remaining >= 0
-      ? ", leaving you **₹" + remaining + "** to spare from your ₹" + budget + " limit."
-      : " (limit ₹" + budget + ").");
-  const nutritionBullet = cleanedNutrition
-    ? "- **Nutrition:** " + cleanedNutrition
-    : "";
-  const reasonBullet = reason ? "- **Good to know:** " + reason : "";
-  const prompt =
-    "Want to add it, compare the other picks, or tweak spice or budget?";
+  const nutritionLine = hi
+    ? "Badhiya " +
+      mealLabel +
+      ": " +
+      label +
+      dietTag +
+      fromText +
+      " — **₹" +
+      price +
+      "**" +
+      (nutritionNote ? " · " + nutritionNote : "") +
+      "."
+    : "Great " +
+      mealLabel +
+      " pick: " +
+      label +
+      dietTag +
+      fromText +
+      " — **₹" +
+      price +
+      "**" +
+      (nutritionNote ? " · " + nutritionNote : "") +
+      ".";
+
+  const reasonLine = hi
+    ? "Top " +
+      mealLabel +
+      ": " +
+      label +
+      dietTag +
+      fromText +
+      " — **₹" +
+      price +
+      "**" +
+      (shortTip ? ". " + shortTip + "." : ".")
+    : "Top " +
+      mealLabel +
+      " pick: " +
+      label +
+      dietTag +
+      fromText +
+      " — **₹" +
+      price +
+      "**" +
+      (shortTip ? ". " + shortTip + "." : ".");
 
   return [
-    {
-      style: "budget",
-      text: [budgetHeader, budgetBullet, nutritionBullet, reasonBullet, prompt]
-        .filter(Boolean)
-        .join("\n"),
-    },
-    {
-      style: "nutrition",
-      text: [
-        nutritionHeader,
-        nutritionBullet,
-        budgetBullet,
-        reasonBullet,
-        prompt,
-      ]
-        .filter(Boolean)
-        .join("\n"),
-    },
-    {
-      style: "reason",
-      text: [reasonHeader, reasonBullet, nutritionBullet, budgetBullet, prompt]
-        .filter(Boolean)
-        .join("\n"),
-    },
+    { style: "budget", text: budgetLine },
+    { style: "nutrition", text: nutritionLine },
+    { style: "reason", text: reasonLine },
   ];
 }
 

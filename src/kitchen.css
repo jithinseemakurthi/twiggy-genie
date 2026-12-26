@@ -256,7 +256,7 @@ footer button {
   padding: 20px;
 }
 .desk .conversation {
-  height: clamp(300px, calc(100dvh - 98px), 790px);
+  height: clamp(300px, calc(100dvh - 116px), 790px);
 }
 .desk .genieHeading {
   border-color: var(--line);
@@ -796,7 +796,7 @@ dialog .dialogScroll .tools:has(.ink) {
     height: 52px;
   }
   .desk .conversation {
-    height: calc(100dvh - 60px);
+    height: calc(100dvh - 102px);
     padding: 6px 10px;
   }
   .desk .genieHeading button {
@@ -1432,7 +1432,7 @@ main .hero .demoNote {
     font-size: 13px;
   }
   .desk .conversation {
-    height: clamp(300px, calc(100dvh - 116px), 730px);
+    height: clamp(260px, calc(100dvh - 150px), 700px);
   }
   main .hero {
     background:
@@ -1616,11 +1616,13 @@ main .hero .demoNote {
   border-radius: 6px 20px 20px;
   box-shadow: 0 4px 14px #1531280a;
 }
-.offerInfo .dishArt {
-  flex-basis: 135px;
-}
-.conversation .offerInfo .dishArt .foodPhoto {
-  height: 125px;
+@media (min-width: 601px) {
+  .offerInfo .dishArt {
+    flex-basis: 92px;
+  }
+  .conversation .offerInfo .dishArt .foodPhoto {
+    height: 88px;
+  }
 }
 .desk .offerNote {
   background: #faf4e7;

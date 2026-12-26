@@ -1,0 +1,55 @@
+{
+  "date": "2026-12-26T08:01:32.531Z",
+  "round": 7,
+  "trainCount": 466,
+  "testCount": 146,
+  "blindCount": 120,
+  "bestTextReg": 0.005,
+  "bestFusedReg": 0.005,
+  "textLinear": {
+    "unseen": {
+      "ok": 142,
+      "total": 146,
+      "loss": 0.10625432201470646
+    },
+    "blind": {
+      "ok": 117,
+      "total": 120,
+      "loss": 0.1679336481538853
+    }
+  },
+  "fusedLinear": {
+    "unseen": {
+      "ok": 140,
+      "total": 146,
+      "loss": 0.1339943881167351
+    },
+    "blind": {
+      "ok": 117,
+      "total": 120,
+      "loss": 0.1192126407779474
+    }
+  },
+  "ensemble": {
+    "unseen": {
+      "ok": 144,
+      "total": 146,
+      "loss": 0.20732264177385043,
+      "errs": [
+        "  MISS \"confirm and place it\" | true=place_order | pred=safety_or_food_chat (62.4%)",
+        "  MISS \"find idli in Royal Kitchen 4\" | true=site_control | pred=safety_or_food_chat (42.1%)"
+      ]
+    },
+    "blind": {
+      "ok": 117,
+      "total": 120,
+      "loss": 0.23727405441443195,
+      "errs": [
+        "  MISS \"buy everything in cart\" | true=place_order | pred=clear_cart (58.7%)",
+        "  MISS \"ad one more biryani to bag\" | true=add_to_cart | pred=edit_quantity (79.4%)",
+        "  MISS \"add two extra plates\" | true=edit_quantity | pred=add_to_cart (56.0%)"
+      ]
+    }
+  },
+  "adversarialAccuracy": "9/9"
+}

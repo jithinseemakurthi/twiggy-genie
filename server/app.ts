@@ -27,7 +27,13 @@ import { commerce, RuleError } from "./commerce.js";
 import { handleMcp } from "./mcp.js";
 import { genie } from "./agent.js";
 import { groups } from "./groups.js";
-import { cities, cityCenters } from "../shared/locations.js";
+import {
+  addressCityMismatch,
+  cities,
+  cityCenters,
+  nearestCity,
+  pinOutsideCity,
+} from "../shared/locations.js";
 import { googleAuth } from "./google-auth.js";
 const amount = z.number().int().positive().max(1000000);
 const profile = z
@@ -375,10 +381,11 @@ export function app(db: DB, local = false) {
     );
   });
   api.get("/api/menu/:id", async (req, res) => {
+    const restaurant = z.string().regex(/^R\d{3}$/).parse(req.params.id);
     res.json(
       await q(
         "select * from twiggy.dishes where restaurant_id=$1 order by name,id",
-        [req.params.id],
+        [restaurant],
       ),
     );
   });
@@ -529,6 +536,20 @@ export function app(db: DB, local = false) {
   });
   api.post("/api/profile", async (req, res) => {
     const p = profile.parse(req.body);
+    const mismatch = addressCityMismatch(p.address, p.city);
+    if (mismatch) {
+      return res.status(400).json({
+        error: `Your address mentions ${mismatch}, but your selected city is ${p.city}. Switch city to ${mismatch} or update the address.`,
+      });
+    }
+    if (!p.estimated && p.lat != null && p.lng != null) {
+      const check = pinOutsideCity(p.city, p.lat, p.lng);
+      if (check.outside) {
+        return res.status(400).json({
+          error: `That delivery pin is ~${check.distance} km from ${p.city}. Clear the pin or switch to ${nearestCity(p.lat, p.lng)}.`,
+        });
+      }
+    }
     await db.transaction(async (tx) => {
       await tx("update twiggy.users set profile=$1 where id=$2", [
         JSON.stringify(p),

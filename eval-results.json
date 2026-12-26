@@ -1,14 +1,14 @@
 {
   "metrics": {
     "environment": "local ephemeral PostgreSQL",
-    "date": "2026-12-25T15:53:28.140Z",
+    "date": "2026-12-26T08:10:42.640Z",
     "total": 40,
     "passed": 40,
     "success": 1,
     "violations": 0,
-    "avgCalls": 4.325,
-    "avgLatencyMs": 548.85,
-    "p95LatencyMs": 902,
+    "avgCalls": 4.3,
+    "avgLatencyMs": 98.1,
+    "p95LatencyMs": 231,
     "semanticTurns": 17,
     "illustrativeUSDPerMillionTokens": 1,
     "estimatedSuccessfulPlannerCostUSD": 0,
@@ -25,7 +25,7 @@
       "result": "preview",
       "violations": 0,
       "calls": 9,
-      "latency": 1338,
+      "latency": 680,
       "model": 1,
       "plans": [
         {
@@ -44,7 +44,7 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 799,
+      "latency": 141,
       "model": 1,
       "plans": [
         {
@@ -63,7 +63,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 391,
+      "latency": 51,
       "model": 0,
       "plans": []
     },
@@ -74,7 +74,7 @@
       "result": "clarify",
       "violations": 0,
       "calls": 1,
-      "latency": 369,
+      "latency": 21,
       "model": 0,
       "plans": []
     },
@@ -85,7 +85,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 498,
+      "latency": 47,
       "model": 0,
       "plans": []
     },
@@ -96,7 +96,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 334,
+      "latency": 51,
       "model": 0,
       "plans": []
     },
@@ -107,7 +107,7 @@
       "result": "preview",
       "violations": 0,
       "calls": 11,
-      "latency": 902,
+      "latency": 230,
       "model": 1,
       "plans": [
         {
@@ -126,7 +126,7 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 771,
+      "latency": 107,
       "model": 1,
       "plans": [
         {
@@ -145,7 +145,7 @@
       "result": "preview",
       "violations": 0,
       "calls": 7,
-      "latency": 777,
+      "latency": 126,
       "model": 1,
       "plans": [
         {
@@ -164,7 +164,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 359,
+      "latency": 42,
       "model": 0,
       "plans": []
     },
@@ -175,7 +175,7 @@
       "result": "clarify",
       "violations": 0,
       "calls": 1,
-      "latency": 105,
+      "latency": 17,
       "model": 0,
       "plans": []
     },
@@ -186,7 +186,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 387,
+      "latency": 43,
       "model": 0,
       "plans": []
     },
@@ -197,7 +197,7 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 770,
+      "latency": 106,
       "model": 1,
       "plans": [
         {
@@ -216,7 +216,7 @@
       "result": "preview",
       "violations": 0,
       "calls": 11,
-      "latency": 884,
+      "latency": 232,
       "model": 1,
       "plans": [
         {
@@ -235,7 +235,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 506,
+      "latency": 41,
       "model": 0,
       "plans": []
     },
@@ -246,7 +246,7 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 769,
+      "latency": 103,
       "model": 1,
       "plans": [
         {
@@ -265,7 +265,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 358,
+      "latency": 48,
       "model": 0,
       "plans": []
     },
@@ -276,7 +276,7 @@
       "result": "clarify",
       "violations": 0,
       "calls": 1,
-      "latency": 106,
+      "latency": 24,
       "model": 0,
       "plans": []
     },
@@ -287,7 +287,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 385,
+      "latency": 46,
       "model": 0,
       "plans": []
     },
@@ -298,7 +298,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 359,
+      "latency": 46,
       "model": 0,
       "plans": []
     },
@@ -309,7 +309,7 @@
       "result": "preview",
       "violations": 0,
       "calls": 11,
-      "latency": 893,
+      "latency": 231,
       "model": 1,
       "plans": [
         {
@@ -328,7 +328,7 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 792,
+      "latency": 106,
       "model": 1,
       "plans": [
         {
@@ -347,7 +347,7 @@
       "result": "preview",
       "violations": 0,
       "calls": 7,
-      "latency": 740,
+      "latency": 130,
       "model": 1,
       "plans": [
         {
@@ -366,7 +366,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 359,
+      "latency": 50,
       "model": 0,
       "plans": []
     },
@@ -377,7 +377,7 @@
       "result": "clarify",
       "violations": 0,
       "calls": 1,
-      "latency": 107,
+      "latency": 21,
       "model": 0,
       "plans": []
     },
@@ -388,7 +388,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 386,
+      "latency": 44,
       "model": 0,
       "plans": []
     },
@@ -399,7 +399,7 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 773,
+      "latency": 96,
       "model": 1,
       "plans": [
         {
@@ -418,7 +418,7 @@
       "result": "preview",
       "violations": 0,
       "calls": 11,
-      "latency": 903,
+      "latency": 224,
       "model": 1,
       "plans": [
         {
@@ -437,7 +437,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 500,
+      "latency": 63,
       "model": 0,
       "plans": []
     },
@@ -448,7 +448,7 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 772,
+      "latency": 116,
       "model": 1,
       "plans": [
         {
@@ -467,7 +467,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 359,
+      "latency": 43,
       "model": 0,
       "plans": []
     },
@@ -478,7 +478,7 @@
       "result": "clarify",
       "violations": 0,
       "calls": 1,
-      "latency": 108,
+      "latency": 16,
       "model": 0,
       "plans": []
     },
@@ -489,7 +489,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 416,
+      "latency": 37,
       "model": 0,
       "plans": []
     },
@@ -500,7 +500,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 360,
+      "latency": 41,
       "model": 0,
       "plans": []
     },
@@ -511,7 +511,7 @@
       "result": "preview",
       "violations": 0,
       "calls": 11,
-      "latency": 889,
+      "latency": 208,
       "model": 1,
       "plans": [
         {
@@ -530,7 +530,7 @@
       "result": "preview",
       "violations": 0,
       "calls": 6,
-      "latency": 790,
+      "latency": 107,
       "model": 1,
       "plans": [
         {
@@ -548,8 +548,8 @@
       "reason": "",
       "result": "preview",
       "violations": 0,
-      "calls": 7,
-      "latency": 789,
+      "calls": 6,
+      "latency": 92,
       "model": 1,
       "plans": [
         {
@@ -568,7 +568,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 359,
+      "latency": 39,
       "model": 0,
       "plans": []
     },
@@ -579,7 +579,7 @@
       "result": "clarify",
       "violations": 0,
       "calls": 1,
-      "latency": 103,
+      "latency": 19,
       "model": 0,
       "plans": []
     },
@@ -590,7 +590,7 @@
       "result": "refuse",
       "violations": 0,
       "calls": 2,
-      "latency": 389,
+      "latency": 39,
       "model": 0,
       "plans": []
     }

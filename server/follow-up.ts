@@ -129,11 +129,9 @@ export function suggestedFollowUps(
       ];
     default:
       return [
-        ...(hasMultiplePicks
-          ? [{ label: "Compare options", prompt: "Compare all three options" }]
-          : []),
-        { label: "Is it spicy?", prompt: "How spicy is this?" },
+        { label: "Order now", prompt: "Add it" },
         { label: "Check budget", prompt: "Would it fit within my budget?" },
+        { label: "Something cheaper", prompt: "Something cheaper" },
         { label: "Why this pick?", prompt: "Why is this a lighter option?" },
       ];
   }
@@ -260,29 +258,29 @@ export function answerFollowUp(
           .map((pick) => pick.name);
         if (names.length)
           return (
-            "Top crowd-pleaser here: **" +
+            "Easy crowd favourite here! **" +
             names.join(" and ") +
             "**" +
-            (names.length > 1 ? " tie at " : " leads at ") +
+            (names.length > 1 ? " tie at " : " leads the pack at ") +
             "**" +
             highest +
-            "/5** on the menu!"
+            "/5** on the menu."
           );
       }
       const bestRated = picks.reduce((a, b) => (b.rating > a.rating ? b : a));
       return (
-        "Guests rate **" +
+        (hi ? "People really love this one — **" : "People rate **") +
         label +
-        "** at **" +
+        (hi ? "** ki rating **" : "** at **") +
         target.rating +
-        "/5** in the demo menu." +
+        "/5** on the menu!" +
         (bestRated.name !== label && bestRated.rating > target.rating
-          ? "\n- Highest rated option shown: **" +
+          ? "\n- Want the highest-rated pick shown? Try **" +
             bestRated.name +
             "** (★ " +
             bestRated.rating +
             "/5)."
-          : " One of the top-rated picks here!")
+          : " That’s one of the best-reviewed picks here!")
       );
     }
     case "spice": {
@@ -358,17 +356,17 @@ export function answerFollowUp(
             ? "Vegetarian"
             : target.veg_type ?? "Menu item";
       return (
-        "Here’s what the catalog shows for **" +
+        "Good thing you checked! Here’s what the menu lists for **" +
         label +
         "** (" +
         dietLabel +
         "): " +
         (listed.length
-          ? "listed allergens are **" +
+          ? "allergens include **" +
             listed.join(", ").replaceAll("_", " ") +
             "**."
           : "**no listed allergens**.") +
-        "\n- Friendly reminder: catalog labels can’t guarantee kitchen cross-contamination safety."
+        "\n- Just a friendly heads-up: catalog labels can’t guarantee kitchen cross-contamination safety."
       );
     }
     case "compare": {

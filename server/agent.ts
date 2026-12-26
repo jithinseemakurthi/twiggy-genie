@@ -16,11 +16,13 @@ import { interpret } from "./intent.js";
 import { matchesFood } from "./preparation.js";
 import { rank } from "./model.js";
 import { cloudClassifyIntent, cloudReply } from "./cloud-replies.js";
+import { parseSiteCommand } from "./site-control.js";
 import {
   answerFollowUp,
   followUpIntent,
   suggestedFollowUps,
 } from "./follow-up.js";
+import { stripContrastiveClause } from "./follow-up-tokens.js";
 import { replyCandidates } from "./reply-candidates.js";
 import { decide } from "./llm.js";
 import { commerceService } from "./commerce.js";
@@ -89,41 +91,51 @@ async function handleMessage(
   const recovered = recoverDiet(s, user.profile);
   const parsed = interpret(message);
   const answer = parsed.text;
+  const followUpText = stripContrastiveClause(answer);
+  const followUpParsed =
+    followUpText !== answer ? interpret(followUpText) : parsed;
   const direct = followUpIntent(answer);
-  const named = nutritionQuestion(answer)?.name;
+  const named = nutritionQuestion(followUpText)?.name;
   const currentPicks = s.picks?.length ? s.picks : s.choice ? [s.choice] : [];
 
   const refersToCurrentPick =
     /\b(?:this|that|it|its|these|them|those|pick\s*[123]|option\s*[123]|first|second|third|1st|2nd|3rd|current|suggested)\b/i.test(
-      answer,
+      followUpText,
     );
   const isInquiryPhrase =
     /\?$/.test(message.trim()) ||
-    /^(?:how|what|what's|which|why|is|are|does|do|will|can|could|would|tell me|give me|explain|compare|check|show me (?:the|its))\b/i.test(
-      answer,
+    /^(?:how|what|what's|which|why|is|are|does|do|will|can|could|would|tell me|give me|explain|compare|check|show me (?:the|its)|any)\b/i.test(
+      followUpText,
     ) ||
-    /\b(?:kitna|kitni|kitne|kya|kyun|kaise|batao)\b/i.test(answer);
+    /\b(?:kitna|kitni|kitne|kya|kyun|kaise|batao|farak|breakdown|breakdwn|macros?|macors|nutrition|nutriton|full\s+details|compare|compair|side\s+by\s+side|stars?|ratng|rating|eta|allergens?|alregens?|milk|nuts?|make\s+it|how\s+fast|how\s+long|how\s+soon)\b/i.test(
+      followUpText,
+    );
   const spiceQuestion = isInquiryPhrase && direct?.intent === "spice";
   const asksForNewDish =
-    (!!parsed.food &&
+    (!!followUpParsed.food &&
       !currentPicks.some((pick) =>
-        pick.name.toLowerCase().includes(parsed.food!),
+        pick.name.toLowerCase().includes(followUpParsed.food!),
       )) ||
-    !!parsed.restaurant ||
-    !!parsed.rules.diet ||
+    !!followUpParsed.restaurant ||
+    !!followUpParsed.rules.diet ||
     (!spiceQuestion &&
-      (parsed.rules.minSpice != null || parsed.rules.maxSpice != null)) ||
+      (followUpParsed.rules.minSpice != null ||
+        followUpParsed.rules.maxSpice != null)) ||
     (!refersToCurrentPick &&
-      /\b(?:top|best|good|new|another|other|some)\s+(?:veg|non ?veg|spicy|mild|light|healthy|high[- ]?protein)?\s*(?:dish|dishes|meal|meals|dinner|lunch|breakfast|snack|food)\b/i.test(
-        answer,
+      /\b(?:top|best|good|new|another|other|some)\s+(?:veg|non ?veg|spicy|mild|light|healthy|high[- ]?protein|sweet)?\s*(?:dish|dishes|meal|meals|dinner|lunch|breakfast|snack|food|dessert|tiffin)\b/i.test(
+        followUpText,
+      )) ||
+    (!refersToCurrentPick &&
+      /\b(?:sweet|sweets|dessert|desserts|mithai|meetha|tiffin)\b/i.test(
+        followUpText,
       )) ||
     (!refersToCurrentPick &&
       /\b(?:dish|meal|dinner|lunch|breakfast|snack)\s+(?:in|of|with|under|below|from|for)\b/i.test(
-        answer,
+        followUpText,
       ));
   const isRefinePhrase =
     /^(?:(?:can you |please )?(?:show me |find me |suggest |give me |can i get )?)?(?:something |anything |a |a bit |kuch |thoda )?(cheaper|less expensive|sasta|sasti|faster|quicker|jaldi|milder|less spicy|kam teekha|kam spicy)(?: one| option| please| dikhao)?[?!. ]*$/i.test(
-      answer,
+      followUpText,
     );
 
   const followUp =
@@ -131,32 +143,34 @@ async function handleMessage(
     !s.pending &&
     !recovered &&
     !s.retryDiet &&
-    !parsed.unknown &&
-    !parsed.rules.allergens?.length &&
-    parsed.rules.budget == null &&
-    parsed.rules.maxEta == null &&
-    parsed.quantity == null &&
+    !followUpParsed.unknown &&
+    !followUpParsed.rules.allergens?.length &&
+    followUpParsed.rules.budget == null &&
+    followUpParsed.rules.maxEta == null &&
+    followUpParsed.quantity == null &&
     !asksForNewDish &&
     !isRefinePhrase &&
     isInquiryPhrase &&
     (!named ||
       currentPicks.some((pick) => pick.name.split(" (")[0] === named)) &&
-    !/show nutrition and rating\b/i.test(answer) &&
-    !/\b(add|swap|remove|replace|clear|cancel|confirm|order|checkout|show pick|new chat|switch|change|allerg\w*|without|avoid|instead|something else|another)\b/i.test(
-      answer,
+    !/show nutrition and rating\b/i.test(followUpText) &&
+    !/\b(add|swap|remove|replace|clear|cancel|confirm|order|checkout|show pick|new chat|switch|change|allergic|allergy to|intolerant|without|avoid|instead|something else|another)\b/i.test(
+      followUpText,
     ) &&
-    (!/\b(suggest|find|recommend)\b/i.test(answer) ||
-      /^why did you (?:recommend|suggest)\b/i.test(answer)) &&
-    !/\b(?:under|below|within|up to)\s+(?:₹|rs\.?|inr)?\s*\d/i.test(answer) &&
+    (!/\b(suggest|find|recommend)\b/i.test(followUpText) ||
+      /^why did you (?:recommend|suggest)\b/i.test(followUpText)) &&
+    !/\b(?:under|below|within|up to)\s+(?:₹|rs\.?|inr)?\s*\d/i.test(
+      followUpText,
+    ) &&
     (!!direct ||
       /^(?:can i afford\b|why did you (?:recommend|suggest)\b|tell me (?:the )?price\b)/i.test(
-        answer,
+        followUpText,
       ) ||
       /^(why|what makes|how is|how does|how much|would|does|is|which|will i|what.?s)\b.*\b(healthier|lighter|better|compare|calories|protein|carbs|fat|budget|afford|price|cost|limit|cap|preparation|spicy|spice|mild|eta|fast|time|minutes|allergen|peanuts|dairy|gluten|rating)\b/i.test(
-        answer,
+        followUpText,
       ) ||
       /^(?:compare|tell me about)\s+(?:the )?(?:nutrition|macros|options|picks)\b/i.test(
-        answer,
+        followUpText,
       ));
   if (followUp) {
     const selected = s.choice;
@@ -469,7 +483,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
     );
   const healthRequest =
     (styleReply && !!(pendingStyle?.preferProtein || pendingStyle?.light)) ||
-    (/\b(healthier|healthy|lighter|lower[ -]calorie|high[ -]protein|more protein)\b/.test(
+    (/\b(healthier|healthy|lighter|lower[ -]calorie|low[- ]cal|calorie\s+deficit|cutting|weight\s+loss|high[ -]protein|more protein|post[- ]?workout|workout\s+recovery|gym\s+(?:meal|diet|se)|body\s*building|weight\s+gain)\b/.test(
       text,
     ) &&
       !/\b(add|order|remove|swap|replace|checkout|bring|track|cancel|paid|pay|delivered|delivery status)\b/.test(
@@ -482,7 +496,9 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
     );
   const preferProtein =
     (styleReply && !!pendingStyle?.preferProtein) ||
-    /\b(high[ -]protein|more protein)\b/.test(text);
+    /\b(high[ -]protein|more protein|post[- ]?workout|workout\s+recovery|gym\s+(?:meal|diet|se)|body\s*building|weight\s+gain)\b/.test(
+      text,
+    );
   if (healthRequest && food === "healthy") food = undefined;
   if (styleReply && !food) {
     const wantsNonVegStyle =
@@ -520,16 +536,27 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
             : 2
       : null;
 
+  const explicitSweetText = restaurant
+    ? text.replace(restaurant.toLowerCase(), " ")
+    : text;
+  const explicitSweet =
+    /\b(sweet|sweets|dessert|desserts|mithai|meetha)\b/.test(
+      explicitSweetText,
+    ) &&
+    !/\b(no|not|without|avoid|nahi)\s+(?:sweet|dessert|mithai)\b/.test(
+      explicitSweetText,
+    );
   const streetSnack =
-    !!(prior && s.search?.streetSnack) ||
-    (/\bsnacks?\b/.test(text) &&
-      /\b(?:(?:not|no|skip|avoid) (?:the |a )?(?:tiffin|idli|dosa|breakfast)|(?:tiffin|idli|dosa) nahi|instead|i meant)\b/.test(
-        text,
-      ));
+    !explicitSweet &&
+    (!!(prior && s.search?.streetSnack) ||
+      (/\bsnacks?\b/.test(text) &&
+        /\b(?:(?:not|no|skip|avoid) (?:the |a )?(?:tiffin|idli|dosa|breakfast)|(?:tiffin|idli|dosa) nahi|instead|i meant)\b/.test(
+          text,
+        )));
   if (streetSnack && /^(idli|dosa|tiffin)/i.test(food || "")) food = undefined;
   if (prior) {
-    if (!healthAlternative) food = s.search?.food;
-    restaurant ??= s.search?.restaurant;
+    if (!healthAlternative && !explicitSweet) food = s.search?.food;
+    if (!explicitSweet) restaurant ??= s.search?.restaurant;
   }
   const meatDish =
     !!food &&
@@ -634,16 +661,45 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       return reply("reset", "New chat started.");
     }
     if (
-      /^(yes|yes please|yes,? place (?:the |my )?order|haan order kar do|yes,? confirm|yes,? place it|haan bilkul|haan confirm karo|place it|place order|confirm|confirm again|haan|haan ji|haan kar do|ha|hanji|kar do)[!.\s]*$/.test(
+      /^(?:(?:yes|okay|ok|haan|ha|hanji|yaar|bhai|ab|plz|please)[,\s]+)*(?:yes\s+go\s+ahead\s+and\s+confirm|place\s+(?:the\s+|my\s+)?order|place\s+it|confirm(?:\s+(?:and\s+place(?:\s+it)?|my\s+order|the\s+order|order|again))?|order\s+(?:kar\s*(?:do|de)(?:\s+bhai)?|final\s+kar\s*(?:do|de))|final(?:\s+order)?\s+kar\s*(?:do|de)(?:\s+ab)?|dobara\s+confirm(?:\s+kar(?:o| do))?|bilkul|yes|haan|ha|hanji|kar\s+do|confirm\s+kar\s*(?:do|o)|(?:submit|finalize|finish)(?:\s+my|\s+the)?\s+order|lock\s+it\s+in)(?:[,\s]+(?:please|pls|plz|ji|bhai))*[!.\s]*$/.test(
         text,
       )
     ) {
-      if (!pending)
+      if (!pending) {
+        if (/place|order\s+kar|order\s+final|final(?:\s+order)?\s+kar|submit|finalize|finish|lock\s+it\s+in|confirm\s+and\s+place/.test(text)) {
+          const currentCart = await tool("view_cart");
+          if (currentCart.items.length) return await show();
+          if (s.choice && s.choice.replaceVersion == null) {
+            const d = s.choice,
+              n = quantity ?? s.quantity ?? 1;
+            await tool("add_to_cart", {
+              dish_id: d.id,
+              quantity: n,
+              constraints: s.limits,
+            });
+            s.choice = null;
+            return await show();
+          }
+          return reply(
+            "clarify",
+            hi
+              ? "Cart abhi khaali hai — pehle koi dish chuno, phir order review kar ke place kar sakte ho!"
+              : "Your cart is empty right now — pick a dish first and I’ll open order review so you can place it in one tap!",
+            {
+              followUps: [
+                { label: "Suggest a meal", prompt: "Suggest a meal" },
+                { label: "Quick snack", prompt: "Suggest a quick snack" },
+                { label: "Browse menus", prompt: "Browse restaurants" },
+              ],
+            },
+          );
+        }
         return ask(
           hi
             ? "Pehle cart review karein?"
             : "There’s no active preview. Would you like to review your cart?",
         );
+      }
       const r = await tool("place_order", {
         confirmation_id: pending.confirmation_id,
         secondApproval: pending.secondApproval,
@@ -662,7 +718,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       );
     }
     if (
-      /^(no|no thanks|no,? (?:that is |that's )?too expensive|(?:actually )?hold off(?: for now)?|(?:nahi )?abhi nahi|hold on(?: a second)?|(?:wait,? )?cancel (?:that |the )?confirmation|ruk jao|ruko(?: abhi mat mangwana)?|nahi rehne do|nahi|nahin|stop|never mind|nope|cancel|nahi[,\s]+cancel karo|don.t order)[!.\s]*$/.test(
+      /^(no|no thanks|no,? (?:that is |that's )?too expensive|(?:actually )?hold off(?: for now)?|(?:nahi )?abhi nahi|hold on(?: a second)?|(?:wait,? )?cancel (?:that |the )?confirmation|ruk jao|ruko(?: abhi mat mangwana)?|nahi rehne do|rehne do|nahi|nahin|stop(?: checkout| ordering)?|abort(?: checkout| order)?|changed my mind(?:[,\s]+cancel)?|never mind|nope|cancel|nahi[,\s]+cancel karo|don.?t (?:order|place(?: it)?)|order mat karo)[!.\s]*$/.test(
         text,
       )
     ) {
@@ -717,7 +773,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       );
     }
     if (
-      /^(?:bas,? )?(?:clear (?:my )?cart|empty (?:my )?cart|start over|reset|sab hata do|cart (?:khaali|khali|saaf) (?:karo|kar do|karna))(?: please)?[!. ]*$/.test(
+      /^(?:bas,?\s+)?(?:(?:clear|wipe|empty(?:\s+out)?|remove|delete|drop)\s+(?:my\s+|the\s+|out\s+my\s+|all\s+|every\s+|entire\s+)*(?:cart|bag|basket|items?|dish(?:es)?)(?:\s+from\s+(?:my\s+|the\s+)?(?:cart|bag|basket))?|start\s+(?:over|fresh|from\s+scratch)|reset(?:\s+(?:my\s+)?cart)?|sab(?:\s+(?:kuch|items?|dish(?:es)?))?\s+hata(?:\s+do|\s+o)|(?:cart|bag)\s+(?:bilkul\s+)?(?:khaali|khali|saaf)\s*(?:karo|kar do|kar de|krdo|krde|karna)|poora\s+(?:cart|bag)\s+(?:khaali|khali|saaf)\s*(?:karo|kar do|krdo))(?:\s+please|\s+pls)?[!. ]*$/.test(
         text,
       )
     ) {
@@ -826,19 +882,102 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
         },
       );
     }
-    if (
-      /^(?:(?:hi+|hello+|hey+|namaste)(?:[\s,.!?]+|$))+(?:genie[?!. ]*)?$|^(?:help|what can you do)[?!. ]*$/.test(
+    // Allow-listed website navigation & live catalog controls.
+    // Read-only actions (browse, filter, sort, search, open menu/panels, voice/scroll)
+    // run immediately; financial/destructive/saved-state actions (place order, cancel,
+    // clear cart, city/diet/budget save) always keep their explicit confirmation gates.
+    const siteCommand = parseSiteCommand(
+      text,
+      user.profile.city,
+      user.profile.budget,
+    );
+    if (siteCommand) {
+      let resolved: { message: string; uiAction: any } | null = null;
+      if (siteCommand.kind === "action") {
+        resolved = {
+          message: siteCommand.message,
+          uiAction: siteCommand.uiAction,
+        };
+      } else {
+        const targetVenue = siteCommand.venue.toLowerCase();
+        const { restaurants: found } = await tool("search_restaurants", {
+          q: targetVenue,
+        });
+        const matchRest =
+          found.find((r: any) => r.name.toLowerCase() === targetVenue) ??
+          found.find((r: any) => r.name.toLowerCase().includes(targetVenue));
+        if (matchRest) {
+          resolved = {
+            message: siteCommand.menuSearch
+              ? "Opening **" +
+                matchRest.name +
+                "** and filtering its menu for **" +
+                siteCommand.menuSearch +
+                "**!"
+              : "Opening the full menu for **" +
+                matchRest.name +
+                "** (" +
+                matchRest.cuisine +
+                " · ★ " +
+                matchRest.rating +
+                "/5)!",
+            uiAction: {
+              type: "open_menu",
+              restaurantId: matchRest.id,
+              restaurantName: matchRest.name,
+              ...(siteCommand.menuSearch
+                ? { menuSearch: siteCommand.menuSearch }
+                : {}),
+            },
+          };
+        }
+      }
+      if (resolved) {
+        return reply("clarify", resolved.message, {
+          uiAction: resolved.uiAction,
+          followUps: [
+            { label: "Top rated", prompt: "Sort restaurants by top rated" },
+            { label: "Open now", prompt: "Filter open restaurants" },
+            { label: "My orders", prompt: "Open my orders" },
+          ],
+        });
+      }
+    }
+
+    const greetingMatch =
+      /^(?:(?:hi+|hlo+|hello+|hey+|heya+|yo+|sup+|wassup|what.?s up|namaste|namaskar|bh+a+i+|bro+|ya+r+|dude+|boss+|buddy|macha+)(?:[\s,.!?]+|$))+(?:genie[?!. ]*)?$|^(?:good\s+(?:morning|afternoon|evening|night)|gm|ge|kaise ho|kya haal(?: hai)?|how are you|help|what can you do)[?!. ]*$/.test(
         text,
-      )
-    ) {
-      s.choice = null;
-      return ask(
-        "Hi! I’m Genie — happy to help you pick something delicious in " +
-          user.profile.city +
-          "! Tell me a craving, spice level, or budget (like “Suggest a meal under ₹" +
-          user.profile.budget +
-          "”) and I’ll compare your best options.",
       );
+    if (greetingMatch) {
+      s.choice = null;
+      const casualHi =
+        /\b(?:bh+a+i+|ya+r+|namaste|namaskar|kaise ho|kya haal|macha+)\b/.test(
+          text,
+        );
+      const isNonVeg = user.profile.diet === "nonveg";
+      const greetText = casualHi
+        ? "Haan bhai, bolo! What are you craving in " +
+          user.profile.city +
+          " today? Spicy, sweet, light, or high-protein — I’ll find the best picks within ₹" +
+          user.profile.budget +
+          "!"
+        : "Hi! Great to see you — ready to find something delicious in " +
+          user.profile.city +
+          "? Tell me if you’re in the mood for something spicy, sweet, light, or high-protein (budget ₹" +
+          user.profile.budget +
+          ")!";
+      const greetChips = [
+        { label: "Light dinner", prompt: "Suggest a light dinner" },
+        { label: "High protein", prompt: "Suggest a high protein meal" },
+        isNonVeg
+          ? { label: "Spicy chicken", prompt: "Suggest spicy chicken" }
+          : {
+              label: "Spicy veg under ₹300",
+              prompt: "Suggest spicy veg under ₹300",
+            },
+        { label: "Something sweet", prompt: "I want something sweet" },
+      ];
+      return reply("clarify", greetText, { followUps: greetChips });
     }
     const cart = await tool("view_cart");
     if (index !== null) {
@@ -995,7 +1134,10 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
     if (/\b(don.t|do not|never|mat karo|mat karna)\b/.test(text))
       return reply("declined", "I did not place an order or add anything.");
     // Consent with a condition is a new request. Never infer approval or a new dish.
-    if (/^(yes|haan|confirm|sure|okay|ok)\b/.test(text)) {
+    if (
+      /^(yes|haan|confirm|sure|okay|ok)\b/.test(text) &&
+      !(!pending && s.choice && /\b(?:buy|add|order)\b/.test(text))
+    ) {
       if (
         pending &&
         cart.items.length &&
@@ -1034,13 +1176,35 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
     )
       return await show();
     if (
-      /^(view cart|show (my )?cart|cart|checkout|review( order)?|preview( order)?)$/.test(
+      /^(?:(?:please|plz|can you|i'm|im|ok|okay)[,\s]+)*(?:view cart|show (?:my )?cart|cart|(?:(?:go|proceed|ready)\s+to\s+)?checkout(?:\s+(?:now|karo))?|review(?: my| the)? order|preview(?: my| the)? order|(?:place|complete|finish|confirm|submit|finalize)(?: my| the)? order|order (?:now|place karo)|bill banao|lock it in)[.!? ]*$/.test(
         text,
       )
     )
       return cart.items.length
         ? await show()
-        : ask("What would you like to add?");
+        : s.choice && s.choice.replaceVersion == null && /order now|place|finish|submit|finalize|checkout|lock it in|bill banao/.test(text)
+          ? await (async () => {
+              const d = s.choice,
+                n = quantity ?? s.quantity ?? 1;
+              await tool("add_to_cart", {
+                dish_id: d.id,
+                quantity: n,
+                constraints: s.limits,
+              });
+              s.choice = null;
+              return await show();
+            })()
+          : reply(
+              "clarify",
+              "Your cart is empty right now — pick a dish first and I’ll open order review so you can place it in one tap!",
+              {
+                followUps: [
+                  { label: "Suggest a meal", prompt: "Suggest a meal" },
+                  { label: "Quick snack", prompt: "Suggest a quick snack" },
+                  { label: "Browse menus", prompt: "Browse restaurants" },
+                ],
+              },
+            );
     if (
       (quantity !== undefined && (quantity < 1 || quantity > 99)) ||
       (rules.budget !== undefined && rules.budget < 1)
@@ -1092,12 +1256,38 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
     }
     const replaceMeal =
       /^replace (?:my |the )?cart with (?:this|that|it)[.! ]*$/.test(text);
-    const acceptChoice =
-      /^(?:(?:add (?:it|this|that(?: one)?|those|the last suggestion)(?: to (?:my |the )?cart)?|order it|put (?:it|that) in (?:the |my )?cart|i'll (?:take|have) (?:it|that|those)(?: one)?|go with that suggestion)|(?:yeh?|yehi|wahi|wohi|woh|isi ko|isko|dono)(?: wala| dono)? (?:add (?:karo|kar do|karna)|(?:cart me(?:in)? )?daal do|mangwa do))(?: please)?[.!? ]*$/.test(
-        text,
+    const cleanedAccept = text
+      .replace(
+        /^(?:like|okay|ok|alright|sure|yeah|yes|please|plz|can you|could you|just)[,\s]+/,
+        "",
+      )
+      .trim();
+    const pluralTwo =
+      /\b(?:those|these)\s+2\b|\bboth\b|\b2\s+(?:of\s+)?(?:those|these|them)\b/.test(
+        cleanedAccept,
       );
+    const acceptQtyMatch = cleanedAccept.match(
+      /^(?:add|put|order)\s+(?:those|these)?\s*(\d+|two|one|three)\s*(?:of\s+(?:those|these|them|it|that))?\s*(?:(?:in|into|to)\s+(?:my |the )?cart)?[.!? ]*$/,
+    );
+    const acceptChoice =
+      /^(?:(?:add (?:it|this|that(?: one)?|those(?:\s+\d+)?|these(?:\s+\d+)?|both|2\s+of\s+(?:those|these|them)|the last suggestion)(?:\s+(?:in|into|to)\s+(?:my |the )?(?:cart|bag))?|include (?:it|this|that(?: one)?)(?:\s+(?:in|into|to)\s+(?:my |the )?(?:order|cart|bag))?|order (?:it|this|that(?: one)?|those(?:\s+\d+)?|both)|buy (?:it|this|that(?: one)?)|place (?:an )?order for (?:it|this|that)|(?:put|pop) (?:it|this|that|those(?:\s+\d+)?|these(?:\s+\d+)?|both) (?:in|into) (?:the |my )?(?:cart|bag)|i'll (?:take|have) (?:it|that|those(?:\s+\d+)?|both)(?: one)?|go with that suggestion)|(?:yeh?|yehi|wahi|wohi|woh|isi ko|isko|dono)(?: wala| dono)? (?:add (?:karo|kar do|karna)|(?:cart me(?:in)? )?daal do|mangwa do))(?: please)?[.!? ]*$/.test(
+        cleanedAccept,
+      ) || !!acceptQtyMatch;
     if (replaceMeal || acceptChoice) {
-      if (!s.choice) return ask("Which dish should I add?");
+      if (!s.choice) {
+        return reply(
+          "clarify",
+          pluralTwo
+            ? "I don’t have those 2 dishes pulled up right now — tell me which dishes you’d like (for example, **2 × Paneer Butter Masala** or ask me for suggestions first), and I’ll check your cart and budget!"
+            : "Which dish would you like me to add? Tell me a dish name or ask for a suggestion first!",
+          {
+            followUps: [
+              { label: "Suggest a meal", prompt: "Suggest a meal" },
+              { label: "Review cart", prompt: "Review order" },
+            ],
+          },
+        );
+      }
       if (replaceMeal && s.choice.replaceVersion == null)
         return ask("Which dish should replace your cart?");
       if (s.choice.replaceVersion != null && !replaceMeal)
@@ -1108,14 +1298,101 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
             "?",
           { choice: true, replace: true },
         );
+      if (pluralTwo && (s.picks?.length ?? 0) >= 2 && s.picks) {
+        const p1 = s.picks[0];
+        const p2 = s.picks[1];
+        const samePlace = p1.restaurant_id === p2.restaurant_id;
+        return reply(
+          "clarify",
+          samePlace
+            ? "Just to be sure — do you mean **2 × " +
+                s.choice.name +
+                "** (₹" +
+                s.choice.price * 2 +
+                "), or **1 × " +
+                p1.name +
+                "** plus **1 × " +
+                p2.name +
+                "** (₹" +
+                (p1.price + p2.price) +
+                ")?"
+            : "Orders are from one restaurant at a time — **" +
+                p1.name +
+                "** is from **" +
+                p1.restaurant +
+                "** (₹" +
+                p1.price +
+                ") and **" +
+                p2.name +
+                "** is from **" +
+                p2.restaurant +
+                "** (₹" +
+                p2.price +
+                "). Would you like **2 × " +
+                s.choice.name +
+                "** or one of the two picks?",
+          {
+            choice: true,
+            followUps: [
+              {
+                label: "2 × " + s.choice.name.split(" (")[0],
+                prompt: "Order 2 " + s.choice.name,
+              },
+              { label: "Pick 1", prompt: "Show pick 1" },
+              { label: "Pick 2", prompt: "Show pick 2" },
+            ],
+          },
+        );
+      }
       if (/^dono /.test(text) && s.quantity !== 2)
         return ask("Which two items do you mean?");
+      const explicitQty = acceptQtyMatch
+        ? acceptQtyMatch[1] === "two"
+          ? 2
+          : acceptQtyMatch[1] === "three"
+            ? 3
+            : acceptQtyMatch[1] === "one"
+              ? 1
+              : Number(acceptQtyMatch[1])
+        : undefined;
+      const finalQty =
+        explicitQty && explicitQty > 0 && explicitQty <= 99
+          ? explicitQty
+          : (s.quantity ?? 1);
+      const cap = Math.min(user.profile.budget, s.limits?.budget ?? Infinity);
+      if (s.choice.price * finalQty > cap) {
+        return reply(
+          "refuse",
+          "**" +
+            finalQty +
+            " × " +
+            s.choice.name +
+            "** would be **₹" +
+            s.choice.price * finalQty +
+            "**, which is **₹" +
+            (s.choice.price * finalQty - cap) +
+            " over your ₹" +
+            cap +
+            " limit**. Want to add just **1 × " +
+            s.choice.name +
+            "** (₹" +
+            s.choice.price +
+            ") instead?",
+          {
+            choice: true,
+            followUps: [
+              { label: "Add 1 instead", prompt: "Add it" },
+              { label: "Something cheaper", prompt: "Something cheaper" },
+            ],
+          },
+        );
+      }
       await tool("add_to_cart", {
         ...(replaceMeal
           ? { action: "replace_cart", version: s.choice.replaceVersion }
           : {}),
         dish_id: s.choice.id,
-        quantity: s.quantity ?? 1,
+        quantity: finalQty,
         constraints: s.limits,
       });
       s.choice = null;
@@ -1136,9 +1413,9 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
     const delta = adjustment
       ? (interpret(adjustment[2]).quantity ?? 0) *
         (adjustment[1] === "increase" ? 1 : -1)
-      : /\b(one more|another one|ek aur|increase by one)\b/.test(text)
+      : /\b(one more|one extra|add one extra|another one|ek aur|increase by one)\b/.test(text)
         ? 1
-        : /\b(one less|one fewer|take one off|remove one|decrease by one|ek kam)\b/.test(
+        : /\b(one less|one fewer|minus one|drop one|take off 1|take one off|remove one|decrease by one|ek kam|ek ghata)\b/.test(
               text,
             )
           ? -1
@@ -1249,6 +1526,72 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
         diet: wantsMeat ? "nonveg" : rules.diet === "veg" ? "veg" : undefined,
       };
       s.choice = null;
+      const { restaurants: available } = await tool("search_restaurants", {
+        ...(wantsMeat ? { exactType: "nonveg" } : {}),
+        ...tighten(s.limits || {}, rules),
+        q: "",
+        quantity: 1,
+      });
+      const openCuisines = new Set(available.map((r: any) => r.cuisine));
+      const candidates: { label: string; prompt: string; word: string }[] = [];
+      if (openCuisines.has("North Indian"))
+        candidates.push({
+          label: "Curry",
+          prompt: "curry",
+          word: "**curry**",
+        });
+      if (openCuisines.has("Biryani"))
+        candidates.push({
+          label: "Biryani",
+          prompt: "biryani",
+          word: "**biryani**",
+        });
+      if (openCuisines.has("Healthy"))
+        candidates.push({
+          label: nonVegMode ? "Bowl / Salad" : "Salad / Bowl",
+          prompt: nonVegMode ? "bowl" : "salad",
+          word: "**bowl/salad**",
+        });
+      if (openCuisines.has("Seafood"))
+        candidates.push({
+          label: "Seafood",
+          prompt: "seafood",
+          word: "**seafood**",
+        });
+      if (openCuisines.has("Chinese"))
+        candidates.push({
+          label: "Chinese",
+          prompt: "chinese",
+          word: "**Chinese**",
+        });
+      if (openCuisines.has("Street Food"))
+        candidates.push({
+          label: nonVegMode ? "Snack / Roll" : "Snack",
+          prompt: nonVegMode ? "roll" : "snack",
+          word: nonVegMode ? "**snack/roll**" : "**snack**",
+        });
+      if (!nonVegMode && openCuisines.has("South Indian"))
+        candidates.push({
+          label: "Tiffin / Dosa",
+          prompt: "tiffin",
+          word: "**tiffin/dosa**",
+        });
+      if (!preferProtein && openCuisines.has("Desserts"))
+        candidates.push({
+          label: "Sweet / Dessert",
+          prompt: "dessert",
+          word: "**sweet/dessert**",
+        });
+      const styleChips = candidates
+        .slice(0, 5)
+        .map(({ label, prompt }) => ({ label, prompt }));
+      const optionWords = candidates.slice(0, 5).map((c) => c.word);
+      const listText =
+        optionWords.length > 1
+          ? optionWords.slice(0, -1).join(", ") +
+            ", or " +
+            optionWords.at(-1)
+          : optionWords[0] || "**curry**, **snack**, or **biryani**";
       const descriptor = [
         preferProtein ? "high-protein" : lightMode ? "light" : undefined,
         wantsMeat ? "non-veg" : rules.diet === "veg" ? "veg" : undefined,
@@ -1257,49 +1600,47 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
         .join(" ");
       const stylePrompt =
         hi && !descriptor
-          ? "Bilkul! Kis type ka khana pasand karenge — **curry**, **biryani**, **snack**, ya **salad/bowl**?"
+          ? "Bilkul! Kis type ka khana pasand karenge — " + listText + "?"
           : "I’d love to help find a great " +
             (descriptor ? "**" + descriptor + "** " : "") +
             "option! What type of food are you in the mood for — " +
-            (nonVegMode
-              ? "**curry**, **biryani**, **bowl/salad**, **snack/roll**, or **seafood**?"
-              : "**curry**, **biryani**, **salad/bowl**, **thali**, or **snack**?");
-      const styleChips = nonVegMode
-        ? preferProtein
-          ? [
-              { label: "Curry", prompt: "curry" },
-              { label: "Biryani", prompt: "biryani" },
-              { label: "Bowl / Salad", prompt: "bowl" },
-              { label: "Snack / Roll", prompt: "roll" },
-              { label: "Seafood", prompt: "seafood" },
-            ]
+            listText +
+            "?";
+      return reply("clarify", stylePrompt, {
+        followUps: styleChips.length
+          ? styleChips
           : [
               { label: "Curry", prompt: "curry" },
-              { label: "Biryani", prompt: "biryani" },
-              { label: "Snack / Roll", prompt: "snack" },
-              { label: "Seafood", prompt: "seafood" },
-              { label: "Chinese", prompt: "Suggest kung pao chicken" },
-            ]
-        : preferProtein
-          ? [
-              { label: "Curry", prompt: "curry" },
-              { label: "Salad / Bowl", prompt: "salad" },
-              { label: "Biryani", prompt: "biryani" },
-              { label: "Thali", prompt: "Suggest veg thali" },
-              { label: "Snack", prompt: "Suggest sprouts chaat" },
-            ]
-          : [
-              { label: "Curry", prompt: "curry" },
-              { label: "Biryani", prompt: "biryani" },
-              { label: "Snack", prompt: "Suggest a veg snack" },
-              { label: "Tiffin / Dosa", prompt: "Suggest masala dosa" },
-              { label: "Light & healthy", prompt: "Suggest a light meal" },
-            ];
-      return reply("clarify", stylePrompt, { followUps: styleChips });
+              { label: "Snack", prompt: "snack" },
+              { label: "Sweet / Dessert", prompt: "dessert" },
+            ],
+      });
     }
     if (styleReply) delete s.pendingStyle;
+    const directDessertOrder =
+      /^a\s+dessert\s+under\s+\d+/.test(text) ||
+      /\b(order|add|bring|get me)\b/.test(text);
+    const textWithoutRestaurant = restaurant
+      ? text.replace(restaurant.toLowerCase(), " ")
+      : text;
+    const sweetRequest =
+      !(food && !/\b(sweet|dessert|mithai|meetha)\b/i.test(food)) &&
+      /\b(sweet|sweets|dessert|desserts|mithai|meetha)\b/.test(
+        textWithoutRestaurant,
+      ) &&
+      !/\b(no|not|without|avoid|nahi)\s+(?:sweet|dessert|mithai)\b/.test(
+        textWithoutRestaurant,
+      );
+    const tiffinRequest =
+      !streetSnack &&
+      /\btiffin\b/.test(text) &&
+      !/\b(?:not|no|skip|avoid|nahi)\s+(?:the\s+|a\s+)?tiffin\b|\btiffin\s+nahi\b/.test(
+        text,
+      );
     const suggest =
       styleReply ||
+      tiffinRequest ||
+      (sweetRequest && !directDessertOrder) ||
       /^dish[?!. ]*$/.test(text) ||
       separateMeal ||
       streetSnack ||
@@ -1357,9 +1698,11 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       s.limits = oldLimits;
       return reply(
         "suggest",
-        "I couldn’t find a " +
+        "I checked, and there isn’t a " +
           (cheaperPick ? "cheaper" : quickerPick ? "faster" : "milder") +
-          " match with your preferences. I kept your previous pick.",
+          " option that fits all your limits — so I kept **" +
+          prior.name +
+          "** for you! Want to tweak your budget or try another cuisine?",
         { choice: true, replace: prior.replaceVersion != null, kept: true },
       );
     };
@@ -1375,11 +1718,23 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
     s.choice = null;
     const n =
       quantity ?? (swap ? previous.quantity : prior ? (s.quantity ?? 1) : 1);
-    const query = swap
+    const swapFood = swap
       ? interpret(text.replace(/^.*?\b(?:with|for|to)\b/, "")).food
-      : food;
+      : undefined;
+    const query =
+      (swap && swapFood) ||
+      food ||
+      (sweetRequest
+        ? "dessert"
+        : tiffinRequest
+          ? "south indian"
+          : styleReply && /\bchinese\b/.test(text)
+            ? wantsMeat || user.profile.diet === "nonveg"
+              ? "kung pao chicken"
+              : "chinese"
+            : undefined);
     // A named replacement keeps the kitchen unless the customer names a different one.
-    if (swap && query && !restaurant && /\b(?:with|to|for)\b/.test(text))
+    if (swap && swapFood && !restaurant && /\b(?:with|to|for)\b/.test(text))
       restaurant = previous.restaurant.toLowerCase();
     const history = await commerceService(db).list(user.id);
     const last = history.find((o: any) => o.status !== "CANCELLED")?.items[0];
@@ -1393,7 +1748,18 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
     )
       return reply(
         "refuse",
-        "That dish isn’t on the menu. Try “suggest a meal” for available choices.",
+        "Ah, we don’t have that on the menu here in " +
+          user.profile.city +
+          " right now! Want me to suggest a popular dish within your ₹" +
+          user.profile.budget +
+          " budget instead?",
+        {
+          followUps: [
+            { label: "Suggest a meal", prompt: "Suggest a meal" },
+            { label: "Something spicy", prompt: "Suggest spicy veg under ₹300" },
+            { label: "Quick snack", prompt: "Suggest a quick snack" },
+          ],
+        },
       );
     const flags = {
       ...(wantsMeat ? { exactType: "nonveg" } : {}),
@@ -1419,6 +1785,10 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
     const snack = /\bsnack\b/.test(text);
     const options = restaurants
       .filter((r: any) => !streetSnack || r.cuisine === "Street Food")
+      .filter(
+        (r: any) =>
+          (!sweetRequest && query !== "dessert") || r.cuisine === "Desserts",
+      )
       .filter((r: any) => !savoryMeal || r.cuisine !== "Desserts")
       .filter((r: any) =>
         restaurant ? r.name.toLowerCase() === restaurant : true,
@@ -1430,16 +1800,223 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
           (swap && cart.items.length === 1) ||
           cart.items[0].restaurant_id === r.id,
       );
-    const refuse = () => {
+    const refuse = async () => {
       if (query && /\bbiryani\b/.test(query) && !prior)
         return reply(
           "refuse",
-          "I couldn't find " +
+          "I couldn’t find " +
             query +
             " in " +
             user.profile.city +
-            " that fits your diet, budget and delivery limits. Change the city to browse another menu, or ask for a different party dish.",
+            " matching your diet, budget and delivery limits right now. Feel free to switch cities or ask for another dish — I’d love to help!",
         );
+      const unlistedSide = text.match(
+        /\b(pulka|phulka|roti|rotis|chapati|chapathi|chappati|naan|kulcha|bhakri|raita|papad)\b/,
+      )?.[1];
+      if (
+        !streetSnack &&
+        (inquiry || n > 1 || !!unlistedSide) &&
+        (query || restaurant || cart.items.length === 1)
+      ) {
+        const quoteCap = Math.min(
+          user.profile.budget,
+          combined.budget ?? Infinity,
+        );
+        const quoteFlags: any = {
+          ...(wantsMeat ? { exactType: "nonveg" } : {}),
+          ...(combined.diet ? { diet: combined.diet } : {}),
+          ...(combined.allergens?.length
+            ? { allergens: combined.allergens }
+            : {}),
+          q: query || restaurant || cart.items[0]?.name || "",
+          quantity: 1,
+        };
+        const { restaurants: quotePlaces } = await tool(
+          "search_restaurants",
+          quoteFlags,
+        );
+        const matchPlace =
+          (cart.items.length
+            ? quotePlaces.find((r: any) => r.id === cart.items[0].restaurant_id)
+            : undefined) ?? quotePlaces[0];
+        if (matchPlace) {
+          const { dishes: quoteItems = [] } = await tool("get_menu", {
+            restaurant_id: matchPlace.id,
+            ...(wantsMeat ? { exactType: "nonveg" } : {}),
+            ...(combined.diet ? { diet: combined.diet } : {}),
+          });
+          const qWords = (query || "")
+            .toLowerCase()
+            .split(/\s+/)
+            .filter(Boolean);
+          const matchedDish =
+            (cart.items.length
+              ? quoteItems.find(
+                  (d: any) =>
+                    d.id === cart.items[0].id ||
+                    (qWords.length &&
+                      qWords.every((w: string) =>
+                        d.name.toLowerCase().includes(w),
+                      )),
+                )
+              : undefined) ??
+            quoteItems.find(
+              (d: any) =>
+                qWords.length &&
+                qWords.every((w: string) => d.name.toLowerCase().includes(w)),
+            ) ??
+            quoteItems[0];
+          if (matchedDish) {
+            const matchedQty =
+              n > 1
+                ? n
+                : Number(
+                    text.match(
+                      /\b([1-9])\s+(?:plates?|servings?|bowls?|orders?)?\s*(?:of\s+)?(?:paneer|panner|butter|chicken|mutton|egg|dosa|idli|biryani|dal|chole|paratha|noodles|rice|manchurian|khichdi|pav|puri|dabeli|roll|curry)\b/i,
+                    )?.[1],
+                  ) || n;
+            const total = matchedDish.price * matchedQty;
+            const over = total - quoteCap;
+            const sideName = unlistedSide
+              ? unlistedSide.replace(/^pulka$/, "phulka")
+              : undefined;
+            const lines = [
+              (hi ? "Check kiya! **" : "Just checked **") +
+                matchPlace.name +
+                "** for you — **" +
+                matchedQty +
+                " × " +
+                matchedDish.name +
+                "** comes to **₹" +
+                total +
+                "** (₹" +
+                matchedDish.price +
+                " each)" +
+                (over > 0
+                  ? ", which is **₹" +
+                    over +
+                    " over your ₹" +
+                    quoteCap +
+                    " limit**."
+                  : " — right inside your ₹" + quoteCap + " limit!"),
+              ...(sideName
+                ? [
+                    "- Heads up: **" +
+                      sideName +
+                      "** isn’t on the menu here right now, so I only priced the dish.",
+                  ]
+                : []),
+              over > 0 && matchedDish.price <= quoteCap
+                ? "Want to keep **1 × " +
+                  matchedDish.name +
+                  "** (₹" +
+                  matchedDish.price +
+                  "), check a cheaper option, or update your budget?"
+                : over > 0
+                  ? "Want to check a more budget-friendly pick or update your budget?"
+                  : "Want me to add it or adjust the quantity?",
+            ];
+            return reply("refuse", lines.join("\n"), {
+              followUps: [
+                ...(matchedDish.price <= quoteCap && matchedQty > 1
+                  ? [
+                      {
+                        label: "Keep 1 serving",
+                        prompt: "Order 1 " + matchedDish.name,
+                      },
+                    ]
+                  : []),
+                {
+                  label: "Something cheaper",
+                  prompt: "Suggest a cheaper veg dish under ₹300",
+                },
+                { label: "Review cart", prompt: "Review order" },
+              ],
+            });
+          }
+        }
+      }
+      if (
+        cart.items.length > 0 &&
+        !separateMeal &&
+        !healthRequest &&
+        !refine &&
+        (query || snack || streetSnack || sweetRequest)
+      ) {
+        const cartRest = cart.items[0].restaurant;
+        const altQuery =
+          query ||
+          (sweetRequest
+            ? "dessert"
+            : snack || streetSnack
+              ? "street food"
+              : "");
+        if (altQuery) {
+          const { restaurants: altPlaces } = await tool("search_restaurants", {
+            ...(wantsMeat ? { exactType: "nonveg" } : {}),
+            ...(combined.diet ? { diet: combined.diet } : {}),
+            ...(combined.allergens?.length
+              ? { allergens: combined.allergens }
+              : {}),
+            q: altQuery,
+            quantity: 1,
+          });
+          const otherPlace = altPlaces.find(
+            (r: any) => r.id !== cart.items[0].restaurant_id,
+          );
+          if (otherPlace) {
+            const { dishes: otherMenu = [] } = await tool("get_menu", {
+              restaurant_id: otherPlace.id,
+              ...(wantsMeat ? { exactType: "nonveg" } : {}),
+              ...(combined.diet ? { diet: combined.diet } : {}),
+              ...(combined.allergens?.length
+                ? { allergens: combined.allergens }
+                : {}),
+            });
+            const altDish =
+              otherMenu.find((d: any) => matchesFood(d.name, altQuery)) ??
+              otherMenu[0];
+            if (altDish) {
+              const wantedLabel =
+                altQuery === "dessert"
+                  ? "desserts"
+                  : altQuery === "street food"
+                    ? "snacks"
+                    : altDish.name;
+              const cartItem = cart.items[0];
+              return reply(
+                "refuse",
+                "Your cart currently has **" +
+                  cartItem.quantity +
+                  " × " +
+                  cartItem.name +
+                  "** from **" +
+                  cartRest +
+                  "** (₹" +
+                  cart.total +
+                  "), which doesn’t serve **" +
+                  wantedLabel +
+                  "** within your limits.\n- Good news: **" +
+                  altDish.name +
+                  "** is available at **" +
+                  otherPlace.name +
+                  "** for **₹" +
+                  altDish.price +
+                  "**!\nOrders are from one restaurant at a time — want to clear your cart to switch, or review your current order?",
+                {
+                  followUps: [
+                    { label: "Review ₹" + cart.total, prompt: "Review order" },
+                    {
+                      label: "Start fresh",
+                      prompt: "Start a new chat and clear cart",
+                    },
+                  ],
+                },
+              );
+            }
+          }
+        }
+      }
       if (healthRequest) {
         s.choice = prior;
         s.picks = previousPicks;
@@ -1451,7 +2028,9 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
           : "a dish with a nutrition estimate";
         return reply(
           prior ? "suggest" : "refuse",
-          "I couldn’t find " + target + " within your budget and preferences.",
+          "I couldn’t find " +
+            target +
+            " within your budget and preferences right now. Want to widen the budget or try a different style?",
           {
             choice: !!prior,
             replace: prior?.replaceVersion != null,
@@ -1464,7 +2043,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
         : reply(
             "refuse",
             streetSnack
-              ? "I couldn’t find a street snack within your limits. Would you like to try a different cuisine?"
+              ? "I couldn’t find a street snack matching your current limits — want to try a quick South Indian or North Indian pick instead?"
               : (hi
                   ? "Is request ka match nahi mila. "
                   : "No eligible match for " +
@@ -1473,28 +2052,32 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
                   (restaurant &&
                   cart.items.length &&
                   cart.items[0].restaurant.toLowerCase() !== restaurant
-                    ? "Your cart is from " +
+                    ? "Your cart is currently from **" +
                       cart.items[0].restaurant +
-                      ". Clear it first to change restaurants."
+                      "** — clear it first if you’d like to switch restaurants!"
                     : restaurant
-                      ? "Check the restaurant name or choose another."
+                      ? "Double-check the restaurant name, or ask me for options nearby!"
                       : cart.items.length
-                        ? "Check the cart restaurant, budget and restrictions."
-                        : "I kept your diet, allergy, budget and delivery limits. Try a different dish or cuisine."),
+                        ? "Check the cart restaurant, budget, and restrictions — I’m happy to find a lighter or cheaper pick."
+                        : "I kept your diet, allergy, budget and delivery limits safe. Want to try a different dish or cuisine?"),
           );
     };
-    if (!options.length) return refuse();
+    if (!options.length) return await refuse();
     const meal =
-      text.match(/\b(breakfast|brunch|lunch|dinner|snack)\b/)?.[1] ??
-      (/\b(tonight|raat)\b/.test(text) ? "dinner" : undefined) ??
-      (prior ? s.search?.meal : undefined) ??
-      timeContext();
+      sweetRequest || query === "dessert"
+        ? "dessert"
+        : (text.match(/\b(breakfast|brunch|lunch|dinner|snack)\b/)?.[1] ??
+          (/\b(tonight|raat)\b/.test(text) ? "dinner" : undefined) ??
+          (prior ? s.search?.meal : undefined) ??
+          timeContext());
     const variant =
       (query && text.match(/\b(large|regular|special|combo)\b/)?.[1]) ||
       (prior && !healthAlternative ? s.search?.variant : undefined);
     const light =
       (healthRequest && !preferProtein) ||
-      /\b(light|lighter|halka|halki|low[ -]calorie)\b/.test(text);
+      /\b(light|lighter|halka|halki|low[ -]calorie|low[- ]cal|calorie\s+deficit|cutting|weight\s+loss)\b/.test(
+        text,
+      );
     const wantsFullMeal =
       !snack &&
       !streetSnack &&
@@ -1574,7 +2157,9 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       .sort((a: any, b: any) => b.score - a.score);
     const candidates: any[] = [];
     const cheapest =
-      cheaperPick || /\b(cheapest|lowest price|least expensive)\b/.test(text);
+      cheaperPick ||
+      cheaper ||
+      /\b(cheapest|lowest price|least expensive)\b/.test(text);
     const fastest = quickerPick || /\b(fastest|quickest|soonest)\b/.test(text);
     const topRated =
       /\b(top(?:[- ]rated)?|highest[- ]rated|best[- ]rated)\b/.test(text) &&
@@ -1674,7 +2259,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       });
       candidates.splice(0, candidates.length, ...eligible);
     }
-    if (!candidates.length) return refuse();
+    if (!candidates.length) return await refuse();
     const semantic = await score(
       candidates.map(
         (d) =>
@@ -1701,6 +2286,16 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
           (snack &&
           /idli|vada|chaat|puri|dabeli|chikki|bhel|sprouts|salad/i.test(d.name)
             ? 0.65
+            : 0) +
+          ((sweetRequest || query === "dessert") &&
+          /rasmalai|gulab jamun|fruit custard|chocolate brownie/i.test(d.name)
+            ? 0.55
+            : (sweetRequest || query === "dessert") &&
+                /peanut chikki/i.test(d.name)
+              ? -0.25
+              : 0) +
+          (tiffinRequest && /idli|dosa|upma|medu vada/i.test(d.name)
+            ? 0.6
             : 0) +
           (light && /salad|sprouts|idli|upma|khichdi/i.test(d.name)
             ? 0.45
@@ -2090,6 +2685,7 @@ export function genie(api: Express, db: DB) {
               meal: state.search?.meal,
               quantity: state.quantity ?? 1,
               diet: chosen.veg_type,
+              question: message,
             }),
           );
           if (written) {
@@ -2180,8 +2776,6 @@ export function genie(api: Express, db: DB) {
       );
       for (const word of answer.match(/\S+\s*/g) || []) {
         emit("delta", { word });
-        if (process.env.NODE_ENV !== "test")
-          await new Promise((done) => setTimeout(done, 12));
       }
       emit("done", {
         ...result,

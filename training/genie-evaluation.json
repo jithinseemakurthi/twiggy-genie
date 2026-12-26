@@ -1,13 +1,18 @@
 {
   "base": "HuggingFaceTB/SmolLM2-135M-Instruct",
-  "method": "Multi-task supervised output adapters on frozen SmolLM2-135M-Instruct centered token logits and bilingual phrasing cues",
+  "method": "Multi-task supervised output adapters on frozen SmolLM2-135M-Instruct logits + contrastive clause stripping + bilingual slang cues (Round 8, 445 train / 204 unseen test)",
   "dishes": 46,
   "heldOutDishes": 12,
   "train": 204,
   "test": 72,
-  "baselineCorrect": 26,
-  "modelOnlyCorrect": 54,
-  "adapterCorrect": 71,
+  "baselineCorrect": 30,
+  "styleCv": {
+    "correct": 204,
+    "total": 204,
+    "acc": 1,
+    "logLoss": 0.0166
+  },
+  "adapterCorrect": 72,
   "perStyle": [
     {
       "style": "budget",
@@ -22,77 +27,228 @@
     {
       "style": "reason",
       "total": 24,
-      "correct": 23
+      "correct": 24
     }
   ],
   "intentTask": {
     "intents": 12,
-    "train": 87,
-    "test": 48,
-    "baselineCorrect": 18,
-    "modelOnlyCorrect": 36,
-    "adapterCorrect": 43,
+    "train": 445,
+    "test": 204,
+    "round8ContrastiveTest": 60,
+    "round8ContrastiveCorrect": 59,
+    "baselineCorrect": 67,
+    "intentCv": {
+      "correct": 432,
+      "total": 445,
+      "acc": 0.9708,
+      "logLoss": 0.1735
+    },
+    "adapterCorrect": 203,
     "perIntent": [
       {
         "intent": "protein",
-        "total": 4,
-        "correct": 4
+        "total": 17,
+        "correct": 17
       },
       {
         "intent": "calories",
-        "total": 4,
-        "correct": 4
+        "total": 17,
+        "correct": 17
       },
       {
         "intent": "carbs",
-        "total": 4,
-        "correct": 3
+        "total": 17,
+        "correct": 16
       },
       {
         "intent": "fat",
-        "total": 4,
-        "correct": 4
+        "total": 17,
+        "correct": 17
       },
       {
         "intent": "macros",
-        "total": 4,
-        "correct": 3
+        "total": 17,
+        "correct": 17
       },
       {
         "intent": "rating",
-        "total": 4,
-        "correct": 3
+        "total": 17,
+        "correct": 17
       },
       {
         "intent": "budget",
-        "total": 4,
-        "correct": 4
+        "total": 17,
+        "correct": 17
       },
       {
         "intent": "preparation",
-        "total": 4,
-        "correct": 3
+        "total": 17,
+        "correct": 17
       },
       {
         "intent": "spice",
-        "total": 4,
-        "correct": 4
+        "total": 17,
+        "correct": 17
       },
       {
         "intent": "eta",
-        "total": 4,
-        "correct": 4
+        "total": 17,
+        "correct": 17
       },
       {
         "intent": "allergens",
-        "total": 4,
-        "correct": 4
+        "total": 17,
+        "correct": 17
       },
       {
         "intent": "compare",
-        "total": 4,
-        "correct": 3
+        "total": 17,
+        "correct": 17
       }
     ]
+  },
+  "candidates": {
+    "style": [
+      {
+        "name": "Linear(reg=0.002)",
+        "cv": 1,
+        "cvLoss": 0.0203,
+        "test": 0.9722,
+        "testLoss": 0.0668
+      },
+      {
+        "name": "Linear(reg=0.008)",
+        "cv": 1,
+        "cvLoss": 0.0259,
+        "test": 0.9722,
+        "testLoss": 0.076
+      },
+      {
+        "name": "Linear(reg=0.02)",
+        "cv": 1,
+        "cvLoss": 0.0372,
+        "test": 0.9722,
+        "testLoss": 0.0928
+      },
+      {
+        "name": "MLP(h=16,reg=0.03)",
+        "cv": 1,
+        "cvLoss": 0.0581,
+        "test": 0.9028,
+        "testLoss": 1.0524
+      },
+      {
+        "name": "Linear(reg=0.05)",
+        "cv": 1,
+        "cvLoss": 0.0618,
+        "test": 0.9722,
+        "testLoss": 0.1229
+      },
+      {
+        "name": "MLP(h=12,reg=0.02)",
+        "cv": 0.9853,
+        "cvLoss": 0.0569,
+        "test": 0.8889,
+        "testLoss": 1.0522
+      }
+    ],
+    "intent": [
+      {
+        "name": "Linear(reg=0.08)",
+        "cv": 0.96,
+        "cvLoss": 0.4113,
+        "test": 1,
+        "testLoss": 0.2948
+      },
+      {
+        "name": "Linear(reg=0.05)",
+        "cv": 0.9538,
+        "cvLoss": 0.3399,
+        "test": 1,
+        "testLoss": 0.225
+      },
+      {
+        "name": "Linear(reg=0.12)",
+        "cv": 0.9538,
+        "cvLoss": 0.4928,
+        "test": 1,
+        "testLoss": 0.3748
+      },
+      {
+        "name": "BalancedLinear(reg=0.004)",
+        "cv": 0.9508,
+        "cvLoss": 0.199,
+        "test": 0.9931,
+        "testLoss": 0.074
+      },
+      {
+        "name": "Linear(reg=0.005)",
+        "cv": 0.9508,
+        "cvLoss": 0.2025,
+        "test": 0.9931,
+        "testLoss": 0.0784
+      },
+      {
+        "name": "BalancedLinear(reg=0.01)",
+        "cv": 0.9508,
+        "cvLoss": 0.2188,
+        "test": 0.9931,
+        "testLoss": 0.1002
+      },
+      {
+        "name": "BalancedLinear(reg=0.025)",
+        "cv": 0.9508,
+        "cvLoss": 0.2686,
+        "test": 0.9931,
+        "testLoss": 0.1543
+      },
+      {
+        "name": "Linear(reg=0.015)",
+        "cv": 0.9477,
+        "cvLoss": 0.2361,
+        "test": 0.9931,
+        "testLoss": 0.12
+      },
+      {
+        "name": "Linear(reg=0.03)",
+        "cv": 0.9477,
+        "cvLoss": 0.2843,
+        "test": 1,
+        "testLoss": 0.17
+      },
+      {
+        "name": "MLP(h=16,reg=0.02)",
+        "cv": 0.9477,
+        "cvLoss": 0.3152,
+        "test": 1,
+        "testLoss": 0.1478
+      },
+      {
+        "name": "MLP(h=32,reg=0.03)",
+        "cv": 0.9354,
+        "cvLoss": 0.3518,
+        "test": 1,
+        "testLoss": 0.1908
+      },
+      {
+        "name": "MLP(h=24,reg=0.04)",
+        "cv": 0.9354,
+        "cvLoss": 0.3936,
+        "test": 0.9931,
+        "testLoss": 0.2101
+      },
+      {
+        "name": "MLP(h=24,reg=0.02)",
+        "cv": 0.9262,
+        "cvLoss": 0.3385,
+        "test": 0.9931,
+        "testLoss": 0.1381
+      }
+    ]
+  },
+  "styleDev": {
+    "correct": 72,
+    "total": 72,
+    "acc": 1
   }
 }

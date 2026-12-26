@@ -63,7 +63,13 @@ function portions(text: string) {
     servingCount.exec(phrase)?.[1] ??
     leadingCount.exec(phrase)?.[1];
   if (count) return amounts[count] ?? Number(count);
-  if (/\b(?:do kar|double|dono)\b/.test(phrase)) return 2;
+  if (
+    /\b(?:do kar|double|dono)\b/.test(phrase) &&
+    !/\b(?:compar\w*|compair|difference|farak|vs\.?|versus|better|konsa|kya)\b/.test(
+      phrase,
+    )
+  )
+    return 2;
 }
 export function interpret(raw: string) {
   const text = raw
@@ -80,6 +86,26 @@ export function interpret(raw: string) {
     )
     .replace(/\bek (?:plate|piece|portion) (kam|aur)\b/g, "ek $1")
     .replace(/\bchili paneer\b/g, "chilli paneer")
+    .replace(/\bkadhai paneer\b/g, "kadai paneer")
+    .replace(/\b(?:pani|bhel)\s+poori\b/g, (m) => m.replace("poori", "puri"))
+    .replace(/\bpaav\s+bhaji\b/g, "pav bhaji")
+    .replace(/\bvada\s+paav\b/g, "vada pav")
+    .replace(/\bras\s+malai\b/g, "rasmalai")
+    .replace(/\bgulab\s*jamoon\b/g, "gulab jamun")
+    .replace(/\bgulabjamun\b/g, "gulab jamun")
+    .replace(/\bpanipuri\b/g, "pani puri")
+    .replace(/\bbhelpuri\b/g, "bhel puri")
+    .replace(/\bpavbhaji\b/g, "pav bhaji")
+    .replace(/\bvadapav\b/g, "vada pav")
+    .replace(/\brogan\s*josh\b/g, "rogan josh")
+    .replace(/\bkung\s*pao\b/g, "kung pao")
+    .replace(/\bfish\s+fri\b/g, "fish fry")
+    .replace(/\bkati\s+roll\b/g, "kathi roll")
+    .replace(/\bchhole\b/g, "chole")
+    .replace(/\bparotta\b/g, "paratha")
+    .replace(/\bdhosa\b/g, "dosa")
+    .replace(/\bidly\b/g, "idli")
+    .replace(/\bsambhar\b/g, "sambar")
     .replace(/\bprotien\b/g, "protein")
     .replace(/\bspicey\b/g, "spicy")
     .replace(/\bsome thing\b/g, "something")
@@ -107,22 +133,35 @@ export function interpret(raw: string) {
   const declared = corrected.match(
     /\b(?:allergic to|allergies(?: are)?[: ]+|intolerant to)\s*([^.;]+)/,
   )?.[1];
+  const allergenInquiry =
+    /\b(?:what|which|any|check|list|show|does (?:it|this)|is there)\b.*\ballerg\w*/.test(
+      corrected,
+    ) &&
+    !/\b(?:allergic to|intolerant to|have (?:a |an )?[\w ]*allerg\w*|my allerg\w*|forgot to mention)\b/.test(
+      corrected,
+    );
+  const allergenSettingsNav =
+    /^(?:(?:like|okay|ok|please|can you|could you|just|hey genie|genie)[,\s]+)*(?:open|show|edit|go to|view)\s+(?:my\s+)?(?:allergies|allergy settings)[.!? ]*$/.test(
+      corrected,
+    );
   const unknown =
-    (/\b(allerg\w*|intolerant)\b/.test(corrected) &&
+    !allergenInquiry &&
+    !allergenSettingsNav &&
+    ((/\b(allerg\w*|intolerant)\b/.test(corrected) &&
       !rules.allergens!.length) ||
-    !!declared?.split(/,|\band\b|\bor\b|&/).some((raw) => {
-      const ingredient = raw
-        .trim()
-        .split(
-          /\b(?:please|under|within|order|get me|suggest|i want|budget)\b/,
-        )[0]
-        .trim();
-      return (
-        !!ingredient &&
-        !/^(?:tree )?nuts?$/.test(ingredient) &&
-        !Object.values(allergyTerms).some((re) => re.test(ingredient))
-      );
-    });
+      !!declared?.split(/,|\band\b|\bor\b|&/).some((raw) => {
+        const ingredient = raw
+          .trim()
+          .split(
+            /\b(?:please|under|within|order|get me|suggest|i want|budget)\b/,
+          )[0]
+          .trim();
+        return (
+          !!ingredient &&
+          !/^(?:tree )?nuts?$/.test(ingredient) &&
+          !Object.values(allergyTerms).some((re) => re.test(ingredient))
+        );
+      }));
   if (/\bjain\b/.test(corrected)) rules.diet = "jain";
   else if (
     /\b(?:no|not|avoid|without) (?:meat|chicken|non ?veg)|pure veg/.test(
@@ -160,10 +199,16 @@ export function interpret(raw: string) {
       "",
     )
     .replace(/(egg|gluten|dairy|peanut|soy) free/g, "")
-    .replace(
-      /\b(?:biri?yaani|biriyani|biryani|briyani|biriani)s?\b/g,
-      "biryani",
-    )
+    .replace(/\b(?:biri?yaani|biriyani|biryani|briyani|biriani)s?\b/g, "biryani")
+    .replace(/\bdesserts\b/g, "dessert")
+    .replace(/\bsweets\b/g, "sweet")
+    .replace(/\bthalis\b/g, "thali")
+    .replace(/\bparathas\b/g, "paratha")
+    .replace(/\brolls\b/g, "roll")
+    .replace(/\bsalads\b/g, "salad")
+    .replace(/\bbowls\b/g, "bowl")
+    .replace(/\bbrownies\b/g, "brownie")
+    .replace(/\bcurries\b/g, "curry")
     .replace(/\bdosas\b/g, "dosa")
     .replace(/\bidlis\b/g, "idli");
   const venue = text.match(

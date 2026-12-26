@@ -81,7 +81,7 @@ async function load() {
   const session = await ort.InferenceSession.create(
     directory + "/model_quantized.onnx",
     {
-      intraOpNumThreads: process.env.VERCEL === "1" ? 1 : 2,
+      intraOpNumThreads: process.env.VERCEL === "1" ? 1 : 4,
       interOpNumThreads: 1,
       enableCpuMemArena: false,
     },
@@ -201,6 +201,15 @@ export async function baseReplyScores(
   if (!features.every(Number.isFinite) || !intentFeatures.every(Number.isFinite))
     return;
   return { base, features, intentFeatures, intentBase: result.intentBase };
+}
+
+export async function warmupCloudModel() {
+  try {
+    await (loading ??= load().catch((error) => {
+      loading = undefined;
+      throw error;
+    }));
+  } catch {}
 }
 
 export async function intentReplyScores(question: string) {
