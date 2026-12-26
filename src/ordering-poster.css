@@ -4,7 +4,7 @@ dialog:is(.restaurantMenu, .cartPanel, .reviewPanel) {
   --ink: #291917;
   --stock: #fff2da;
   --orange: #ff7739;
-  --print: url("/food/spice-print.svg") center / 370px auto;
+  --print: radial-gradient(ellipse at top right, #ffb47018, transparent 65%);
   --checks: repeating-conic-gradient(#2d1918 0 25%, #ffcc95 0 50%) 0 0 / 18px
     18px;
   --rays:
@@ -626,7 +626,7 @@ dialog .authHelp a { color: #763311; text-decoration: underline }
 dialog .emailDivider { display: flex; align-items: center; gap: 10px; color: #654331; font-weight: 650; font-size: 14px; text-align: center }
 dialog .emailDivider:before, dialog .emailDivider:after {content:""; flex: 1; height: 1px; background:#dcc7b3}
 dialog:is(.loginPanel,.signupPanel) .dialogTitle {
-  background: #351b17 url("/food/spice-print.svg") center / 410px;
+  background: linear-gradient(120deg,#351b17,#52291c);
   padding: 18px 16px;
 }
 dialog:is(.loginPanel,.signupPanel) .dialogTitle h2 {
@@ -681,7 +681,7 @@ dialog .accountSummary {
   padding:16px;
   border-radius:20px;
   color:#fff1d6;
-  background:#351b17 url("/food/spice-print.svg") center / 400px;
+  background:linear-gradient(120deg,#351b17,#52291c);
   overflow-wrap:anywhere;
 }
 dialog .accountSummary .accountPortrait {
@@ -695,4 +695,58 @@ dialog.profilePanel .accountSummary .accountEmail {color:#ffdcc0;margin:4px 0 0;
 @media(max-width:1050px){
   #root > header button.account.hasIdentity {width:44px;padding:4px;justify-content:center}
   #root > header .account.hasIdentity :is(.accountFirstName,svg) {display:none}
+}
+
+#root .poster .kicker {
+  display:inline-flex; align-items:center; gap:10px; font-size:12px;
+  letter-spacing:.09em; color:#ffd4a7; font-weight:750;
+}
+#root .poster .kicker svg { fill:none; color:#ff995c }
+#root .poster .kicker::after {
+  content:""; width:42px; height:1px; background:linear-gradient(90deg,#ff995c,transparent)
+}
+#root main .desk .conversation .genieBar {
+  background:linear-gradient(115deg,#24191a,#43251f);
+  border:1px solid #ffce982e; border-radius:18px; padding:12px 15px;
+  gap:12px; align-items:center; box-shadow:0 4px 12px #34190d12;
+}
+#root .genieBar .genieTitleRow strong {
+  font:800 22px/1.1 "DM Sans Variable",sans-serif;
+  text-transform:none; letter-spacing:-.05em; color:#fff5e3;
+}
+#root .genieBar .online {width:8px;height:8px;background:#75dd96;border:0;box-shadow:0 0 0 3px #75dd9626}
+#root .genieBar .chatDietToggle {background:#140e0f66;border:1px solid #ffffff24;padding:3px;border-radius:30px;gap:1px}
+#root .genieBar .chatDietToggle button {
+  background:transparent;color:#ffead4;border:none;min-height:32px;height:auto;
+  min-width:0;padding:0 11px;font-size:12px;box-shadow:none;opacity:1;
+}
+#root .genieBar .chatDietToggle button:enabled:hover {background:#ffffff20}
+#root .genieBar .chatDietToggle .vegOption[aria-pressed=true] {background:#d9f5d5;color:#144726}
+#root .genieBar .chatDietToggle .nonvegOption[aria-pressed=true] {background:#ffdac6;color:#852812}
+#root .genieBar .chatDietToggle .vegOption i {background:#22ad59}
+#root .genieBar .chatDietToggle .nonvegOption i {background:#ed664c}
+#root .genieBar p, #root .genieBar .chatCity, #root .genieBar button.budgetShortcut {
+  display:flex;align-items:center;flex-wrap:wrap;gap:5px;font-size:12px;line-height:1.4;
+  color:#ffdec5;white-space:normal;
+}
+#root .genieBar p {margin:5px 0 0;gap:3px 14px}
+#root .genieBar button.budgetShortcut {
+  background:none;color:#f0ff82;min-height:24px;height:auto;padding:0;margin:0;border:0;text-decoration:none
+}
+#root .genieBar button.budgetShortcut:hover {text-decoration:underline}
+#root .genieBar .budgetShortcut span {color:#e5c4ad;font-weight:500}
+#root .genieBar > button {
+  border:1px solid #ffedce40;background:#ffffff0c;color:#fff3de;
+  border-radius:14px;min-height:42px;min-width:42px;padding:0 11px;justify-content:center
+}
+#root .genieBar > button.newChat {background:#ffdfba;color:#341c13}
+#root .genieBar > button:is(:hover,[aria-pressed=true]) {background:#eeff74;color:#291917}
+@media(max-width:650px) {
+  #root main .desk .conversation .genieBar {display:grid;grid-template-columns:1fr auto auto;gap:6px;padding:9px}
+  #root .genieBar .genieAvatar,#root .genieBar .newChat span {display:none}
+  #root .genieBar > div {display:contents}
+  #root .genieBar p {grid-row:2;grid-column:1/-1;margin:0;gap:2px 9px}
+  #root .genieBar .genieTitleRow strong {font-size:18px}
+  #root .genieBar .chatDietToggle button {padding:0 6px;font-size:11px}
+  #root .genieBar > button {padding:0;min-width:36px;min-height:38px}
 }

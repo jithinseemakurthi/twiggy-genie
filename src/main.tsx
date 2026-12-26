@@ -6,7 +6,7 @@ import {
   Dices,
   House,
   Heart,
-  Sparkles,
+  Sparkles, ChefHat,
   ChevronDown,
   ArrowDown,
   ArrowLeft,
@@ -780,8 +780,8 @@ function App() {
                   <small>You're invited to a group order</small>
                 )}
                 <div className="kicker">
-                  <Sparkles size={16} />{" "}
-                  {preview ? "Restaurant guide" : "Your AI food genie"}
+                  <ChefHat size={19} aria-hidden="true" />
+                  {preview ? "Restaurant guide" : "Your personal food guide"}
                 </div>
                 <h1>
                   <span className="hungry">

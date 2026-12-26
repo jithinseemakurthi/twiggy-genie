@@ -19,7 +19,7 @@ import {
   ChevronRight,
   Plus,
   Minus,
-  Wallet,
+  Wallet, MapPin,
   Timer,
   ShieldCheck,
 } from "lucide-react";
@@ -431,7 +431,7 @@ export function Genie({
   return (
     <section className="desk">
       <div className="conversation">
-        <div className="genieHeading">
+        <div className="genieHeading genieBar">
           <img
             className="genieAvatar"
             src="/genie-chat.svg"
@@ -473,14 +473,14 @@ export function Genie({
               </div>
             </div>
             <p>
-              {profile.city} ·{" "}
+              <span className="chatCity"><MapPin size={13} />{profile.city}</span>
               <button
                 className="budgetShortcut"
                 onClick={() => open("budget", budget)}
                 disabled={busy}
               >
-                {limitLabel} limit ₹{budget}
-                {budget !== profile.budget ? " · Saved ₹" + profile.budget : ""}
+                <Wallet size={13} /> {limitLabel} limit ₹{budget}
+                {budget !== profile.budget ? <span>Saved ₹{profile.budget}</span> : ""}
               </button>
             </p>
           </div>

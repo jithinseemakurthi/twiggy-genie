@@ -20,8 +20,7 @@ body:has(.discoveryHeader) {
   inset: 0;
   pointer-events: none;
   z-index: -1;
-  background: url("/food/spice-print.svg") 0 -14px/480px 460px repeat;
-  mask-image: linear-gradient(90deg, black, #0003 27%, #0003 73%, black);
+  position: fixed; background: radial-gradient(ellipse at 0% 40%, #b658292e, transparent 44%), radial-gradient(ellipse at 95% 90%, #86352630, transparent 52%), linear-gradient(125deg,#21191a,#321c18 49%,#191516);
 }
 #root > header {
   background: transparent;
@@ -311,5 +310,5 @@ main .desk .basket .preferences {
   background: transparent;
 }
 main .desk .conversation:not(:has(.welcome)) .transcript {
-  background: url("/food/spice-print.svg") center / 350px auto;
+  background: transparent;
 }
