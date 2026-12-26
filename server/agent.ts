@@ -1217,6 +1217,7 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
     if (
       !food &&
       !restaurant &&
+      !healthAlternative &&
       (!quantity || (inquiry && s.choice && !cart.items.length)) &&
       (inquiry || (s.choice && rules.maxEta && /\b(it|that|this)\b/.test(text)))
     ) {
@@ -2386,6 +2387,11 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
                 compareWithCart ? "the dish in your cart" : undefined,
               )
             : undefined,
+          previousProtein:
+            healthAlternative && /\bprotein\b/.test(text) && priorPortion && prior
+              ? "The previous " + prior.name + " has an estimated " +
+                priorPortion.protein + " g protein per " + priorPortion.size + ". "
+              : undefined,
         },
       );
     }
@@ -2697,6 +2703,11 @@ export function genie(api: Express, db: DB) {
           }
         }
       }
+      if (
+        result.kind === "suggest" &&
+        "previousProtein" in result &&
+        typeof result.previousProtein === "string"
+      ) answer = result.previousProtein + answer;
       if (source) emit("responseSource", { source });
 
       const followUps =
