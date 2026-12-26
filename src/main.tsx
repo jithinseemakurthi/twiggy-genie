@@ -299,30 +299,35 @@ function App() {
   }
   useEffect(() => {
     if (preview) return;
-    const url = new URL(location.href);
-    const fragment = new URLSearchParams(url.hash.slice(1));
-    const confirmation =
-      fragment.get("type") === "signup" && fragment.has("access_token");
-    const expired = fragment.has("error") || url.searchParams.has("error_code");
-    if (confirmation || expired || fragment.has("access_token")) {
-      // Never use a URL fragment as a Twiggy session. Require normal sign-in.
-      url.hash = "";
-      for (const key of ["error", "error_code", "error_description"])
-        url.searchParams.delete(key);
-      history.replaceState(history.state, "", url);
-      open("login");
-      if (confirmation && !expired && fragment.get("refresh_token")) {
-        signupLink.current = {
-          access_token: fragment.get("access_token")!,
-          refresh_token: fragment.get("refresh_token")!,
-        };
+    function handleVerification() {
+      const url = new URL(location.href);
+      const fragment = new URLSearchParams(url.hash.slice(1));
+      const confirmation =
+        fragment.get("type") === "signup" && fragment.has("access_token");
+      const expired = fragment.has("error") || url.searchParams.has("error_code");
+      if (confirmation || expired || fragment.has("access_token")) {
+        // Never use a URL fragment as a Twiggy session. Require normal sign-in.
+        url.hash = "";
+        for (const key of ["error", "error_code", "error_description"])
+          url.searchParams.delete(key);
+        history.replaceState(history.state, "", url);
+        open("login");
+        if (confirmation && !expired && fragment.get("refresh_token")) {
+          signupLink.current = {
+            access_token: fragment.get("access_token")!,
+            refresh_token: fragment.get("refresh_token")!,
+          };
+        }
+        warn(
+          expired
+            ? "This verification link is invalid or expired. Enter your email and request a fresh link."
+            : "Sign in to finish. Use the email address that received the link.",
+        );
       }
-      warn(
-        expired
-          ? "This verification link is invalid or expired. Enter your email and request a fresh link."
-          : "Sign in to finish. Use the email address that received the link.",
-      );
     }
+    handleVerification();
+    window.addEventListener("hashchange", handleVerification);
+    const url = new URL(location.href);
     const google = url.searchParams.get("google");
     if (google) {
       url.searchParams.delete("google");
@@ -346,6 +351,7 @@ function App() {
       })
       .catch((e) => warn(e.message))
       .finally(() => setSessionReady(true));
+    return () => window.removeEventListener("hashchange", handleVerification);
   }, []);
   useEffect(() => {
     let live = true;
