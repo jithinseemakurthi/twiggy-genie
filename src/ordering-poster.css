@@ -742,7 +742,7 @@ dialog.profilePanel .accountSummary .accountEmail {color:#ffdcc0;margin:4px 0 0;
 #root .genieBar > button.newChat {background:#ffdfba;color:#341c13}
 #root .genieBar > button:is(:hover,[aria-pressed=true]) {background:#eeff74;color:#291917}
 @media(max-width:650px) {
-  #root main .desk .conversation .genieBar {display:grid;grid-template-columns:1fr auto auto;gap:6px;padding:9px}
+  #root main .desk .conversation .genieBar {display:grid;grid-template-columns:1fr auto;gap:6px;padding:9px}
   #root .genieBar .genieAvatar,#root .genieBar .newChat span {display:none}
   #root .genieBar > div {display:contents}
   #root .genieBar p {grid-row:2;grid-column:1/-1;margin:0;gap:2px 9px}

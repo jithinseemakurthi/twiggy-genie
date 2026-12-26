@@ -544,7 +544,7 @@ for (const city of ["Bengaluru", "Hyderabad"]) {
   );
 }
 
-test("phone chat keeps diet, budget and voice controls inside the header", async ({ page }) => {
+test("phone chat keeps diet, budget and new chat controls inside the header", async ({ page }) => {
   await page.route("**/api/me", route => route.fulfill({json: {
     id: "guest", kind: "demo", profile: {city: "Bengaluru", diet: "veg", budget: 500, allergens: []}
   }}));

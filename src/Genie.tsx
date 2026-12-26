@@ -11,8 +11,6 @@ import {
   Trash2,
   ArrowUp,
   Mic,
-  Volume2,
-  VolumeX,
   ShoppingBag,
   UsersRound,
   Check,
@@ -196,7 +194,6 @@ export function Genie({
         if (!words) return;
         heard = true;
         type([prefix, words].filter(Boolean).join(" ").slice(0, 600));
-        speak(true);
       };
       m.onnomatch = () => {
         if (mic.current !== m) return;
@@ -500,17 +497,6 @@ export function Genie({
           >
             <MessageSquarePlus size={17} />
             <span>New chat</span>
-          </button>
-          <button
-            aria-label="Spoken replies"
-            title="Spoken replies"
-            aria-pressed={voice}
-            onClick={() => {
-              speak(!voice);
-              window.speechSynthesis?.cancel();
-            }}
-          >
-            {voice ? <Volume2 size={18} /> : <VolumeX size={18} />}
           </button>
         </div>
         <div
