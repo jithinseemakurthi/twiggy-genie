@@ -132,6 +132,15 @@ test("Isolation, race and agent regressions", async (t) => {
       );
     return { call, say, add, place };
   }
+  await t.test("nutrition at checkout preserves cart and requires a fresh review", async () => {
+    const a = await actor({ budget: 500, allergens: [] });
+    assert.equal((await a.say("Spicy veg under ₹300")).kind, "preview");
+    const before = await a.call("cart");
+    const info = await a.say("How much protein does it have?");
+    assert.match(info.message, /g protein/);
+    assert.deepEqual(await a.call("cart"), before);
+    assert.notEqual((await a.say("Yes, confirm")).kind, "placed");
+  });
   await t.test(
     "diet-only commands bypass tools and cannot confirm an earlier order",
     async () => {

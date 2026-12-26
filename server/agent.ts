@@ -980,6 +980,21 @@ async function turn(db: DB, user: any, s: State, raw: string, emit: Emit) {
       return reply("clarify", greetText, { followUps: greetChips });
     }
     const cart = await tool("view_cart");
+    if (
+      !s.choice && cart.items.length && !food && !restaurant &&
+      /\b(how much|how many|what|kitna|kitni|tell me|show me)\b/.test(text) &&
+      !healthAlternative && !quantity &&
+      !rules.allergens?.length && !rules.diet && rules.budget == null &&
+      rules.maxEta == null && !parsed.unknown &&
+      /\b(protein|calories|kcal|carbs?|fat|nutrition|macros?)\b/.test(text) &&
+      !/\b(add|remove|replace|swap|order|cancel|confirm|suggest|find|recommend|avoid|allergy|allergic|without)\b/.test(text)
+    ) {
+      const details = cart.items.map((item: {name: string; quantity: number}) => {
+        const estimate = nutritionText(item.name);
+        return item.name + " — " + (estimate ?? "No nutrition estimate available.");
+      });
+      return reply("cart", details.join("\n") + "\nYour cart is unchanged. Say “review order” to continue.");
+    }
     if (index !== null) {
       const d = s.choice && s.picks?.[index];
       if (!d)

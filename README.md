@@ -1,7 +1,7 @@
 # Twiggy Genie
 India AI Open · AI Engineer · Build
 
-Open the [live app](https://twiggy-genie-weld.vercel.app), keep Bengaluru selected and click **Try Genie free** for a one-hour demo. Choose **Spicy veg under ₹300**. Inspect the tool calls and price, decline, then type **review order** and click **Yes, confirm**. Try **cancel order** within 30 seconds. Orders are simulated. No payments or deliveries occur.
+Open the [live app](https://twiggy-genie-weld.vercel.app), keep Bengaluru selected and click **Try Genie free** for a one-hour demo. Choose **Spicy veg under ₹300**. Ask **How much protein does it have?** Check the estimate, then type **review order** and click **Yes, confirm**. Try **cancel order** within 30 seconds. Orders are simulated. No payments or deliveries occur.
 
 ## What to try
 
@@ -12,9 +12,9 @@ Open the [live app](https://twiggy-genie-weld.vercel.app), keep Bengaluru select
 
 ## Model access
 
-Production runs MiniLM inside the Vercel function and uses menu facts and templates to compose answers. No external inference key or AI API is required. Vercel compute, Supabase storage and other hosting usage still count toward plan limits.
+Production uses MiniLM for ranking and quantized SmolLM2-135M-Instruct with trained adapters on Vercel for follow-up classification and reply selection. Menu facts and templates supply the text. If inference is busy or reaches its quota, Genie uses menu rules. No external inference key or AI API is required. Vercel compute, Supabase storage and other hosting usage still count toward plan limits.
 
-Local development can additionally use SmolLM2 for constrained tool selection. First use downloads about 365 MB into data/llm. The hosted planner always selects from the ranked, permitted tools without downloading this model.
+Local development can additionally use SmolLM2-360M for constrained tool selection. First use downloads about 365 MB into data/llm. The hosted planner always selects from the ranked, permitted tools without downloading this model.
 
 ## Connect an external assistant
 
